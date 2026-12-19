@@ -91,6 +91,21 @@ export default {
       });
     }
 
+    if (url.pathname === "/api/rooms/delete" && request.method === "POST") {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "بيانات الحذف غير صالحة." }, 400);
+      }
+
+      const response = await directoryRequest(env, "/delete", body);
+      return new Response(response.body, {
+        status: response.status,
+        headers: response.headers,
+      });
+    }
+
     if (url.pathname === "/ws") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
         return new Response("WebSocket upgrade required", { status: 426 });
@@ -241,6 +256,41 @@ export class GameRoom extends DurableObject {
       }, 201);
     }
 
+    if (url.pathname === "/directory/delete" && request.method === "POST") {
+      let data;
+
+      try {
+        data = await request.json();
+      } catch {
+        return json({ error: "بيانات غير صالحة." }, 400);
+      }
+
+      const code = cleanRoom(data.code);
+      const key = `room:${code}`;
+      const room = await this.ctx.storage.get(key);
+
+      if (!room) {
+        return json({ error: "الفصل غير موجود أو تم حذفه بالفعل." }, 404);
+      }
+
+      if (!data.ownerToken || String(data.ownerToken) !== room.ownerToken) {
+        return json({ error: "لا تملك صلاحية حذف هذا الفصل." }, 403);
+      }
+
+      await this.ctx.storage.delete(key);
+
+      try {
+        const roomId = this.env.GAME_ROOMS.idFromName(code);
+        await this.env.GAME_ROOMS.get(roomId).fetch(
+          new Request("https://room.internal/close-room", {
+            method: "POST",
+          })
+        );
+      } catch (_) {}
+
+      return json({ ok: true, deleted: code });
+    }
+
     if (url.pathname === "/directory/authorize" && request.method === "POST") {
       let data;
 
@@ -353,6 +403,22 @@ export class GameRoom extends DurableObject {
 
     if (internalUrl.pathname.startsWith("/directory/")) {
       return this._directoryFetch(request);
+    }
+
+    if (internalUrl.pathname === "/close-room" && request.method === "POST") {
+      this.broadcast({
+        type: "room-deleted",
+        message: "قام المدرّس بحذف هذا الفصل.",
+      });
+
+      for (const ws of this.ctx.getWebSockets()) {
+        try {
+          ws.close(4001, "room deleted");
+        } catch (_) {}
+      }
+
+      this.sessions.clear();
+      return json({ ok: true });
     }
 
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -497,6 +563,37 @@ export class GameRoom extends DurableObject {
           }));
         } catch (_) {}
       }
+
+      return;
+    }
+
+    if (data?.type === "chat") {
+      const message = cleanText(data.message, 280);
+      if (!message) return;
+
+      this.broadcast({
+        type: "chat",
+        id: current.id,
+        name: current.name,
+        avatar: current.avatar,
+        message,
+        sentAt: Date.now(),
+      });
+
+      return;
+    }
+
+    if (data?.type === "reaction") {
+      const emoji = cleanText(data.emoji, 8);
+      if (!emoji) return;
+
+      this.broadcast({
+        type: "reaction",
+        id: current.id,
+        name: current.name,
+        emoji,
+        sentAt: Date.now(),
+      });
 
       return;
     }
