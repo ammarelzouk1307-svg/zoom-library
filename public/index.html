@@ -384,6 +384,46 @@
 @media(max-width:680px){#mpParticipants{top:90px;right:7px;width:190px;height:245px}#mpMediaDock{right:7px;left:auto;bottom:8px;width:min(300px,calc(100vw - 14px))}#mpMediaTiles{max-height:118px}.mpMediaTile{width:86px;height:70px}.mpMediaControls button{padding:8px 9px;font-size:10px}.portalHomeCard{max-height:96dvh}.avatarChoice{height:94px;font-size:9px}.avatarPreview{width:44px;height:78px;background-size:44px 342px}}
 .whiteboardModal.teacherLocked #wbClose{display:none!important}.whiteboardModal.teacherLocked .boardSidebar,.whiteboardModal.teacherLocked .boardCanvasBar,.whiteboardModal.teacherLocked .boardViewport,.whiteboardModal.teacherLocked .boardInspector,.whiteboardModal.teacherLocked .boardHeaderActions{pointer-events:none!important;opacity:.86}.whiteboardModal.teacherLocked .boardHeaderActions{display:none!important}.whiteboardModal.teacherLocked .boardBody{pointer-events:none!important}
 
+/* Teacher command center */
+#teacherControlButton{display:none}#teacherControlButton.on{display:grid}
+.teacherControlPanel{position:absolute;z-index:85;inset:4vh 3vw;max-width:1080px;max-height:92vh;margin:auto;display:none;flex-direction:column;overflow:hidden;border:1px solid #e8b75c;border-radius:22px;background:linear-gradient(145deg,#24190fF8,#090706FA);box-shadow:0 24px 90px #000e;color:#ffe9c1;direction:rtl}
+.teacherControlPanel.on{display:flex;animation:quizPanelIn .25s ease both}
+.teacherControlHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:#2a1b10;border-bottom:1px solid #c6954a55}
+.teacherControlHead strong{font-size:18px;color:#ffdf9c}.teacherControlHead small{display:block;margin-top:4px;color:#bda782;font-size:11px}
+.teacherControlBody{padding:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.8fr);gap:13px;overflow:auto}
+.teacherControlCard{min-width:0;border:1px solid #b98a493d;background:#110d0bed;border-radius:14px;padding:13px}
+.teacherControlTitle{font-size:13px;font-weight:900;color:#f4cf85;margin-bottom:10px}
+.teacherControlActions{display:flex;gap:8px;flex-wrap:wrap}
+.teacherControlActions button,.teacherControlCard>button{border:1px solid #bd8c49;border-radius:9px;background:#3a2817;color:#ffe8bc;padding:9px 12px;font:700 11px Tahoma}
+.teacherControlActions button.primary{background:linear-gradient(135deg,#f6d38a,#bd812e);color:#281908}
+.teacherControlActions button.danger{background:#4b1717;border-color:#9b4545;color:#ffd2d2}
+.teacherPasswordRow{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+.teacherPasswordRow input{flex:1;min-width:150px;padding:10px;border:1px solid #8b683b;border-radius:9px;background:#090807;color:#fff;font:12px Tahoma}
+.teacherSettingHint{color:#bba783;font-size:10px;line-height:1.8;margin-top:7px}
+.teacherStudentList{display:flex;flex-direction:column;gap:7px;max-height:255px;overflow:auto}
+.teacherStudentItem{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;background:#ffffff0b;border:1px solid #ffffff13;border-radius:9px;font-size:11px}
+.teacherStudentItem button{padding:6px 9px;border-radius:7px;background:#4c1919;color:#ffd4d4;border:1px solid #a34a4a;font:700 10px Tahoma}
+.teacherStudentEmpty{padding:14px;text-align:center;color:#bba783;border:1px dashed #8b683b66;border-radius:9px;font-size:11px}
+.teacherControlStatus{font-size:11px;color:#d8bc87;line-height:1.8;margin-top:8px}
+@media(max-width:760px){.teacherControlBody{grid-template-columns:1fr}.teacherControlPanel{inset:2vh 2vw;max-height:96vh}.teacherControlHead{padding:11px}.teacherControlBody{padding:9px}}
+/* Room password prompt */
+.studentPasswordModal{position:absolute;z-index:100;inset:0;display:none;place-items:center;padding:16px;background:#050403d9;backdrop-filter:blur(9px);direction:rtl}
+.studentPasswordModal.on{display:grid}
+.studentPasswordCard{width:min(390px,96vw);padding:22px;border:1px solid #d9a74d;border-radius:19px;background:linear-gradient(145deg,#24190f,#0b0907);box-shadow:0 25px 80px #000c;text-align:center;color:#ffe7bc}
+.studentPasswordCard h3{margin:0 0 8px;font-size:19px;color:#ffdf9b}
+.studentPasswordCard p{margin:0 0 14px;color:#c8b38f;font-size:11px;line-height:1.8}
+.studentPasswordCard input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #9a7542;border-radius:10px;background:#070605;color:#fff;font:14px Tahoma;text-align:center;outline:none}
+.studentPasswordActions{display:flex;gap:8px;margin-top:13px}
+.studentPasswordActions button{flex:1;padding:11px;border-radius:9px;border:1px solid #9a7542;background:#3a2817;color:#ffe6b7;font-weight:900}
+.studentPasswordActions button.primary{background:linear-gradient(135deg,#f6d38a,#bd812e);color:#281908}
+/* Red chat edge alert */
+.mpSocialBar button#mpChatToggle{position:relative}
+.mpChatBadge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border:2px solid #140e0c;border-radius:99px;background:#ed2525;color:#fff;font:bold 9px Tahoma}
+.mpChatEdgeNotice{position:absolute;z-index:30;right:0;top:50%;display:none;align-items:center;gap:8px;padding:10px 13px 10px 10px;border:1px solid #ff8888;border-right:0;border-radius:14px 0 0 14px;background:linear-gradient(135deg,#e92727,#9c1111);color:#fff;font:900 12px Tahoma;box-shadow:0 8px 30px #0009;cursor:pointer;animation:mpChatNoticeIn .24s ease both}
+.mpChatEdgeNotice.on{display:flex}
+.mpChatEdgeDot{width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffffff33}
+@keyframes mpChatNoticeIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+
 /* Reactions and group chat */
 .mpSocialBar{position:absolute;z-index:18;top:104px;right:254px;display:flex;flex-direction:column;gap:8px}.mpSocialBar button{width:42px;height:42px;border-radius:12px;border:1px solid #e8b75c99;background:#1c140ff0;color:#ffe5b1;font-size:21px;box-shadow:0 7px 20px #0008}
 .mpEmojiPicker{position:absolute;z-index:22;top:104px;right:304px;width:190px;padding:9px;display:none;grid-template-columns:repeat(4,1fr);gap:5px;border:1px solid #d9a74d;border-radius:13px;background:#1a120df5;box-shadow:0 12px 35px #000a}.mpEmojiPicker.on{display:grid}.mpEmojiPicker button{height:37px;border-radius:8px;background:#ffffff0d;font-size:22px}
@@ -452,6 +492,43 @@
     <aside class="quizReportsBox"><div class="quizSectionTitle">📊 نتائج الطلاب المباشرة</div><div class="quizReportList" id="quizReportList"><div class="quizReportEmpty">لم تصل نتائج بعد. ستظهر هنا حالة كل طالب ودرجته فور تقدمه أو انتهائه.</div></div></aside>
   </div>
 </section>
+<section class="teacherControlPanel" id="teacherControlPanel" role="dialog" aria-modal="true" aria-label="لوحة تحكم المدرّس">
+  <header class="teacherControlHead">
+    <div><strong>👑 مركز تحكم المدرّس</strong><small id="teacherControlRoomName">إدارة الفصل والطلاب والسبورة والشات</small></div>
+    <button class="quizClose" id="teacherControlClose" type="button" aria-label="إغلاق">×</button>
+  </header>
+  <div class="teacherControlBody">
+    <section class="teacherControlCard">
+      <div class="teacherControlTitle">⚙️ إعدادات الفصل</div>
+      <label class="teacherSettingHint" for="teacherRoomPassword">كلمة مرور الطلاب — اتركها فارغة لإلغاء كلمة المرور</label>
+      <div class="teacherPasswordRow"><input id="teacherRoomPassword" type="password" minlength="4" maxlength="48" autocomplete="new-password" placeholder="اكتب كلمة مرور من 4 أحرف على الأقل"><button id="teacherSaveRoomPassword" type="button">حفظ كلمة المرور</button></div>
+      <div class="teacherControlStatus" id="teacherPasswordStatus">جارٍ قراءة إعدادات الحماية…</div>
+      <div class="teacherControlTitle" style="margin-top:16px">🎛️ أدوات التحكم</div>
+      <div class="teacherControlActions">
+        <button class="primary" id="teacherOpenBoard" type="button">فتح السبورة للجميع</button>
+        <button id="teacherCloseBoard" type="button">إغلاق السبورة</button>
+        <button id="teacherOpenQuiz" type="button">إدارة الأسئلة والنتائج</button>
+        <button id="teacherOpenChat" type="button">فتح الشات</button>
+        <button id="teacherToggleChat" type="button">إيقاف الشات للطلاب</button>
+        <button class="danger" id="teacherClearChat" type="button">مسح رسائل الشات</button>
+      </div>
+      <div class="teacherControlStatus" id="teacherControlStatus">المدرّس يتحكم في السبورة والشات والتحدي ودخول الطلاب.</div>
+    </section>
+    <section class="teacherControlCard">
+      <div class="teacherControlTitle">👥 الطلاب الموجودون في الفصل</div>
+      <div class="teacherControlStatus" id="teacherStudentCount">0 طالب متصل</div>
+      <div class="teacherStudentList" id="teacherStudentList"><div class="teacherStudentEmpty">لا يوجد طلاب متصلون الآن.</div></div>
+    </section>
+  </div>
+</section>
+<div class="studentPasswordModal" id="studentPasswordModal" aria-hidden="true">
+  <form class="studentPasswordCard" id="studentPasswordForm">
+    <h3>🔒 الفصل محمي بكلمة مرور</h3>
+    <p id="studentPasswordRoomName">اكتب كلمة المرور التي أعطاها لك المدرّس للدخول إلى الفصل.</p>
+    <input id="studentPasswordInput" type="password" minlength="1" maxlength="48" autocomplete="current-password" placeholder="كلمة مرور الفصل" required>
+    <div class="studentPasswordActions"><button type="button" id="studentPasswordCancel">إلغاء</button><button class="primary" type="submit">دخول الفصل</button></div>
+  </form>
+</div>
 <section class="quizAdventure" id="quizAdventure" aria-label="تحدي الهروب من الوحش">
   <div class="quizStreet" id="quizStreet"></div>
   <div class="quizSceneLabel" id="quizSceneLabel">اهرب في الشارع! الوحش يقترب…</div>
@@ -462,11 +539,12 @@
   <div class="quizChaseMessage" id="quizChaseMessage"></div><div class="quizScratchFX" id="quizScratchFX">✕ ✕ ✕</div>
   <div class="quizEndCard" id="quizEndCard"><div class="quizEndBox"><div class="quizEndIcon" id="quizEndIcon">🏆</div><div class="quizEndTitle" id="quizEndTitle">وصلت للنهاية!</div><div class="quizEndText" id="quizEndText">أحسنت!</div><div class="quizEndScore" id="quizEndScore">0 / 0</div><button class="quizReturnBtn" id="quizReturnBtn" type="button">العودة إلى الفصل</button></div></div>
 </section>
-<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b><button class="mpCopy" id="mpCopyRoom" type="button" title="نسخ رابط دعوة الغرفة">دعوة</button></div><div class="tools"><button class="tool" id="quizTeacherButton" title="لوحة تحكم المدرّس" type="button" hidden>🎓</button><button class="tool" id="help" title="طريقة اللعب">؟</button><button class="tool" id="reset" title="إعادة المكان">↺</button><button class="tool" id="full" title="ملء الشاشة">⛶</button><button class="tool" id="homeBtn" title="الرئيسية">⌂</button></div></div>
+<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b><button class="mpCopy" id="mpCopyRoom" type="button" title="نسخ رابط دعوة الغرفة">دعوة</button></div><div class="tools"><button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button><button class="tool" id="quizTeacherButton" title="لوحة الأسئلة" type="button" hidden>🎓</button><button class="tool" id="help" title="طريقة اللعب">؟</button><button class="tool" id="reset" title="إعادة المكان">↺</button><button class="tool" id="full" title="ملء الشاشة">⛶</button><button class="tool" id="homeBtn" title="الرئيسية">⌂</button></div></div>
 <div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span></div><div id="mpParticipantsList"></div></div>
-<div class="mpSocialBar" id="mpSocialBar"><button type="button" id="mpEmojiToggle">😊</button><button type="button" id="mpChatToggle">💬</button></div>
+<div class="mpSocialBar" id="mpSocialBar"><button type="button" id="mpEmojiToggle">😊</button><button type="button" id="mpChatToggle" aria-label="فتح الشات">💬<span id="mpChatBadge" class="mpChatBadge" hidden>0</span></button></div>
 <div class="mpEmojiPicker" id="mpEmojiPicker"><button type="button">😂</button><button type="button">❤️</button><button type="button">👏</button><button type="button">🔥</button><button type="button">👍</button><button type="button">😮</button><button type="button">🎉</button><button type="button">😎</button><button type="button">🤔</button><button type="button">💯</button><button type="button">🥳</button><button type="button">🙌</button></div>
 <div class="mpReactionLayer" id="mpReactionLayer" aria-hidden="true"></div>
+<button type="button" id="mpChatEdgeNotice" class="mpChatEdgeNotice" aria-label="فتح الرسائل"><span class="mpChatEdgeDot"></span><strong>الرسائل</strong><b id="mpChatUnreadCount">0</b></button>
 <section class="mpChatPanel" id="mpChatPanel"><header><strong>💬 شات الفصل</strong><button type="button" id="mpChatClose">×</button></header><div class="mpChatMessages" id="mpChatMessages"><div class="mpChatEmpty">ابدأ المحادثة مع الموجودين في الفصل.</div></div><form id="mpChatForm"><input id="mpChatInput" maxlength="280" autocomplete="off" placeholder="اكتب رسالة..." /><button type="submit">إرسال</button></form></section>
 
 <div id="mpMediaDock"><div id="mpMediaTiles"></div><div class="mpMediaControls"><button id="mpMicButton" type="button">🎙️ تشغيل المايك</button><button id="mpCamButton" type="button">📷 تشغيل الكاميرا</button></div></div>
@@ -708,6 +786,7 @@ const keys=new Set(),touchDirs=new Set();
 const remotePlayers=new Map();
 let multiplayerSocket=null, multiplayerRoom='zoom-library', multiplayerName='لاعب', multiplayerId='';
 let multiplayerRole='student', multiplayerAvatar='red', multiplayerTeacherToken='', multiplayerClassTitle='';
+let multiplayerRoomPassword='',roomChatEnabled=true,mpChatUnreadCount=0,studentPasswordResolve=null;
 let multiplayerManualClose=false, multiplayerEverConnected=false, multiplayerReconnectTimer=0, multiplayerReconnectDelay=1800;
 let portalProfile=null, portalSelectedRole='student', portalSelectedAvatar='red', pendingJoin=null;
 let teacherBoardOpen=false, applyingRemoteBoard=false, boardSyncTimer=0;
@@ -786,17 +865,42 @@ function mpHandleMessage(event){
   let data;try{data=JSON.parse(event.data);}catch{return;}
   if(data.type==='snapshot'){
     remotePlayers.clear();(Array.isArray(data.players)?data.players:[]).forEach(mpReceivePlayer);mpUpdateCount();
+    roomChatEnabled=data.chatEnabled!==false;mpUpdateChatState();
     if(data.board)mpApplyBoardState(data.board);if(data.quiz&&multiplayerRole==='student')quizStartStudent(data.quiz);if(multiplayerRole==='teacher'&&Array.isArray(data.quizReports))data.quizReports.forEach(quizReceiveReport);
-  }else if(data.type==='player'){mpReceivePlayer(data.player);}
+    if(multiplayerRole==='teacher')teacherRenderStudents();
+  }else if(data.type==='player'){mpReceivePlayer(data.player);if(multiplayerRole==='teacher')teacherRenderStudents();}
   else if(data.type==='leave'){
-    const id=String(data.id);remotePlayers.delete(id);mpClosePeer(id);mpUpdateCount();
+    const id=String(data.id);remotePlayers.delete(id);mpClosePeer(id);mpUpdateCount();if(multiplayerRole==='teacher')teacherRenderStudents();
   }else if(data.type==='signal'){mpHandleSignal(data.from,data.payload);}
   else if(data.type==='board-state'){mpApplyBoardState(data);}
   else if(data.type==='board-error'){toast(data.message||'تعذرت مزامنة السبورة');}
   else if(data.type==='chat'){mpAppendChatMessage(data);}
+  else if(data.type==='chat-settings'){roomChatEnabled=!!data.enabled;mpUpdateChatState();toast(roomChatEnabled?'المدرّس فتح الشات':'المدرّس أوقف الشات');}
+  else if(data.type==='chat-clear'){mpClearChatMessages();}
+  else if(data.type==='chat-blocked'){toast(data.message||'الشات مغلق من المدرّس');}
+  else if(data.type==='teacher-kicked'){toast('قام المدرّس بإخراجك من الفصل.');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},650);}
   else if(data.type==='reaction'){mpShowReaction(data);}
   else if(typeof data.type==='string'&&data.type.startsWith('quiz-')){quizHandleEvent(data);}
   else if(data.type==='room-deleted'){toast(data.message||'تم حذف الفصل');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},700);}
+}
+function mpSetChatUnread(value){
+  mpChatUnreadCount=Math.max(0,Math.min(99,Number(value)||0));
+  const badge=document.getElementById('mpChatBadge'),edge=document.getElementById('mpChatEdgeNotice'),count=document.getElementById('mpChatUnreadCount');
+  if(badge){badge.hidden=mpChatUnreadCount===0;badge.textContent=mpChatUnreadCount>9?'9+':String(mpChatUnreadCount);}
+  if(count)count.textContent=mpChatUnreadCount>9?'9+':String(mpChatUnreadCount);
+  edge?.classList.toggle('on',mpChatUnreadCount>0);
+}
+function mpOpenChatPanel(){
+  const panel=document.getElementById('mpChatPanel');if(!panel)return;
+  panel.classList.add('on');mpSetChatUnread(0);document.getElementById('mpChatInput')?.focus();
+}
+function mpUpdateChatState(){
+  const input=document.getElementById('mpChatInput'),send=document.querySelector('#mpChatForm button');
+  const blocked=multiplayerRole==='student'&&!roomChatEnabled;
+  if(input){input.disabled=blocked;input.placeholder=blocked?'الشات مغلق من المدرّس':'اكتب رسالة...';}
+  if(send)send.disabled=blocked;
+  const teacherButton=document.getElementById('teacherToggleChat');
+  if(teacherButton)teacherButton.textContent=roomChatEnabled?'إيقاف الشات للطلاب':'تشغيل الشات للطلاب';
 }
 function mpAppendChatMessage(data){
   const host=document.getElementById('mpChatMessages');if(!host)return;
@@ -805,9 +909,16 @@ function mpAppendChatMessage(data){
   const name=document.createElement('b');name.textContent=(data.name||'لاعب')+(data.id===multiplayerId?' • أنت':'');
   const body=document.createElement('span');body.textContent=String(data.message||'').slice(0,280);
   item.append(name,body);host.appendChild(item);while(host.children.length>80)host.firstElementChild.remove();host.scrollTop=host.scrollHeight;
+  if(data.id!==multiplayerId&&!document.getElementById('mpChatPanel')?.classList.contains('on'))mpSetChatUnread(mpChatUnreadCount+1);
+}
+function mpClearChatMessages(){
+  const host=document.getElementById('mpChatMessages');if(!host)return;
+  host.innerHTML='<div class="mpChatEmpty">تم مسح المحادثة بواسطة المدرّس.</div>';
+  mpSetChatUnread(0);
 }
 function mpSendChatMessage(message){
   const text=String(message||'').trim().slice(0,280);if(!text)return;
+  if(multiplayerRole==='student'&&!roomChatEnabled){toast('الشات مغلق من المدرّس');return;}
   if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصل بالفصل أولًا');return;}
   try{multiplayerSocket.send(JSON.stringify({type:'chat',message:text}));}catch{toast('تعذر إرسال الرسالة');}
 }
@@ -825,7 +936,8 @@ function mpSendReaction(emoji){
   const picker=document.getElementById('mpEmojiPicker');
   document.getElementById('mpEmojiToggle')?.addEventListener('click',()=>picker?.classList.toggle('on'));
   picker?.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{mpSendReaction(button.textContent);picker.classList.remove('on');}));
-  document.getElementById('mpChatToggle')?.addEventListener('click',()=>{document.getElementById('mpChatPanel')?.classList.toggle('on');document.getElementById('mpChatInput')?.focus();});
+  document.getElementById('mpChatToggle')?.addEventListener('click',()=>{if(document.getElementById('mpChatPanel')?.classList.contains('on'))document.getElementById('mpChatPanel')?.classList.remove('on');else mpOpenChatPanel();});
+  document.getElementById('mpChatEdgeNotice')?.addEventListener('click',mpOpenChatPanel);
   document.getElementById('mpChatClose')?.addEventListener('click',()=>document.getElementById('mpChatPanel')?.classList.remove('on'));
   document.getElementById('mpChatForm')?.addEventListener('submit',event=>{event.preventDefault();const input=document.getElementById('mpChatInput');mpSendChatMessage(input.value);input.value='';input.focus();});
 })();
@@ -844,7 +956,7 @@ function mpConnect(){
   if(!('WebSocket' in window)){mpSetStatus('الاتصال غير مدعوم');return;}
   if(multiplayerSocket&&[WebSocket.OPEN,WebSocket.CONNECTING].includes(multiplayerSocket.readyState))return;
   const proto=location.protocol==='https:'?'wss:':'ws:';
-  const url=new URL(proto+'//'+location.host+'/ws');url.searchParams.set('room',multiplayerRoom);url.searchParams.set('id',multiplayerId);url.searchParams.set('name',multiplayerName);url.searchParams.set('role',multiplayerRole);url.searchParams.set('avatar',multiplayerAvatar);if(multiplayerRole==='teacher')url.searchParams.set('owner',multiplayerTeacherToken);url.searchParams.set('x',String(player.x));url.searchParams.set('y',String(player.y));url.searchParams.set('dir',String(player.dir));
+  const url=new URL(proto+'//'+location.host+'/ws');url.searchParams.set('room',multiplayerRoom);url.searchParams.set('id',multiplayerId);url.searchParams.set('name',multiplayerName);url.searchParams.set('role',multiplayerRole);url.searchParams.set('avatar',multiplayerAvatar);if(multiplayerRole==='teacher')url.searchParams.set('owner',multiplayerTeacherToken);if(multiplayerRole==='student'&&multiplayerRoomPassword)url.searchParams.set('password',multiplayerRoomPassword);url.searchParams.set('x',String(player.x));url.searchParams.set('y',String(player.y));url.searchParams.set('dir',String(player.dir));
   mpSetStatus('جارٍ الاتصال');
   let ws;try{ws=new WebSocket(url.toString());}catch{mpSetStatus('تعذر الاتصال');return;}
   multiplayerSocket=ws;
@@ -908,9 +1020,9 @@ function updateBoardProximity(){
   nearLibraryBoard=Math.hypot(player.x-boardPoint.x,player.y-boardPoint.y)<boardRadius;
   interactPrompt.classList.toggle('on',multiplayerRole==='teacher'&&nearLibraryBoard&&!boardOpen&&!boardMinimized);
 }
-function openWhiteboard(){
+function openWhiteboard(forceTeacher=false){
   if(multiplayerRole!=='teacher'){if(teacherBoardOpen)toast('السبورة مفتوحة من المدرّس');return;}
-  if((!nearLibraryBoard&&!boardMinimized)||boardOpen)return;
+  if((!forceTeacher&&!nearLibraryBoard&&!boardMinimized)||boardOpen)return;
   boardMinimized=false;boardOpen=true;teacherBoardOpen=true;document.getElementById('boardMiniDock').classList.remove('on');whiteboardModal.classList.add('on');whiteboardModal.classList.remove('teacherLocked');whiteboardModal.setAttribute('aria-hidden','false');interactPrompt.classList.remove('on');keys.clear();touchDirs.clear();resizeWhiteboard();mpSendBoardState(true,true);setTimeout(()=>document.querySelector('[data-board-tool=select]')?.focus(),30);
 }
 function minimizeWhiteboard(){if(multiplayerRole==='student'&&teacherBoardOpen){toast('السبورة مثبتة بواسطة المدرّس');return;}if(!boardOpen)return;if(typeof boardDisplayStream!=='undefined'&&boardDisplayStream)boardStopScreenShare('توقفت مشاركة الشاشة عند تصغير السبورة');boardOpen=false;boardMinimized=true;whiteboardModal.classList.remove('on');whiteboardModal.setAttribute('aria-hidden','true');document.getElementById('boardMiniDock').classList.add('on');keys.clear();touchDirs.clear();}
@@ -1056,6 +1168,8 @@ function begin(){
   multiplayerRoom=mpSafeRoom(pendingJoin.code);
   multiplayerTeacherToken=multiplayerRole==='teacher'?(pendingJoin.ownerToken||''):'';
   multiplayerClassTitle=pendingJoin.title||'فصل زووم';
+  multiplayerRoomPassword=multiplayerRole==='student'?String(pendingJoin.password||''):'';
+  roomChatEnabled=true;mpSetChatUnread(0);mpUpdateChatState();
   multiplayerId=mpMakeId();
   home.style.display='none';game.classList.add('show');started=true;resize();player.x=startPos.x;player.y=startPos.y;
   try{quizOnRoomReady();}catch(error){console.error('[ZOOM LIBRARY] quiz panel init failed',error);toast('دخلت الفصل، لكن لوحة التحدي لم تفتح بشكل كامل.');}
@@ -1159,7 +1273,7 @@ function portalRenderStudentRooms(){
   filtered.forEach(room=>{
     const card=document.createElement('div');card.className='portalRoomCard';
     const title=document.createElement('div');title.className='roomTitle';title.textContent=room.title||'فصل زووم';
-    const meta=document.createElement('div');meta.className='portalRoomMeta';meta.textContent='المدرّس: '+(room.teacherName||'غير محدد')+' • '+(room.teacherOnline?'المدرّس متصل':'المدرّس غير متصل')+' • المتصلون: '+(room.activeCount||0)+' • الكود: '+room.code;
+    const meta=document.createElement('div');meta.className='portalRoomMeta';meta.textContent='المدرّس: '+(room.teacherName||'غير محدد')+' • '+(room.teacherOnline?'المدرّس متصل':'المدرّس غير متصل')+' • المتصلون: '+(room.activeCount||0)+' • الكود: '+room.code+(room.passwordRequired?' • 🔒 يتطلب كلمة مرور':'');
     const actions=document.createElement('div');actions.className='portalRoomActions';
     const join=document.createElement('button');join.type='button';join.className='enterRoom';join.textContent='دخول الفصل';join.disabled=false;join.addEventListener('click',event=>{event.preventDefault();portalEnterStudentRoom(room,join);});
     actions.append(join);card.append(title,meta,actions);host.appendChild(card);
@@ -1170,6 +1284,38 @@ async function portalLoadRooms(){
   try{const response=await fetch('/api/rooms',{cache:'no-store'});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'تعذر تحميل الفصول');portalFetchedRooms=Array.isArray(result.rooms)?result.rooms:[];portalRenderStudentRooms();}
   catch{portalFetchedRooms=[];if(host)host.innerHTML='<div class="portalEmpty">تعذر تحميل الفصول الآن. جرّب زر التحديث.</div>';}
 }
+async function askStudentForRoomPassword(room){
+  const modal=document.getElementById('studentPasswordModal');
+  const input=document.getElementById('studentPasswordInput');
+  const label=document.getElementById('studentPasswordRoomName');
+  if(!modal||!input)return null;
+  label.textContent='الفصل: '+(room?.title||'فصل زووم')+' — اكتب كلمة المرور التي أعطاها لك المدرّس.';
+  input.value='';modal.classList.add('on');modal.setAttribute('aria-hidden','false');
+  setTimeout(()=>input.focus(),30);
+  return new Promise(resolve=>{
+    studentPasswordResolve=value=>{
+      modal.classList.remove('on');modal.setAttribute('aria-hidden','true');
+      resolve(value);
+    };
+  });
+}
+function finishStudentPassword(value){
+  if(typeof studentPasswordResolve==='function'){
+    const done=studentPasswordResolve;studentPasswordResolve=null;done(value);
+  }
+}
+function initStudentPasswordModal(){
+  document.getElementById('studentPasswordForm')?.addEventListener('submit',event=>{
+    event.preventDefault();
+    const value=String(document.getElementById('studentPasswordInput')?.value||'').trim();
+    if(!value){toast('اكتب كلمة المرور أولًا');return;}
+    finishStudentPassword(value);
+  });
+  document.getElementById('studentPasswordCancel')?.addEventListener('click',()=>finishStudentPassword(null));
+  document.getElementById('studentPasswordModal')?.addEventListener('click',event=>{
+    if(event.target.id==='studentPasswordModal')finishStudentPassword(null);
+  });
+}
 async function portalVerifyAndEnterRoom(room,role,button){
   const rawCode=String(room?.code||'').trim();
   if(!rawCode){toast('كود الفصل غير موجود. حدّث قائمة الفصول وجرب مرة أخرى.');return;}
@@ -1177,61 +1323,43 @@ async function portalVerifyAndEnterRoom(room,role,button){
   const savedRooms=Array.isArray(portalProfile?.myRooms)?portalProfile.myRooms:[];
   const savedRoom=savedRooms.find(item=>String(item.code)===String(rawCode));
   const ownerToken=role==='teacher'?String(room?.ownerToken||savedRoom?.ownerToken||''):'';
-  if(role==='teacher'&&!ownerToken){
-    toast('مفتاح المدرّس غير محفوظ على هذا الجهاز. افتح الحساب الذي أنشأ الفصل.');
-    return;
-  }
+  if(role==='teacher'&&!ownerToken){toast('مفتاح المدرّس غير محفوظ على هذا الجهاز. افتح الحساب الذي أنشأ الفصل.');return;}
   const originalText=button?.textContent||'دخول الفصل';
   if(button){button.disabled=true;button.textContent='جارٍ التحقق والدخول…';}
   const postJson=async(url,body)=>{
     let response;
-    try{
-      response=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},cache:'no-store',body:JSON.stringify(body)});
-    }catch{
-      throw new Error('تعذر الوصول إلى السيرفر. تأكد أن آخر نسخة منشورة على Cloudflare.');
-    }
-    let data;
-    try{data=await response.json();}
-    catch{throw new Error('السيرفر لم يُرجع JSON. غالبًا نسخة Cloudflare القديمة لم تُنشر بعد.');}
+    try{response=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},cache:'no-store',body:JSON.stringify(body)});}
+    catch{throw new Error('تعذر الوصول إلى السيرفر. تأكد من اتصالك بالإنترنت.');}
+    let data;try{data=await response.json();}catch{throw new Error('السيرفر لم يُرجع بيانات مفهومة.');}
     return {response,data};
   };
   try{
-    let checked=await postJson('/api/rooms/join',{room:code,role,ownerToken});
+    let roomPassword='';
+    if(role==='student'&&room.passwordRequired){
+      roomPassword=await askStudentForRoomPassword(room);
+      if(roomPassword===null)return;
+    }
+    let checked=await postJson('/api/rooms/join',{room:code,role,ownerToken,password:roomPassword});
     if(role==='teacher'&&checked.response.status===404){
       const created=await postJson('/api/rooms',{
-        code,
-        title:String(room?.title||'فصل زووم').slice(0,48),
+        code,title:String(room?.title||'فصل زووم').slice(0,48),
         teacherName:portalProfile?.name||'مدرّس',
-        teacherAvatar:portalProfile?.avatar||'🧑‍🏫',
-        ownerToken
+        teacherAvatar:portalProfile?.avatar||'🧑‍🏫',ownerToken
       });
-      if(!created.response.ok&&created.response.status!==409){
-        throw new Error(created.data?.error||'تعذر استعادة الفصل المحفوظ.');
-      }
+      if(!created.response.ok&&created.response.status!==409)throw new Error(created.data?.error||'تعذر استعادة الفصل المحفوظ.');
       checked=await postJson('/api/rooms/join',{room:code,role,ownerToken});
     }
-    if(!checked.response.ok||!checked.data?.ok){
-      throw new Error(checked.data?.error||'تعذر التحقق من الفصل.');
-    }
-    pendingJoin={role,code,title:room?.title||checked.data.room?.title||'فصل زووم',ownerToken};
-    multiplayerManualClose=false;
-    multiplayerEverConnected=false;
-    multiplayerReconnectDelay=1800;
+    if(!checked.response.ok||!checked.data?.ok)throw new Error(checked.data?.error||'تعذر التحقق من الفصل.');
+    pendingJoin={role,code,title:room?.title||checked.data.room?.title||'فصل زووم',ownerToken,password:roomPassword};
+    multiplayerManualClose=false;multiplayerEverConnected=false;multiplayerReconnectDelay=1800;
     clearTimeout(multiplayerReconnectTimer);
     try{begin();}
     catch(error){
-      console.error('[ZOOM LIBRARY] begin room failed',error);
-      started=false;
-      game.classList.remove('show');
-      home.style.display='flex';
+      console.error('[ZOOM LIBRARY] begin room failed',error);started=false;game.classList.remove('show');home.style.display='flex';
       throw new Error('تم التحقق من الفصل لكن تعذر فتح المكتبة: '+(error?.message||'خطأ غير معروف'));
     }
-  }catch(error){
-    console.error('[ZOOM LIBRARY] room entry failed',error);
-    toast(error?.message||'تعذر دخول الفصل. حاول مرة أخرى.');
-  }finally{
-    if(button){button.disabled=false;button.textContent=originalText;}
-  }
+  }catch(error){console.error('[ZOOM LIBRARY] room entry failed',error);toast(error?.message||'تعذر دخول الفصل. حاول مرة أخرى.');}
+  finally{if(button){button.disabled=false;button.textContent=originalText;}}
 }
 function portalEnterTeacherRoom(room,button){return portalVerifyAndEnterRoom(room,'teacher',button);}
 function portalEnterStudentRoom(room,button){return portalVerifyAndEnterRoom(room,'student',button);}
@@ -2220,6 +2348,77 @@ function quizLaunch(){
   quizTeacherReports.clear();quizRenderTeacherReports();
   if(quizSend({type:'quiz-start',duration,questions})){toast('تم إرسال التحدي إلى الطلاب');}
 }
+function teacherSendControl(action,extra={}){
+  if(multiplayerRole!=='teacher'){toast('هذه الأدوات للمدرّس فقط');return false;}
+  if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصل بالفصل أولًا');return false;}
+  try{multiplayerSocket.send(JSON.stringify({type:'teacher-control',action,...extra}));return true;}
+  catch{toast('تعذر إرسال أمر التحكم');return false;}
+}
+function teacherRenderStudents(){
+  const host=document.getElementById('teacherStudentList');if(!host)return;
+  const students=[...remotePlayers.values()].filter(person=>person.role==='student').sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+  const count=document.getElementById('teacherStudentCount');if(count)count.textContent=students.length+' طالب متصل';
+  host.textContent='';
+  if(!students.length){const empty=document.createElement('div');empty.className='teacherStudentEmpty';empty.textContent='لا يوجد طلاب متصلون الآن.';host.appendChild(empty);return;}
+  students.forEach(person=>{
+    const item=document.createElement('div');item.className='teacherStudentItem';
+    const name=document.createElement('span');name.textContent=(person.avatar||'🎒')+' '+(person.name||'طالب');
+    const kick=document.createElement('button');kick.type='button';kick.textContent='إخراج';
+    kick.addEventListener('click',()=>{if(confirm('إخراج '+(person.name||'هذا الطالب')+' من الفصل؟'))teacherSendControl('kick-student',{targetId:person.id});});
+    item.append(name,kick);host.appendChild(item);
+  });
+}
+function teacherOpenControlPanel(open=true){
+  if(multiplayerRole!=='teacher'){toast('لوحة التحكم متاحة للمدرّس فقط');return;}
+  const panel=document.getElementById('teacherControlPanel');if(!panel)return;
+  panel.classList.toggle('on',!!open);
+  if(open){
+    document.getElementById('teacherControlRoomName').textContent='الفصل: '+(multiplayerClassTitle||multiplayerRoom);
+    teacherRenderStudents();
+    teacherLoadRoomSettings();
+  }
+}
+async function teacherLoadRoomSettings(){
+  const status=document.getElementById('teacherPasswordStatus');if(status)status.textContent='جارٍ قراءة إعدادات كلمة المرور…';
+  try{
+    const url='/api/rooms/settings?room='+encodeURIComponent(multiplayerRoom)+'&ownerToken='+encodeURIComponent(multiplayerTeacherToken);
+    const response=await fetch(url,{cache:'no-store'});const result=await response.json();
+    if(!response.ok||!result.ok)throw new Error(result.error||'تعذر قراءة إعدادات الفصل');
+    if(status)status.textContent=result.passwordRequired?'🔒 كلمة مرور الطلاب مفعّلة. اكتب كلمة جديدة لتغييرها أو اتركها فارغة لإزالتها.':'🔓 الفصل مفتوح بدون كلمة مرور.';
+  }catch(error){if(status)status.textContent=error.message||'تعذر قراءة إعدادات الحماية.';}
+}
+async function teacherSaveRoomPassword(){
+  const input=document.getElementById('teacherRoomPassword');const status=document.getElementById('teacherPasswordStatus');
+  const password=String(input?.value||'').trim();
+  if(password&&password.length<4){toast('كلمة المرور لازم تكون 4 أحرف على الأقل');input?.focus();return;}
+  if(password.length>48){toast('كلمة المرور طويلة جدًا');return;}
+  const button=document.getElementById('teacherSaveRoomPassword');if(button){button.disabled=true;button.textContent='جارٍ الحفظ…';}
+  try{
+    const response=await fetch('/api/rooms/settings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({room:multiplayerRoom,ownerToken:multiplayerTeacherToken,password})});
+    const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'تعذر حفظ كلمة المرور');
+    if(input)input.value='';
+    if(status)status.textContent=result.passwordRequired?'🔒 تم تفعيل كلمة مرور الطلاب.':'🔓 تم إلغاء كلمة مرور الفصل.';
+    toast(result.passwordRequired?'تم حفظ كلمة مرور الفصل':'تم إلغاء كلمة مرور الفصل');
+  }catch(error){toast(error.message||'تعذر حفظ الإعدادات');}
+  finally{if(button){button.disabled=false;button.textContent='حفظ كلمة المرور';}}
+}
+function teacherControlsInit(){
+  document.getElementById('teacherControlButton')?.addEventListener('click',()=>teacherOpenControlPanel(true));
+  document.getElementById('teacherControlClose')?.addEventListener('click',()=>teacherOpenControlPanel(false));
+  document.getElementById('teacherSaveRoomPassword')?.addEventListener('click',teacherSaveRoomPassword);
+  document.getElementById('teacherOpenBoard')?.addEventListener('click',()=>{teacherOpenControlPanel(false);openWhiteboard(true);});
+  document.getElementById('teacherCloseBoard')?.addEventListener('click',()=>{closeWhiteboard();toast('تم إغلاق السبورة عند جميع الطلاب');});
+  document.getElementById('teacherOpenQuiz')?.addEventListener('click',()=>{teacherOpenControlPanel(false);quizOpenTeacherPanel(true);});
+  document.getElementById('teacherOpenChat')?.addEventListener('click',()=>{teacherOpenControlPanel(false);mpOpenChatPanel();});
+  document.getElementById('teacherToggleChat')?.addEventListener('click',()=>teacherSendControl('chat-toggle',{enabled:!roomChatEnabled}));
+  document.getElementById('teacherClearChat')?.addEventListener('click',()=>{if(confirm('مسح رسائل الشات عند كل الموجودين في الفصل؟'))teacherSendControl('clear-chat');});
+}
+function teacherControlsOnRoomReady(){
+  const button=document.getElementById('teacherControlButton');
+  if(button){button.hidden=multiplayerRole!=='teacher';button.classList.toggle('on',multiplayerRole==='teacher');}
+  document.getElementById('teacherControlPanel')?.classList.remove('on');
+  if(multiplayerRole==='teacher'){teacherRenderStudents();mpUpdateChatState();}
+}
 function quizInit(){
   document.getElementById('quizAddQuestion')?.addEventListener('click',()=>quizAddEditor());
   document.getElementById('quizLaunch')?.addEventListener('click',quizLaunch);
@@ -2235,6 +2434,7 @@ function quizOnRoomReady(){
   document.getElementById('quizTeacherPanel')?.classList.remove('on');
   document.getElementById('quizAdventure')?.classList.remove('on');
   if(multiplayerRole==='teacher')quizRenderTeacherReports();
+  teacherControlsOnRoomReady();
 }
 function quizClearTimers(){
   clearTimeout(quizRunTimer);quizRunTimer=0;clearTimeout(quizAnswerTimer);quizAnswerTimer=0;
@@ -2356,5 +2556,7 @@ function quizHandleEvent(data){
 }
 
 quizInit();
+teacherControlsInit();
+initStudentPasswordModal();
 
 </script></body></html>
