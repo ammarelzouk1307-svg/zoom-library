@@ -2460,16 +2460,20 @@ function teacherControlsOnRoomReady(){
   if(multiplayerRole==='teacher'){teacherRenderStudents();mpUpdateChatState();}
 }
 function quizInit(){
-  document.getElementById('quizAddQuestion')?.addEventListener('click',()=>quizAddEditor());
-  document.getElementById('quizLaunch')?.addEventListener('click',quizLaunch);
-  document.getElementById('quizStop')?.addEventListener('click',()=>{if(multiplayerRole==='teacher'&&confirm('هل تريد إيقاف التحدي عند جميع الطلاب؟'))quizSend({type:'quiz-stop'});});
-  document.getElementById('quizTeacherButton')?.addEventListener('click',()=>quizOpenTeacherPanel(true));
-  document.getElementById('quizTeacherClose')?.addEventListener('click',()=>quizOpenTeacherPanel(false));
-  document.getElementById('quizStudentButton')?.addEventListener('click',()=>quizOpenStudentPanel(true));
-  document.getElementById('quizStudentClose')?.addEventListener('click',()=>quizOpenStudentPanel(false));
-  document.getElementById('quizStudentStart')?.addEventListener('click',quizStartFromStudentPanel);
-  document.getElementById('quizReturnBtn')?.addEventListener('click',()=>{document.getElementById('quizAdventure')?.classList.remove('on');});
-  document.getElementById('quizQuestionEditors')?.replaceChildren();quizAddEditor();
+  // Use direct onclick assignments so quiz controls still work even if another
+  // component has registered delegated handlers or the UI is re-rendered.
+  const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
+  bind('quizAddQuestion',()=>quizAddEditor());
+  bind('quizLaunch',quizLaunch);
+  bind('quizStop',()=>{if(multiplayerRole==='teacher'&&confirm('هل تريد إيقاف التحدي عند جميع الطلاب؟'))quizSend({type:'quiz-stop'});});
+  bind('quizTeacherButton',()=>quizOpenTeacherPanel(true));
+  bind('quizTeacherClose',()=>quizOpenTeacherPanel(false));
+  bind('quizStudentButton',()=>quizOpenStudentPanel(true));
+  bind('quizStudentClose',()=>quizOpenStudentPanel(false));
+  bind('quizStudentStart',quizStartFromStudentPanel);
+  bind('quizReturnBtn',()=>{document.getElementById('quizAdventure')?.classList.remove('on');});
+  const editors=document.getElementById('quizQuestionEditors');
+  if(editors){editors.replaceChildren();quizAddEditor();}
 }
 function quizOnRoomReady(){
   const button=document.getElementById('quizTeacherButton');
