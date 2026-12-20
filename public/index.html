@@ -523,8 +523,10 @@
 
 /* Always-visible teacher shortcut inside the room, never shown to students */
 #teacherControlButton.on{
+ position:fixed!important;top:68px!important;left:14px!important;right:auto!important;
+ bottom:auto!important;z-index:2147483646!important;
  display:inline-flex!important;align-items:center;justify-content:center;gap:7px;
- width:auto!important;min-width:142px;height:42px;padding:0 14px!important;
+ width:auto!important;min-width:164px;height:46px;padding:0 15px!important;
  border:1px solid #f5d18a!important;border-radius:13px!important;
  background:linear-gradient(135deg,#ffe3a0,#c18a36)!important;
  color:#2c1c08!important;font:900 12px Tahoma,Arial,sans-serif!important;
@@ -549,8 +551,8 @@
 }
 #teacherQuizOpenButton.on:hover{filter:brightness(1.06);transform:translateY(-1px)}
 @media(max-width:600px){
- #teacherControlButton.on{min-width:42px;width:42px!important;padding:0!important;font-size:0!important}
- #teacherControlButton.on::before{content:'👑';font-size:19px}
+ #teacherControlButton.on{min-width:150px;width:auto!important;height:42px!important;padding:0 10px!important;font-size:10px!important}
+ #teacherControlButton.on::before{content:'👑';font-size:16px}
  #teacherQuizOpenButton.on{min-width:118px;height:38px;padding:0 8px!important;font-size:10px!important}
  .teacherControlHeadActions{gap:5px}
  .teacherHeaderQuizBtn{min-height:32px;padding:0 9px;font-size:10px}
@@ -1352,7 +1354,10 @@ function begin(){
   multiplayerId=mpMakeId();
   home.style.display='none';game.classList.add('show');started=true;resize();player.x=startPos.x;player.y=startPos.y;
   try{quizOnRoomReady();}catch(error){console.error('[ZOOM LIBRARY] quiz panel init failed',error);toast('دخلت الفصل، لكن لوحة التحدي لم تفتح بشكل كامل.');}
-  // Room controls are initialized by quizOnRoomReady; do not run setup twice.
+  // Initialize the teacher control independently so a quiz-panel error cannot
+  // hide or disable the teacher's room controls.
+  try{teacherControlsOnRoomReady();}catch(error){console.error('[ZOOM LIBRARY] teacher controls init failed',error);}
+  // Room controls are initialized independently for reliability.
   scale=Math.max(vw/WORLD.w,vh/WORLD.h)*(vw<700?1.46:1.22);
   camX=clamp(player.x-vw/(2*scale),0,WORLD.w-vw/scale);camY=clamp(player.y-vh/(2*scale),0,WORLD.h-vh/scale);
   teacherBoardOpen=false;boardOpen=false;boardMinimized=false;whiteboardModal.classList.remove('on','teacherLocked');document.getElementById('boardMiniDock')?.classList.remove('on');
@@ -2658,17 +2663,35 @@ function teacherControlsOnRoomReady(){
   const button=document.getElementById('teacherControlButton');
   const isRoomTeacher=multiplayerRole==='teacher';
   if(button){
-    button.textContent='👑 لوحة التحكم';
+    // Detach the teacher control from the crowded top toolbar. Keeping it
+    // directly under BODY makes it visible above the game canvas and mobile UI.
+    if(isRoomTeacher&&button.parentElement!==document.body)document.body.appendChild(button);
+    button.textContent='👑 لوحة تحكم المدرّس';
     button.title='فتح لوحة تحكم المدرّس';
-    button.setAttribute('aria-label','لوحة تحكم المدرّس');
+    button.setAttribute('aria-label','فتح لوحة تحكم المدرّس');
     button.hidden=!isRoomTeacher;
     button.classList.toggle('on',isRoomTeacher);
     button.setAttribute('aria-hidden',String(!isRoomTeacher));
-    button.style.setProperty('display',isRoomTeacher?'inline-flex':'none','important');
-    button.style.setProperty('visibility',isRoomTeacher?'visible':'hidden','important');
-    button.style.setProperty('pointer-events',isRoomTeacher?'auto':'none','important');
+    const styles={
+      position:'fixed',top:'68px',left:'14px',right:'auto',bottom:'auto',
+      zIndex:'2147483646',width:'auto',minWidth:'164px',height:'46px',
+      padding:'0 15px',margin:'0',display:isRoomTeacher?'inline-flex':'none',
+      alignItems:'center',justifyContent:'center',gap:'8px',
+      border:'1px solid #f5d18a',borderRadius:'13px',
+      background:'linear-gradient(135deg,#ffe3a0,#c18a36)',
+      color:'#2c1c08',font:'900 12px Tahoma,Arial,sans-serif',
+      boxShadow:'0 7px 24px #0009,0 0 18px #f2c66a55',
+      visibility:isRoomTeacher?'visible':'hidden',
+      pointerEvents:isRoomTeacher?'auto':'none',
+      opacity:'1',cursor:'pointer'
+    };
+    Object.entries(styles).forEach(([key,value])=>button.style.setProperty(
+      key.replace(/[A-Z]/g,letter=>'-'+letter.toLowerCase()),value,'important'
+    ));
+    button.onclick=()=>teacherOpenControlPanel(true);
   }
-  document.getElementById('teacherControlPanel')?.classList.remove('on');
+  const panel=document.getElementById('teacherControlPanel');
+  if(panel)panel.classList.remove('on');
   if(isRoomTeacher){teacherRenderStudents();mpUpdateChatState();}
 }
 function quizInit(){
