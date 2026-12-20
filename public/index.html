@@ -533,9 +533,21 @@
 }
 #teacherControlButton.on:hover{filter:brightness(1.08);transform:translateY(-1px)}
 #teacherControlButton:not(.on){display:none!important;visibility:hidden!important;pointer-events:none!important}
+#teacherQuizOpenButton[hidden]{display:none!important}
+#teacherQuizOpenButton.on{
+ display:inline-flex!important;align-items:center;justify-content:center;gap:7px;
+ width:auto!important;min-width:138px;height:42px;padding:0 13px!important;
+ border:1px solid #b8e1ff!important;border-radius:13px!important;
+ background:linear-gradient(135deg,#e2f3ff,#83c6f4)!important;
+ color:#102f4a!important;font:900 12px Tahoma,Arial,sans-serif!important;
+ box-shadow:0 5px 18px #0008,0 0 18px #72c5ff30!important;
+ white-space:nowrap;visibility:visible!important;pointer-events:auto!important;
+}
+#teacherQuizOpenButton.on:hover{filter:brightness(1.06);transform:translateY(-1px)}
 @media(max-width:600px){
  #teacherControlButton.on{min-width:42px;width:42px!important;padding:0!important;font-size:0!important}
  #teacherControlButton.on::before{content:'👑';font-size:19px}
+ #teacherQuizOpenButton.on{min-width:118px;height:38px;padding:0 8px!important;font-size:10px!important}
 }
 </style></head><body>
 <section class="screen home" id="home">
@@ -652,7 +664,7 @@
   <div class="quizChaseMessage" id="quizChaseMessage"></div><div class="quizScratchFX" id="quizScratchFX">✕ ✕ ✕</div>
   <div class="quizEndCard" id="quizEndCard"><div class="quizEndBox"><div class="quizEndIcon" id="quizEndIcon">🏆</div><div class="quizEndTitle" id="quizEndTitle">وصلت للنهاية!</div><div class="quizEndText" id="quizEndText">أحسنت!</div><div class="quizEndScore" id="quizEndScore">0 / 0</div><button class="quizReturnBtn" id="quizReturnBtn" type="button">العودة إلى الفصل</button></div></div>
 </section>
-<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b><button class="mpCopy" id="mpCopyRoom" type="button" title="نسخ رابط دعوة الغرفة">دعوة</button></div><div class="tools"><button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button><button class="tool" id="quizTeacherButton" title="إدارة الأسئلة والطلاب" type="button" hidden>🎓</button><button class="tool" id="quizStudentButton" title="الأسئلة المتاحة" type="button" hidden>📝</button><button class="tool" id="help" title="طريقة اللعب">؟</button><button class="tool" id="reset" title="إعادة المكان">↺</button><button class="tool" id="full" title="ملء الشاشة">⛶</button><button class="tool" id="homeBtn" title="الرئيسية">⌂</button></div></div>
+<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b><button class="mpCopy" id="mpCopyRoom" type="button" title="نسخ رابط دعوة الغرفة">دعوة</button></div><div class="tools"><button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button><button class="tool teacherQuizQuickButton" id="teacherQuizOpenButton" title="إدارة الأسئلة والنتائج" type="button" hidden>📝 إدارة الأسئلة</button><button class="tool" id="quizTeacherButton" title="إدارة الأسئلة والطلاب" type="button" hidden>🎓</button><button class="tool" id="quizStudentButton" title="الأسئلة المتاحة" type="button" hidden>📝</button><button class="tool" id="help" title="طريقة اللعب">؟</button><button class="tool" id="reset" title="إعادة المكان">↺</button><button class="tool" id="full" title="ملء الشاشة">⛶</button><button class="tool" id="homeBtn" title="الرئيسية">⌂</button></div></div>
 <div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span></div><div id="mpParticipantsList"></div></div>
 <div class="mpSocialBar" id="mpSocialBar"><button type="button" id="mpEmojiToggle">😊</button><button type="button" id="mpChatToggle" aria-label="فتح الشات">💬<span id="mpChatBadge" class="mpChatBadge" hidden>0</span></button></div>
 <div class="mpEmojiPicker" id="mpEmojiPicker"><button type="button">😂</button><button type="button">❤️</button><button type="button">👏</button><button type="button">🔥</button><button type="button">👍</button><button type="button">😮</button><button type="button">🎉</button><button type="button">😎</button><button type="button">🤔</button><button type="button">💯</button><button type="button">🥳</button><button type="button">🙌</button></div>
@@ -2679,7 +2691,7 @@ function quizInit(){
     document.addEventListener('click',event=>{
       const target=event.target;
       const button=target&&target.closest?target.closest(
-        '#quizTeacherButton,#teacherOpenQuiz,#quizStudentButton,#quizTeacherClose,#quizStudentClose,#quizStudentStart,#quizAddQuestion,#quizLaunch,#quizStop,#quizReturnBtn'
+        '#quizTeacherButton,#teacherOpenQuiz,#teacherQuizOpenButton,#quizStudentButton,#quizTeacherClose,#quizStudentClose,#quizStudentStart,#quizAddQuestion,#quizLaunch,#quizStop,#quizReturnBtn'
       ):null;
       if(!button)return;
       event.preventDefault();
@@ -2687,7 +2699,8 @@ function quizInit(){
       switch(button.id){
         case 'quizTeacherButton':
         case 'teacherOpenQuiz':
-          if(multiplayerRole!=='teacher'){toast('إدارة الأسئلة للمدرّس صاحب الفصل فقط');return;}
+        case 'teacherQuizOpenButton':
+          if(multiplayerRole!=='teacher'||!multiplayerTeacherToken){toast('إدارة الأسئلة للمدرّس صاحب الفصل فقط');return;}
           if(button.id==='teacherOpenQuiz')teacherOpenControlPanel(false);
           quizOpenTeacherPanel(true);
           break;
@@ -2717,6 +2730,14 @@ function quizOnRoomReady(){
     button.style.setProperty('visibility',isTeacher?'visible':'hidden','important');
     button.style.setProperty('pointer-events',isTeacher?'auto':'none','important');
     button.title='إدارة الأسئلة والنتائج';
+  }
+  const namedQuizButton=document.getElementById('teacherQuizOpenButton');
+  if(namedQuizButton){
+    namedQuizButton.hidden=!isTeacher;namedQuizButton.classList.toggle('on',isTeacher);
+    namedQuizButton.style.setProperty('display',isTeacher?'inline-flex':'none','important');
+    namedQuizButton.style.setProperty('visibility',isTeacher?'visible':'hidden','important');
+    namedQuizButton.style.setProperty('pointer-events',isTeacher?'auto':'none','important');
+    namedQuizButton.setAttribute('aria-label','إدارة الأسئلة والنتائج');
   }
   const studentButton=document.getElementById('quizStudentButton');
   if(studentButton&&multiplayerRole!=='student'){
