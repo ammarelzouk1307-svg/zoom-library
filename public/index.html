@@ -706,6 +706,60 @@
 .teacherStudentActions button.kick{background:#641d1d!important;border-color:#b65c5c!important;color:#ffe0e0!important}
 .teacherControlActions #teacherEndMeeting{background:#651b1b;color:#ffe1e1;border:1px solid #a94c4c}
 @media(max-width:760px){.teacherStudentItem{align-items:flex-start;flex-direction:column}.teacherStudentActions{width:100%;justify-content:flex-start}.teacherStudentActions button{flex:1 1 auto}}
+
+/* Minimal top toolbar: fullscreen and cinematic room exit only */
+.topbar .tools{gap:7px!important}
+.topbar .tools .tool{width:44px!important;height:44px!important;border-radius:14px!important;font-size:21px!important}
+.topbar .tools .exitTool{border:1px solid #ef8c72!important;background:linear-gradient(145deg,#702b22,#3a1715)!important;color:#ffe5d9!important;box-shadow:0 7px 22px #0008,0 0 18px #d45d4430!important}
+.topbar .tools .exitTool:active{transform:scale(.94)}
+#teacherControlButton.on{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;z-index:18!important;display:grid!important;width:42px!important;min-width:42px!important;height:42px!important;padding:0!important;border:1px solid #f0cb82!important;border-radius:12px!important;background:linear-gradient(140deg,#ffe3a0,#bf812e)!important;color:#2c1c08!important;font-size:19px!important;box-shadow:0 7px 20px #0008!important}
+#teacherControlButton.on::before{content:none!important}
+#teacherControlButton[hidden]{display:none!important}
+.mpSocialBar button#mpCopyRoom{display:grid!important;place-items:center!important;width:42px!important;min-width:42px!important;height:42px!important;padding:0!important;border:1px solid #e8b75c99!important;border-radius:12px!important;background:#1c140ff0!important;color:#ffe5b1!important;font-size:20px!important}
+#zoomExitOverlay[hidden]{display:none!important}
+#zoomExitOverlay{position:fixed!important;inset:0!important;z-index:2147483600!important;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#55402c 0%,#221a14 47%,#080706 100%);direction:rtl;color:#fff0d5;font-family:Tahoma,Arial,sans-serif}
+.zoomExitVignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 25%,#0009 100%),linear-gradient(180deg,#08070633,#080706aa)}
+.zoomExitConfirm{position:relative;z-index:5;width:min(430px,calc(100vw - 32px));padding:30px 26px 24px;border:1px solid #d8ad69;border-radius:25px;background:linear-gradient(155deg,#2d2117f5,#100c09f7);box-shadow:0 28px 100px #000c,0 0 35px #e8b75c22;text-align:center;animation:zoomExitCardIn .25s ease both}
+.zoomExitConfirm[hidden],.zoomExitScene[hidden]{display:none!important}
+.zoomExitIcon{width:74px;height:74px;margin:0 auto 14px;display:grid;place-items:center;border:1px solid #e6bd78;border-radius:22px;background:linear-gradient(145deg,#5b3d21,#20150c);font-size:39px;box-shadow:0 10px 28px #0007,inset 0 0 22px #ffdf9a12}
+.zoomExitConfirm h2{margin:0 0 9px;color:#ffe0a0;font-size:23px}
+.zoomExitConfirm p{margin:0 auto 23px;max-width:330px;color:#d4c0a0;font-size:13px;line-height:1.9}
+.zoomExitActions{display:flex;gap:10px}
+.zoomExitActions button{flex:1;min-height:46px;padding:10px;border:1px solid #a9824c;border-radius:12px;background:#302315;color:#ffe8c4;font:900 12px Tahoma,Arial,sans-serif}
+.zoomExitActions #zoomExitYes{border-color:#f0d294;background:linear-gradient(135deg,#f4d38c,#b77b2d);color:#281907;box-shadow:0 7px 18px #d59c3d30}
+@keyframes zoomExitCardIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+.zoomExitScene{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 37%,#8a6335 0%,#44301d 32%,#1e1711 70%,#090807 100%)}
+.zoomExitScene:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 110px),linear-gradient(180deg,#fff1,transparent 38%,#0007);opacity:.7}
+.exitHallGlow{position:absolute;left:50%;top:9%;width:min(64vw,700px);height:74%;transform:translateX(-50%);background:radial-gradient(ellipse,#ffe5ae38,transparent 70%);filter:blur(12px)}
+.exitHallFloor{position:absolute;left:-25%;right:-25%;bottom:-25%;height:43%;transform:perspective(450px) rotateX(56deg);transform-origin:center top;background:repeating-linear-gradient(90deg,transparent 0 95px,#e6b97818 96px 97px),repeating-linear-gradient(0deg,#8c603022 0 2px,transparent 2px 55px),linear-gradient(180deg,#392719,#090706);border-top:1px solid #e7bd7844}
+.exitHallArch{position:absolute;top:0;bottom:10%;width:24%;border:1px solid #d5ad7040;opacity:.45}
+.exitHallArch.left{left:7%;border-radius:0 180px 0 0;border-left:0;border-bottom:0}
+.exitHallArch.right{right:7%;border-radius:180px 0 0 0;border-right:0;border-bottom:0}
+.exitDoorFrame{position:absolute;left:50%;bottom:12%;width:min(38vw,310px);height:min(66vh,510px);min-width:210px;min-height:330px;transform:translateX(-50%);border:8px solid #7d542b;border-bottom-width:13px;border-radius:155px 155px 5px 5px;background:#0a0806;box-shadow:0 0 0 3px #e7c17a,0 0 0 8px #28190e,0 22px 55px #000b;perspective:1000px;z-index:2}
+.exitDoorLight{position:absolute;inset:5px;background:radial-gradient(ellipse at 50% 45%,#fff4c7 0%,#ffc96d 25%,#c17a33 62%,#221205 100%);opacity:0;transition:opacity 1s ease;box-shadow:inset 0 0 55px #fff3a2}
+.exitDoorLeaf{position:absolute;top:0;bottom:0;width:50%;border:1px solid #d7ab66;background:repeating-linear-gradient(90deg,#5c351b 0 5px,#764722 6px 15px,#4b2c17 16px 20px);box-shadow:inset 0 0 0 5px #a8783c,inset 0 0 0 8px #39200e,0 4px 14px #0008;transform-style:preserve-3d;transition:transform 1.15s cubic-bezier(.2,.75,.15,1);backface-visibility:hidden}
+.exitDoorLeaf:before,.exitDoorLeaf:after{content:"";position:absolute;left:13%;right:13%;border:2px solid #b9874b;border-radius:4px;box-shadow:inset 0 0 0 2px #3a210f55}
+.exitDoorLeaf:before{top:10%;height:38%}.exitDoorLeaf:after{bottom:10%;height:29%}
+.exitDoorLeaf.left{left:0;transform-origin:left center;border-radius:145px 0 0 0}
+.exitDoorLeaf.right{right:0;transform-origin:right center;border-radius:0 145px 0 0}
+.exitDoorLeaf i{position:absolute;top:51%;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff3bc,#d29b41 65%,#684016);box-shadow:0 0 8px #f6d27b}
+.exitDoorLeaf.left i{right:10px}.exitDoorLeaf.right i{left:10px}
+.exitDoorLeaf b,.exitDoorLeaf em{position:absolute;left:25%;right:25%;height:3px;background:#c59655;opacity:.6}
+.exitDoorLeaf b{top:8%}.exitDoorLeaf em{bottom:8%}
+.exitDoorThreshold{position:absolute;left:-18px;right:-18px;bottom:-18px;height:12px;border-radius:50%;background:linear-gradient(90deg,#4b2c15,#e0b76b,#4b2c15);box-shadow:0 5px 10px #0009}
+.exitCharacter{position:absolute;z-index:4;left:50%;bottom:3%;width:48px;height:93px;transform:translateX(-50%);background-repeat:no-repeat;background-size:192px 372px;filter:drop-shadow(0 6px 5px #0009)}
+.exitSceneCaption{position:absolute;z-index:5;left:50%;bottom:3%;display:flex;flex-direction:column;gap:5px;align-items:center;transform:translateX(-50%);color:#ffe6b4;text-shadow:0 3px 8px #000;font-size:12px;opacity:0}
+.exitSceneCaption strong{font-size:20px}
+#zoomExitOverlay.playing .exitDoorLight{opacity:1}
+#zoomExitOverlay.playing .exitDoorLeaf.left{transform:rotateY(-105deg)}
+#zoomExitOverlay.playing .exitDoorLeaf.right{transform:rotateY(105deg)}
+#zoomExitOverlay.playing .exitCharacter{animation:zoomExitWalk 2.45s cubic-bezier(.25,.75,.3,1) forwards,zoomExitSpriteWalk .58s steps(4) infinite}
+#zoomExitOverlay.playing .exitSceneCaption{animation:zoomExitCaption .7s ease 1.8s forwards}
+@keyframes zoomExitWalk{0%{bottom:2%;transform:translateX(-50%) scale(1);opacity:1}55%{bottom:36%;transform:translateX(-50%) scale(.68);opacity:1}78%{bottom:48%;transform:translateX(-50%) scale(.37);opacity:1}100%{bottom:52%;transform:translateX(-50%) scale(.15);opacity:0}}
+@keyframes zoomExitSpriteWalk{from{background-position:0 -186px}to{background-position:-192px -186px}}
+@keyframes zoomExitCaption{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:600px){.zoomExitConfirm{padding:25px 18px 19px}.zoomExitConfirm h2{font-size:20px}.zoomExitActions button{font-size:11px}.exitDoorFrame{width:68vw;height:58vh;min-width:200px;min-height:300px}.exitHallArch{width:16%}}
+@media(prefers-reduced-motion:reduce){#zoomExitOverlay.playing .exitDoorLeaf{transition:none;transform:rotateY(-90deg)}#zoomExitOverlay.playing .exitCharacter{animation:none;opacity:0}}
 </style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
@@ -805,9 +859,11 @@
     <div class="studentPasswordActions"><button type="button" id="studentPasswordCancel">إلغاء</button><button class="primary" type="submit">دخول الفصل</button></div>
   </form>
 </div>
-<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b><button class="mpCopy" id="mpCopyRoom" type="button" title="نسخ رابط دعوة الغرفة">دعوة</button></div><div class="tools"><button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button><button class="tool" id="help" title="طريقة اللعب">؟</button><button class="tool" id="reset" title="إعادة المكان">↺</button><button class="tool" id="full" title="ملء الشاشة">⛶</button><button class="tool" id="homeBtn" title="الرئيسية">⌂</button></div></div>
+<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b></div><div class="tools"><button class="tool" id="full" type="button" title="تكبير الشاشة" aria-label="تكبير الشاشة">⛶</button><button class="tool exitTool" id="exitRoomButton" type="button" title="الخروج من الفصل" aria-label="الخروج من الفصل">🚪</button></div></div>
 <div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span></div><div id="mpParticipantsList"></div></div>
 <div class="mpSocialBar" id="mpSocialBar" aria-label="أدوات التفاعل">
+  <button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button>
+  <button type="button" id="mpCopyRoom" class="mpCopy" aria-label="نسخ رابط دعوة الغرفة" title="نسخ رابط دعوة الغرفة">🔗</button>
   <button type="button" id="mpEmojiToggle" aria-label="إرسال تفاعل" title="الإيموجي">😊</button>
   <button type="button" id="mpChatToggle" aria-label="فتح الشات" title="شات الفصل">💬<span id="mpChatBadge" class="mpChatBadge" hidden>0</span></button>
   <button type="button" id="mpMediaPolicyToggle" aria-label="التحكم في المايك والكاميرا" title="التحكم في المايك والكاميرا" hidden>🎛️</button>
@@ -2844,14 +2900,82 @@ function teacherControlsOnRoomReady(){
  if(roomName)roomName.textContent='إدارة '+(multiplayerClassTitle||'الفصل')+' • الطلاب والسبورة والصوت والكاميرا';
  teacherRenderStudents();teacherLoadRoomPassword();
 }
-function mpLeaveRoom(){
- if(!started)return;
- if(!confirm('هل تريد مغادرة الفصل الحالي؟'))return;
+let mpExitInProgress=false;
+function mpShowExitConfirm(){
+ if(!started||mpExitInProgress)return;
+ const overlay=document.getElementById('zoomExitOverlay'),confirmCard=document.getElementById('zoomExitConfirm'),scene=document.getElementById('zoomExitScene');
+ if(!overlay||!confirmCard||!scene)return;
+ confirmCard.hidden=false;scene.hidden=true;overlay.hidden=false;overlay.classList.remove('playing');
+ document.getElementById('zoomExitCancel')?.focus();
+}
+function mpFinishLeaveRoom(){
  teacherSetPanel(false);mpToggleMediaPolicyMenu(false);
  document.getElementById('mpChatPanel')?.classList.remove('on');
  started=false;mpDisconnect();game.classList.remove('show');home.style.display='flex';
  keys.clear();touchDirs.clear();
  const teacherButton=document.getElementById('teacherControlButton');if(teacherButton){teacherButton.hidden=true;teacherButton.classList.remove('on');}
+ const overlay=document.getElementById('zoomExitOverlay');if(overlay)overlay.hidden=true;
+ const scene=document.getElementById('zoomExitScene');if(scene)scene.hidden=true;
+ const confirmCard=document.getElementById('zoomExitConfirm');if(confirmCard)confirmCard.hidden=false;
+ mpExitInProgress=false;
+}
+function mpPlayExitAnimation(){
+ if(!started||mpExitInProgress)return;
+ mpExitInProgress=true;keys.clear();touchDirs.clear();
+ const overlay=document.getElementById('zoomExitOverlay');
+ const confirmCard=document.getElementById('zoomExitConfirm');
+ const scene=document.getElementById('zoomExitScene');
+ const character=document.getElementById('zoomExitCharacter');
+ if(!overlay||!confirmCard||!scene){mpFinishLeaveRoom();return;}
+ const sprite=mpGetCharacterImage(multiplayerAvatar);
+ if(character&&sprite?.src){
+  const scaleX=48/CHAR_CELL_W,scaleY=93/CHAR_CELL_H;
+  character.style.backgroundImage='url("'+sprite.src+'")';
+  character.style.backgroundSize=(CHAR_CELL_W*4*scaleX)+'px '+(CHAR_CELL_H*4*scaleY)+'px';
+  character.style.backgroundPosition='0 '+(-CHAR_CELL_H*2*scaleY)+'px';
+ }
+ confirmCard.hidden=true;scene.hidden=false;overlay.hidden=false;overlay.classList.remove('playing');
+ void scene.offsetWidth;overlay.classList.add('playing');
+ window.setTimeout(mpFinishLeaveRoom,2900);
+}
+function mpLeaveRoom(){mpShowExitConfirm();}
+function mpInitExitExperience(){
+ if(document.getElementById('zoomExitOverlay'))return;
+ const overlay=document.createElement('div');
+ overlay.id='zoomExitOverlay';overlay.hidden=true;
+ overlay.innerHTML=`
+  <div class="zoomExitVignette"></div>
+  <div class="zoomExitConfirm" id="zoomExitConfirm" role="dialog" aria-modal="true" aria-labelledby="zoomExitTitle">
+   <div class="zoomExitIcon">🚪</div>
+   <h2 id="zoomExitTitle">مغادرة الفصل؟</h2>
+   <p>هل أنت متأكد أنك تريد الخروج من الفصل والعودة إلى الصفحة الرئيسية؟</p>
+   <div class="zoomExitActions">
+    <button type="button" id="zoomExitCancel">لا، ابقَ في الفصل</button>
+    <button type="button" id="zoomExitYes">نعم، اخرج</button>
+   </div>
+  </div>
+  <div class="zoomExitScene" id="zoomExitScene" hidden aria-label="مشهد الخروج من الفصل">
+   <div class="exitHallGlow"></div><div class="exitHallFloor"></div>
+   <div class="exitHallArch left"></div><div class="exitHallArch right"></div>
+   <div class="exitDoorFrame">
+    <div class="exitDoorLight"></div>
+    <div class="exitDoorLeaf left"><i></i><b></b><em></em></div>
+    <div class="exitDoorLeaf right"><i></i><b></b><em></em></div>
+    <div class="exitDoorThreshold"></div>
+   </div>
+   <div class="exitCharacter" id="zoomExitCharacter"></div>
+   <div class="exitSceneCaption"><strong>إلى اللقاء 👋</strong><span>جاري العودة إلى الصفحة الرئيسية</span></div>
+  </div>`;
+ document.body.appendChild(overlay);
+ document.getElementById('zoomExitCancel')?.addEventListener('click',()=>{overlay.hidden=true;});
+ document.getElementById('zoomExitYes')?.addEventListener('click',mpPlayExitAnimation);
+ document.getElementById('exitRoomButton')?.addEventListener('click',mpLeaveRoom);
+ overlay.addEventListener('click',event=>{if(event.target===overlay&&!mpExitInProgress)overlay.hidden=true;});
+ document.addEventListener('keydown',event=>{
+  if(overlay.hidden)return;
+  if(event.key==='Escape'&&!mpExitInProgress){event.preventDefault();overlay.hidden=true;}
+  if(event.key==='Enter'&&!document.getElementById('zoomExitConfirm')?.hidden){event.preventDefault();mpPlayExitAnimation();}
+ });
 }
 function teacherControlsInit(){
  const button=document.getElementById('teacherControlButton');
@@ -2889,5 +3013,6 @@ function teacherControlsInit(){
 
 teacherControlsInit();
 initStudentPasswordModal();
+mpInitExitExperience();
 
 </script></body></html>
