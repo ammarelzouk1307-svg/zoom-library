@@ -433,6 +433,10 @@
 #mpChatForm{display:flex;gap:6px;padding:8px;border-top:1px solid #d8a74b44}#mpChatInput{min-width:0;flex:1;padding:9px;border:1px solid #88683c;border-radius:9px;background:#090706;color:#fff;outline:none;font:11px Tahoma}#mpChatForm button{padding:0 12px;border-radius:9px;background:#e8b75c;color:#241606;font-weight:900;font-size:11px}
 @media(max-width:760px),(pointer:coarse){.pad{display:block}.hint{bottom:170px;font-size:10px;max-width:92vw;overflow:hidden;text-overflow:ellipsis}#mpParticipants{top:62px;right:8px;width:170px;height:205px;max-height:42vh}.mpSocialBar{top:62px;right:184px;gap:6px}.mpSocialBar button{width:37px;height:37px;font-size:19px}.mpEmojiPicker{top:62px;right:226px;width:160px}.mpChatPanel{top:auto;right:8px;bottom:174px;width:min(300px,calc(100vw - 16px));height:min(330px,48vh)}.mpFloatingReaction{right:18px;bottom:35%}}
 
+/* Force teacher/quiz dialogs above every game overlay; JS also sets inline display on open. */
+#teacherControlPanel.on,.quizTeacherPanel.on,.quizStudentPanel.on{display:flex!important;position:fixed!important;z-index:2147483000!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;inset:3vh 3vw!important;max-height:94vh!important}
+#teacherControlPanel.on{flex-direction:column!important}
+.quizTeacherPanel.on,.quizStudentPanel.on{flex-direction:column!important}
 </style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
@@ -2356,10 +2360,22 @@ function quizReadEditors(){
   return rows.map((row)=>({text:row._quizInputs.text.value.trim(),options:row._quizInputs.inputs.map(input=>input.value.trim()),correct:Number(row._quizInputs.select.value)}));
 }
 function quizOpenTeacherPanel(open=true){
-  if(multiplayerRole!=='teacher'){toast('لوحة الأسئلة مخصصة لمدرّس الغرفة فقط');return;}
   const panel=document.getElementById('quizTeacherPanel');if(!panel)return;
-  panel.classList.toggle('on',!!open);
-  if(open)quizRenderTeacherReports();
+  if(open){
+    document.body.appendChild(panel);
+    panel.classList.add('on');
+    panel.style.setProperty('display','flex','important');
+    panel.style.setProperty('visibility','visible','important');
+    panel.style.setProperty('opacity','1','important');
+    panel.style.setProperty('pointer-events','auto','important');
+    panel.setAttribute('aria-hidden','false');
+    quizRenderTeacherReports();
+    if(multiplayerRole!=='teacher')toast('اللوحة فتحت، لكن صلاحية المدرّس غير مؤكدة. أنشئ الفصل أو ادخل برابط المدرّس لإرسال الأسئلة.');
+  }else{
+    panel.classList.remove('on');
+    panel.style.removeProperty('display');panel.style.removeProperty('visibility');panel.style.removeProperty('opacity');panel.style.removeProperty('pointer-events');
+    panel.setAttribute('aria-hidden','true');
+  }
 }
 function quizRenderTeacherReports(){
   const host=document.getElementById('quizReportList');if(!host)return;
@@ -2409,13 +2425,23 @@ function teacherRenderStudents(){
   });
 }
 function teacherOpenControlPanel(open=true){
-  if(multiplayerRole!=='teacher'){toast('لوحة التحكم متاحة للمدرّس فقط');return;}
   const panel=document.getElementById('teacherControlPanel');if(!panel)return;
-  panel.classList.toggle('on',!!open);
   if(open){
-    document.getElementById('teacherControlRoomName').textContent='الفصل: '+(multiplayerClassTitle||multiplayerRoom);
+    document.body.appendChild(panel);
+    panel.classList.add('on');
+    panel.style.setProperty('display','flex','important');
+    panel.style.setProperty('visibility','visible','important');
+    panel.style.setProperty('opacity','1','important');
+    panel.style.setProperty('pointer-events','auto','important');
+    panel.setAttribute('aria-hidden','false');
+    document.getElementById('teacherControlRoomName').textContent='الفصل: '+(multiplayerClassTitle||multiplayerRoom||'الفصل');
     teacherRenderStudents();
-    teacherLoadRoomSettings();
+    if(multiplayerRole==='teacher')teacherLoadRoomSettings();
+    else{const status=document.getElementById('teacherPasswordStatus');if(status)status.textContent='لم يتم تأكيد صلاحية المدرّس بعد؛ تأكد أنك أنشأت الفصل ودخلت بصفتك المدرّس.';}
+  }else{
+    panel.classList.remove('on');
+    panel.style.removeProperty('display');panel.style.removeProperty('visibility');panel.style.removeProperty('opacity');panel.style.removeProperty('pointer-events');
+    panel.setAttribute('aria-hidden','true');
   }
 }
 async function teacherLoadRoomSettings(){
