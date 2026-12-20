@@ -747,19 +747,19 @@
 .exitDoorLeaf b,.exitDoorLeaf em{position:absolute;left:25%;right:25%;height:3px;background:#c59655;opacity:.6}
 .exitDoorLeaf b{top:8%}.exitDoorLeaf em{bottom:8%}
 .exitDoorThreshold{position:absolute;left:-18px;right:-18px;bottom:-18px;height:12px;border-radius:50%;background:linear-gradient(90deg,#4b2c15,#e0b76b,#4b2c15);box-shadow:0 5px 10px #0009}
-.exitCharacter{position:absolute;z-index:4;left:50%;bottom:3%;width:48px;height:93px;transform:translateX(-50%);background-repeat:no-repeat;background-size:192px 372px;filter:drop-shadow(0 6px 5px #0009)}
+.exitCharacter{position:absolute;z-index:4;left:50%;bottom:3%;display:block;width:48px;height:93px;transform:translateX(-50%);background-repeat:no-repeat;background-size:192px 372px;background-position:0 -186px;filter:drop-shadow(0 6px 5px #0009);will-change:bottom,transform,opacity,background-position}
 .exitSceneCaption{position:absolute;z-index:5;left:50%;bottom:3%;display:flex;flex-direction:column;gap:5px;align-items:center;transform:translateX(-50%);color:#ffe6b4;text-shadow:0 3px 8px #000;font-size:12px;opacity:0}
 .exitSceneCaption strong{font-size:20px}
 #zoomExitOverlay.playing .exitDoorLight{opacity:1}
-#zoomExitOverlay.playing .exitDoorLeaf.left{transform:rotateY(-105deg)}
-#zoomExitOverlay.playing .exitDoorLeaf.right{transform:rotateY(105deg)}
-#zoomExitOverlay.playing .exitCharacter{animation:zoomExitWalk 2.45s cubic-bezier(.25,.75,.3,1) forwards,zoomExitSpriteWalk .58s steps(4) infinite}
-#zoomExitOverlay.playing .exitSceneCaption{animation:zoomExitCaption .7s ease 1.8s forwards}
-@keyframes zoomExitWalk{0%{bottom:2%;transform:translateX(-50%) scale(1);opacity:1}55%{bottom:36%;transform:translateX(-50%) scale(.68);opacity:1}78%{bottom:48%;transform:translateX(-50%) scale(.37);opacity:1}100%{bottom:52%;transform:translateX(-50%) scale(.15);opacity:0}}
+#zoomExitOverlay.playing .exitDoorLeaf.left{transform:rotateY(-108deg);transition:transform 1.35s cubic-bezier(.18,.76,.2,1)}
+#zoomExitOverlay.playing .exitDoorLeaf.right{transform:rotateY(108deg);transition:transform 1.35s cubic-bezier(.18,.76,.2,1)}
+#zoomExitOverlay.playing .exitCharacter{display:block!important;opacity:1!important;animation:zoomExitWalk 3.35s cubic-bezier(.22,.72,.24,1) forwards,zoomExitSpriteWalk .48s steps(4) infinite!important;will-change:bottom,transform,opacity,background-position}
+#zoomExitOverlay.playing .exitSceneCaption{animation:zoomExitCaption .75s ease 2.15s forwards}
+@keyframes zoomExitWalk{0%{bottom:2%;transform:translateX(-50%) scale(1);opacity:1}18%{bottom:13%;transform:translateX(-50%) scale(.94);opacity:1}52%{bottom:34%;transform:translateX(-50%) scale(.7);opacity:1}78%{bottom:48%;transform:translateX(-50%) scale(.38);opacity:1}100%{bottom:53%;transform:translateX(-50%) scale(.16);opacity:0}}
 @keyframes zoomExitSpriteWalk{from{background-position:0 -186px}to{background-position:-192px -186px}}
 @keyframes zoomExitCaption{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(max-width:600px){.zoomExitConfirm{padding:25px 18px 19px}.zoomExitConfirm h2{font-size:20px}.zoomExitActions button{font-size:11px}.exitDoorFrame{width:68vw;height:58vh;min-width:200px;min-height:300px}.exitHallArch{width:16%}}
-@media(prefers-reduced-motion:reduce){#zoomExitOverlay.playing .exitDoorLeaf{transition:none;transform:rotateY(-90deg)}#zoomExitOverlay.playing .exitCharacter{animation:none;opacity:0}}
+/* Keep the cinematic exit animation enabled even when the device requests reduced motion. */
 </style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
@@ -2987,7 +2987,7 @@ function mpPlayExitAnimation(){
    overlay.hidden=true;
    mpExitInProgress=false;
   }
- },3000);
+ },4200);
 }
 function mpLeaveRoom(){
  if(mpExitInProgress)return;
