@@ -390,6 +390,7 @@ export class GameRoom extends DurableObject {
       const title = cleanText(data.title, 48);
       const teacherName = cleanName(data.teacherName);
       const ownerToken = String(data.ownerToken || "");
+      const password = String(data.password || "").trim();
 
       if (
         !/^[a-z0-9_-]{4,24}$/.test(code) ||
@@ -399,6 +400,9 @@ export class GameRoom extends DurableObject {
         return json({
           error: "أكمل اسم الفصل، ورمز الغرفة، وبيانات المدرّس.",
         }, 400);
+      }
+      if (password && (password.length < 4 || password.length > 48)) {
+        return json({ error: "كلمة مرور الفصل يجب أن تكون بين 4 و48 حرفًا." }, 400);
       }
 
       const key = `room:${code}`;
@@ -420,6 +424,7 @@ export class GameRoom extends DurableObject {
         teacherOnline: false,
         activePlayers: {},
         boardOpen: false,
+        ...(password ? { passwordHash: await hashRoomPassword(code, password) } : {}),
       };
 
       await this.ctx.storage.put(key, room);
@@ -434,6 +439,7 @@ export class GameRoom extends DurableObject {
           createdAt: room.createdAt,
           teacherOnline: false,
           activeCount: 0,
+          passwordRequired: !!room.passwordHash,
         },
       }, 201);
     }
@@ -808,6 +814,16 @@ export class GameRoom extends DurableObject {
     if (data?.type === "teacher-control") {
       if (current.role !== "teacher") return;
       const action = String(data.action || "");
+      if (action === "end-meeting") {
+        this.broadcast({
+          type: "room-ended",
+          message: "أنهى المدرّس الاجتماع. يمكنك العودة إلى قائمة الفصول.",
+        });
+        for (const socket of this.ctx.getWebSockets()) {
+          try { socket.close(4005, "meeting ended by teacher"); } catch (_) {}
+        }
+        return;
+      }
       if (action === "chat-toggle") {
         const enabled = !!data.enabled;
         await this.ctx.storage.put("chatEnabled", enabled);
