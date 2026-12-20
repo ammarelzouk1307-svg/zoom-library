@@ -1226,7 +1226,7 @@ const startPos={x:800,y:650};
 const keys=new Set(),touchDirs=new Set();
 // Multiplayer state: each room is coordinated by a Cloudflare Durable Object.
 const remotePlayers=new Map();
-let multiplayerSocket=null, multiplayerRoom='zoom-library', multiplayerName='لاعب', multiplayerId='';
+let multiplayerSocket=null, multiplayerSocketRoom='', multiplayerRoom='zoom-library', multiplayerName='لاعب', multiplayerId='';
 let multiplayerRole='student', multiplayerAvatar='red', multiplayerTeacherToken='', multiplayerClassTitle='';
 let multiplayerRoomPassword='',roomChatEnabled=true,mpChatUnreadCount=0,studentPasswordResolve=null;
 let multiplayerManualClose=false, multiplayerEverConnected=false, multiplayerReconnectTimer=0, multiplayerReconnectDelay=1800;
@@ -1403,6 +1403,13 @@ function mpReceivePlayer(raw){
 function mpHue(id){let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;return h%360;}
 function mpHandleMessage(event){
   let data;try{data=JSON.parse(event.data);}catch{return;}
+  if(data.type==='snapshot'&&data.room&&mpSafeRoom(data.room)!==mpSafeRoom(multiplayerRoom)){
+    console.error('[ZOOM LIBRARY] room snapshot mismatch',data.room,multiplayerRoom);
+    toast('السيرفر أعاد بيانات فصل مختلف. تم إيقاف الاتصال لحماية الفصل الحالي.');
+    try{mpDisconnect();}catch(_){}
+    started=false;game.classList.remove('show');home.style.display='flex';
+    return;
+  }
   if(data.type==='snapshot'){
     remotePlayers.clear();(Array.isArray(data.players)?data.players:[]).forEach(mpReceivePlayer);mpUpdateCount();
     roomChatEnabled=data.chatEnabled!==false;mpUpdateChatState();
@@ -1554,25 +1561,75 @@ function mpConnect(){
   if(!started||multiplayerManualClose)return;
   if(!/^https?:$/.test(location.protocol)){mpSetStatus('يلزم رابط HTTPS');return;}
   if(!('WebSocket' in window)){mpSetStatus('الاتصال غير مدعوم');return;}
-  if(multiplayerSocket&&[WebSocket.OPEN,WebSocket.CONNECTING].includes(multiplayerSocket.readyState))return;
+  const connectRoom=mpSafeRoom(multiplayerRoom);
+  if(!connectRoom){mpSetStatus('كود الفصل غير صالح');return;}
+  if(multiplayerSocket&&[WebSocket.OPEN,WebSocket.CONNECTING].includes(multiplayerSocket.readyState)){
+    if(multiplayerSocketRoom===connectRoom)return;
+    const staleSocket=multiplayerSocket;
+    multiplayerSocket=null;
+    multiplayerSocketRoom='';
+    try{staleSocket.close(1000,'switching classroom');}catch(_){}
+  }
   const proto=location.protocol==='https:'?'wss:':'ws:';
-  const url=new URL(proto+'//'+location.host+'/ws');url.searchParams.set('room',multiplayerRoom);url.searchParams.set('id',multiplayerId);url.searchParams.set('name',multiplayerName);url.searchParams.set('role',multiplayerRole);url.searchParams.set('avatar',multiplayerAvatar);if(multiplayerRole==='teacher')url.searchParams.set('owner',multiplayerTeacherToken);if(multiplayerRole==='student'&&multiplayerRoomPassword)url.searchParams.set('password',multiplayerRoomPassword);url.searchParams.set('x',String(player.x));url.searchParams.set('y',String(player.y));url.searchParams.set('dir',String(player.dir));
+  const url=new URL(proto+'//'+location.host+'/ws');
+  url.searchParams.set('room',connectRoom);
+  url.searchParams.set('id',multiplayerId);
+  url.searchParams.set('name',multiplayerName);
+  url.searchParams.set('role',multiplayerRole);
+  url.searchParams.set('avatar',multiplayerAvatar);
+  if(multiplayerRole==='teacher')url.searchParams.set('owner',multiplayerTeacherToken);
+  if(multiplayerRole==='student'&&multiplayerRoomPassword)url.searchParams.set('password',multiplayerRoomPassword);
+  url.searchParams.set('x',String(player.x));
+  url.searchParams.set('y',String(player.y));
+  url.searchParams.set('dir',String(player.dir));
   mpSetStatus('جارٍ الاتصال');
-  let ws;try{ws=new WebSocket(url.toString());}catch{mpSetStatus('تعذر الاتصال');return;}
+  let ws;
+  try{ws=new WebSocket(url.toString());}
+  catch{mpSetStatus('تعذر الاتصال');return;}
   multiplayerSocket=ws;
+  multiplayerSocketRoom=connectRoom;
   let openedThisSocket=false;
-  ws.addEventListener('open',()=>{if(ws!==multiplayerSocket)return;openedThisSocket=true;multiplayerEverConnected=true;multiplayerReconnectDelay=1800;mpSetStatus('متصل',true);mpSendState(true);mpSendMediaState();if(localAudioOn||localVideoOn)mpNegotiateAll();if(multiplayerRole==='teacher'&&teacherBoardOpen)mpSendBoardState(true,true);toast('دخلت '+(multiplayerClassTitle||'الفصل')+' بنجاح');});
-  ws.addEventListener('message',mpHandleMessage);
-  ws.addEventListener('error',()=>{if(ws===multiplayerSocket){mpSetStatus('مشكلة اتصال');toast('تعذر الاتصال بالفصل عبر WebSocket. راجع نشر Worker على Cloudflare.');}});
+  ws.addEventListener('open',()=>{
+    if(ws!==multiplayerSocket)return;
+    openedThisSocket=true;
+    multiplayerEverConnected=true;
+    multiplayerReconnectDelay=1800;
+    mpSetStatus('متصل',true);
+    mpSendState(true);
+    mpSendMediaState();
+    if(localAudioOn||localVideoOn)mpNegotiateAll();
+    if(multiplayerRole==='teacher'&&teacherBoardOpen)mpSendBoardState(true,true);
+    toast('دخلت '+(multiplayerClassTitle||'الفصل')+' بنجاح');
+  });
+  // Messages from an older room are ignored even if they arrive after a room switch.
+  ws.addEventListener('message',event=>{
+    if(ws!==multiplayerSocket)return;
+    mpHandleMessage(event);
+  });
+  ws.addEventListener('error',()=>{
+    if(ws===multiplayerSocket){
+      mpSetStatus('مشكلة اتصال');
+      toast('تعذر الاتصال بالفصل عبر WebSocket. راجع نشر Worker على Cloudflare.');
+    }
+  });
   ws.addEventListener('close',()=>{
     if(ws!==multiplayerSocket)return;
-    multiplayerSocket=null;mpSetStatus('غير متصل');remotePlayers.clear();for(const id of [...peerConnections.keys()])mpClosePeer(id);mpUpdateCount();
+    multiplayerSocket=null;
+    multiplayerSocketRoom='';
+    mpSetStatus('غير متصل');
+    remotePlayers.clear();
+    for(const id of [...peerConnections.keys()])mpClosePeer(id);
+    mpUpdateCount();
     if(started&&!multiplayerManualClose&&!openedThisSocket&&!multiplayerEverConnected){
       started=false;game.classList.remove('show');home.style.display='flex';
       toast('لم يكتمل اتصال الفصل. راجع نشر السيرفر أو جرّب تحديث الصفحة.');
       return;
     }
-    if(started&&!multiplayerManualClose&&multiplayerEverConnected){clearTimeout(multiplayerReconnectTimer);multiplayerReconnectTimer=setTimeout(mpConnect,multiplayerReconnectDelay);multiplayerReconnectDelay=Math.min(15000,multiplayerReconnectDelay*1.7);}
+    if(started&&!multiplayerManualClose&&multiplayerEverConnected){
+      clearTimeout(multiplayerReconnectTimer);
+      multiplayerReconnectTimer=setTimeout(mpConnect,multiplayerReconnectDelay);
+      multiplayerReconnectDelay=Math.min(15000,multiplayerReconnectDelay*1.7);
+    }
   });
 }
 function mpDisconnect(){
@@ -1610,6 +1667,7 @@ function mpDisconnect(){
 
   // Detach first: no late close event can schedule an automatic reconnect.
   multiplayerSocket=null;
+  multiplayerSocketRoom='';
 
   if(ws){
     const closeSocket=()=>{
@@ -1857,6 +1915,10 @@ if(img.complete&&img.naturalWidth){ctx.save();ctx.scale(scale,scale);ctx.transla
 mpTick();requestAnimationFrame(render);}
 function begin(){
   if(!pendingJoin){toast('اختار فصلًا للدخول أولًا');return;}
+  if(multiplayerSocket||started){
+    started=false;
+    try{mpDisconnect();}catch(error){console.warn('[ZOOM LIBRARY] previous room cleanup:',error);}
+  }
   multiplayerManualClose=false;
   multiplayerName=mpSafeName(portalProfile?.name||'لاعب');
   multiplayerAvatar=mpAvatarKey(portalProfile?.avatar||'red');
