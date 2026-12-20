@@ -859,7 +859,7 @@
     <div class="studentPasswordActions"><button type="button" id="studentPasswordCancel">إلغاء</button><button class="primary" type="submit">دخول الفصل</button></div>
   </form>
 </div>
-<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b></div><div class="tools"><button class="tool" id="full" type="button" title="تكبير الشاشة" aria-label="تكبير الشاشة">⛶</button><button class="tool exitTool" id="exitRoomButton" type="button" title="الخروج من الفصل" aria-label="الخروج من الفصل">🚪</button></div></div>
+<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b></div><div class="tools"><button class="tool" id="full" type="button" title="تكبير الشاشة" aria-label="تكبير الشاشة">⛶</button><button class="tool exitTool" id="exitRoomButton" type="button" title="الخروج من الفصل" aria-label="الخروج من الفصل" onclick="(function(){var o=document.getElementById('zoomExitOverlay'),c=document.getElementById('zoomExitConfirm'),s=document.getElementById('zoomExitScene');if(o&&c&&s){c.hidden=false;s.hidden=true;o.classList.remove('playing');o.hidden=false;}return false;})();return false;">🚪</button></div></div>
 <div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span></div><div id="mpParticipantsList"></div></div>
 <div class="mpSocialBar" id="mpSocialBar" aria-label="أدوات التفاعل">
   <button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button>
@@ -1094,8 +1094,8 @@
   <h2 id="zoomExitTitle">مغادرة الفصل؟</h2>
   <p>هل أنت متأكد أنك تريد الخروج من الفصل والعودة إلى الصفحة الرئيسية؟</p>
   <div class="zoomExitActions">
-   <button type="button" id="zoomExitCancel">لا، ابقَ في الفصل</button>
-   <button type="button" id="zoomExitYes">نعم، اخرج</button>
+   <button type="button" id="zoomExitCancel" onclick="var o=document.getElementById('zoomExitOverlay');if(o)o.hidden=true;return false;">لا، ابقَ في الفصل</button>
+   <button type="button" id="zoomExitYes" onclick="(function(){var o=document.getElementById('zoomExitOverlay'),c=document.getElementById('zoomExitConfirm'),s=document.getElementById('zoomExitScene');if(typeof mpPlayExitAnimation==='function'){try{mpPlayExitAnimation();return;}catch(e){console.error('Exit fallback',e);}}if(o&&c&&s){c.hidden=true;s.hidden=false;o.hidden=false;o.classList.add('playing');}window.setTimeout(function(){window.location.reload();},3000);})();return false;">نعم، اخرج</button>
   </div>
  </div>
  <div class="zoomExitScene" id="zoomExitScene" hidden aria-label="مشهد الخروج من الفصل">
