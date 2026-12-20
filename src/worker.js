@@ -761,6 +761,11 @@ export class GameRoom extends DurableObject {
       open: false,
       data: null,
     };
+    const boardPermissions = await this.ctx.storage.get("boardPermissions") || {
+      allowStudentEdit: false,
+      allowStudentShare: false,
+    };
+    const screenShare = await this.ctx.storage.get("screenShareState") || { active: false };
     const chatEnabled = (await this.ctx.storage.get("chatEnabled")) !== false;
 
     const players = [...this.sessions.values()]
@@ -771,6 +776,8 @@ export class GameRoom extends DurableObject {
         type: "snapshot",
         players,
         board: boardState,
+        boardPermissions,
+        screenShare,
         chatEnabled,
         mediaPolicy: roomMediaPolicy,
       }));
@@ -832,6 +839,31 @@ export class GameRoom extends DurableObject {
       }
       if (action === "clear-chat") {
         this.broadcast({ type: "chat-clear" });
+        return;
+      }
+      if (action === "board-permissions") {
+        const permissions = {
+          allowStudentEdit: !!data.allowStudentEdit,
+          allowStudentShare: !!data.allowStudentShare,
+        };
+        await this.ctx.storage.put("boardPermissions", permissions);
+        this.broadcast({ type: "board-permissions", permissions });
+
+        if (!permissions.allowStudentShare) {
+          const activeShare = await this.ctx.storage.get("screenShareState");
+          if (activeShare?.active && activeShare.ownerId !== current.id) {
+            const stopped = { active: false, ownerId: activeShare.ownerId, name: activeShare.name || "", updatedAt: Date.now() };
+            await this.ctx.storage.put("screenShareState", stopped);
+            this.broadcast({ type: "screen-share-state", ...stopped, message: "أوقف المدرّس مشاركة الشاشة للطلاب." });
+          }
+        }
+        try {
+          ws.send(JSON.stringify({
+            type: "teacher-control-result",
+            ok: true,
+            message: "تم حفظ صلاحيات السبورة ومشاركة الشاشة.",
+          }));
+        } catch (_) {}
         return;
       }
       if (action === "media-policy") {
@@ -1084,16 +1116,81 @@ export class GameRoom extends DurableObject {
       return;
     }
 
-    if (data?.type === "board-state") {
-      if (current.role !== "teacher") return;
+    if (data?.type === "screen-share-state") {
+      const activeShare = await this.ctx.storage.get("screenShareState") || { active: false };
+      const boardPermissions = await this.ctx.storage.get("boardPermissions") || {
+        allowStudentEdit: false,
+        allowStudentShare: false,
+      };
+      const active = !!data.active;
 
+      if (active) {
+        if (current.role !== "teacher" && !boardPermissions.allowStudentShare) {
+          try { ws.send(JSON.stringify({ type: "screen-share-result", ok: false, message: "المدرّس لم يسمح للطلاب بمشاركة الشاشة." })); } catch (_) {}
+          return;
+        }
+        if (activeShare.active && activeShare.ownerId !== current.id) {
+          try { ws.send(JSON.stringify({ type: "screen-share-result", ok: false, message: "هناك شخص آخر يشارك الشاشة حاليًا. انتظر حتى تنتهي المشاركة." })); } catch (_) {}
+          return;
+        }
+        const streamId = cleanText(data.streamId, 160);
+        if (!streamId) {
+          try { ws.send(JSON.stringify({ type: "screen-share-result", ok: false, message: "تعذر تحديد بث الشاشة." })); } catch (_) {}
+          return;
+        }
+        const nextShare = {
+          active: true,
+          ownerId: current.id,
+          name: current.name,
+          streamId,
+          updatedAt: Date.now(),
+        };
+        await this.ctx.storage.put("screenShareState", nextShare);
+        this.broadcast({ type: "screen-share-state", ...nextShare });
+
+        // A screen share opens the shared board for everyone, if it was closed.
+        const board = await this.ctx.storage.get("boardState") || { open: false, data: null };
+        if (!board.open) {
+          board.open = true;
+          board.updatedAt = Date.now();
+          await this.ctx.storage.put("boardState", board);
+          this.broadcast({ type: "board-state", open: true, data: board.data, updatedAt: board.updatedAt });
+          await this._directoryPresence("update", current, true);
+        }
+        try { ws.send(JSON.stringify({ type: "screen-share-result", ok: true, message: "بدأت مشاركة الشاشة عند كل الموجودين." })); } catch (_) {}
+        return;
+      }
+
+      if (activeShare.active && activeShare.ownerId !== current.id && current.role !== "teacher") {
+        try { ws.send(JSON.stringify({ type: "screen-share-result", ok: false, message: "يمكنك إيقاف مشاركتك أنت فقط." })); } catch (_) {}
+        return;
+      }
+      if (activeShare.active) {
+        const stopped = { active: false, ownerId: activeShare.ownerId, name: activeShare.name || "", updatedAt: Date.now() };
+        await this.ctx.storage.put("screenShareState", stopped);
+        this.broadcast({ type: "screen-share-state", ...stopped, message: "تم إيقاف مشاركة الشاشة." });
+      }
+      return;
+    }
+
+    if (data?.type === "board-state") {
       const existing =
         await this.ctx.storage.get("boardState") || {
           open: false,
           data: null,
         };
+      const isTeacher = current.role === "teacher";
+      const boardPermissions = await this.ctx.storage.get("boardPermissions") || {
+        allowStudentEdit: false,
+        allowStudentShare: false,
+      };
+      if (!isTeacher && (!boardPermissions.allowStudentEdit || !existing.open)) {
+        try { ws.send(JSON.stringify({ type: "board-error", message: "المدرّس لم يسمح لك بالرسم أو تعديل السبورة." })); } catch (_) {}
+        return;
+      }
 
-      const open = !!data.open;
+      // Students may update board content only; only the teacher can open or close it.
+      const open = isTeacher ? !!data.open : !!existing.open;
       let boardData = existing.data;
 
       if (data.data !== undefined && data.data !== null) {
@@ -1159,6 +1256,13 @@ export class GameRoom extends DurableObject {
         type: "leave",
         id: player.id,
       });
+
+      const activeShare = await this.ctx.storage.get("screenShareState");
+      if (activeShare?.active && activeShare.ownerId === player.id) {
+        const stopped = { active: false, ownerId: player.id, name: activeShare.name || "", updatedAt: Date.now() };
+        await this.ctx.storage.put("screenShareState", stopped);
+        this.broadcast({ type: "screen-share-state", ...stopped, message: "انتهت مشاركة الشاشة بعد خروج صاحبها." });
+      }
 
       const anotherTeacher = [...this.sessions.values()]
         .some((p) => p.role === "teacher");
