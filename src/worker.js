@@ -39,6 +39,32 @@ function clampNumber(value, min, max, fallback = 0) {
   return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
 }
 
+function publicQuizState(state) {
+  if (!state?.active || !Array.isArray(state.questions)) return null;
+  return {
+    quizId: state.quizId,
+    duration: state.duration,
+    questions: state.questions.map((q) => ({
+      text: q.text,
+      options: q.options,
+    })),
+  };
+}
+
+function quizStudentReport(student, total) {
+  return {
+    studentId: student.id,
+    name: student.name,
+    avatar: student.avatar,
+    status: student.status,
+    score: student.score,
+    lives: student.lives,
+    answered: student.nextIndex,
+    total,
+    finishedAt: student.finishedAt || null,
+  };
+}
+
 async function directoryRequest(env, path, body, method = "POST") {
   const id = env.GAME_ROOMS.idFromName(DIRECTORY_ID);
   const init = {
@@ -93,17 +119,10 @@ export default {
 
     if (url.pathname === "/api/rooms/delete" && request.method === "POST") {
       let body;
-      try {
-        body = await request.json();
-      } catch {
-        return json({ error: "بيانات الحذف غير صالحة." }, 400);
-      }
-
+      try { body = await request.json(); }
+      catch { return json({ error: "بيانات الحذف غير صالحة." }, 400); }
       const response = await directoryRequest(env, "/delete", body);
-      return new Response(response.body, {
-        status: response.status,
-        headers: response.headers,
-      });
+      return new Response(response.body, { status: response.status, headers: response.headers });
     }
 
     if (url.pathname === "/ws") {
@@ -258,36 +277,20 @@ export class GameRoom extends DurableObject {
 
     if (url.pathname === "/directory/delete" && request.method === "POST") {
       let data;
-
-      try {
-        data = await request.json();
-      } catch {
-        return json({ error: "بيانات غير صالحة." }, 400);
-      }
-
+      try { data = await request.json(); }
+      catch { return json({ error: "بيانات غير صالحة." }, 400); }
       const code = cleanRoom(data.code);
       const key = `room:${code}`;
       const room = await this.ctx.storage.get(key);
-
-      if (!room) {
-        return json({ error: "الفصل غير موجود أو تم حذفه بالفعل." }, 404);
-      }
-
+      if (!room) return json({ error: "الفصل غير موجود أو تم حذفه بالفعل." }, 404);
       if (!data.ownerToken || String(data.ownerToken) !== room.ownerToken) {
         return json({ error: "لا تملك صلاحية حذف هذا الفصل." }, 403);
       }
-
       await this.ctx.storage.delete(key);
-
       try {
         const roomId = this.env.GAME_ROOMS.idFromName(code);
-        await this.env.GAME_ROOMS.get(roomId).fetch(
-          new Request("https://room.internal/close-room", {
-            method: "POST",
-          })
-        );
+        await this.env.GAME_ROOMS.get(roomId).fetch(new Request("https://room.internal/close-room", { method: "POST" }));
       } catch (_) {}
-
       return json({ ok: true, deleted: code });
     }
 
@@ -404,19 +407,11 @@ export class GameRoom extends DurableObject {
     if (internalUrl.pathname.startsWith("/directory/")) {
       return this._directoryFetch(request);
     }
-
     if (internalUrl.pathname === "/close-room" && request.method === "POST") {
-      this.broadcast({
-        type: "room-deleted",
-        message: "قام المدرّس بحذف هذا الفصل.",
-      });
-
+      this.broadcast({ type: "room-deleted", message: "قام المدرّس بحذف هذا الفصل." });
       for (const ws of this.ctx.getWebSockets()) {
-        try {
-          ws.close(4001, "room deleted");
-        } catch (_) {}
+        try { ws.close(4001, "room deleted"); } catch (_) {}
       }
-
       this.sessions.clear();
       return json({ ok: true });
     }
@@ -467,12 +462,18 @@ export class GameRoom extends DurableObject {
     };
 
     const players = [...this.sessions.values()].map((p) => ({ ...p }));
+    const quizState = await this.ctx.storage.get("quizState");
 
     try {
       server.send(JSON.stringify({
         type: "snapshot",
         players,
         board: boardState,
+        quiz: publicQuizState(quizState),
+        quizReports: role === "teacher" && quizState?.students
+          ? Object.values(quizState.students).filter((student) => student.status !== "playing")
+              .map((student) => quizStudentReport(student, quizState.questions.length))
+          : [],
       }));
     } catch (_) {}
 
@@ -501,6 +502,149 @@ export class GameRoom extends DurableObject {
 
       data = JSON.parse(raw);
     } catch {
+      return;
+    }
+
+    if (data?.type === "quiz-start") {
+      if (current.role !== "teacher") return;
+
+      const sourceQuestions = Array.isArray(data.questions) ? data.questions.slice(0, 30) : [];
+      const questions = [];
+
+      for (const item of sourceQuestions) {
+        const text = cleanText(item?.text, 240);
+        const options = Array.isArray(item?.options)
+          ? item.options.slice(0, 4).map((value) => cleanText(value, 100))
+          : [];
+        const correct = Number(item?.correct);
+
+        if (!text || options.length !== 4 || options.some((value) => !value) ||
+            !Number.isInteger(correct) || correct < 0 || correct > 3) continue;
+
+        questions.push({ text, options, correct });
+      }
+
+      if (!questions.length) {
+        try { ws.send(JSON.stringify({ type: "quiz-error", message: "أضف سؤالًا واحدًا على الأقل مع 4 اختيارات وإجابة صحيحة." })); } catch (_) {}
+        return;
+      }
+
+      const duration = clampNumber(data.duration, 5, 90, 20);
+      const quizState = {
+        quizId: crypto.randomUUID(),
+        active: true,
+        duration,
+        questions,
+        students: {},
+        startedAt: Date.now(),
+      };
+
+      await this.ctx.storage.put("quizState", quizState);
+      this.broadcast({ type: "quiz-start", quiz: publicQuizState(quizState) });
+      return;
+    }
+
+    if (data?.type === "quiz-stop") {
+      if (current.role !== "teacher") return;
+      const quizState = await this.ctx.storage.get("quizState");
+      if (quizState) {
+        quizState.active = false;
+        quizState.stoppedAt = Date.now();
+        await this.ctx.storage.put("quizState", quizState);
+      }
+      this.broadcast({ type: "quiz-stop", message: "أوقف المدرّس التحدي." });
+      return;
+    }
+
+    if (data?.type === "quiz-question-shown") {
+      if (current.role !== "student") return;
+      const quizState = await this.ctx.storage.get("quizState");
+      if (!quizState?.active || data.quizId !== quizState.quizId) return;
+
+      const questionIndex = Number(data.questionIndex);
+      if (!Number.isInteger(questionIndex) || questionIndex < 0 || questionIndex >= quizState.questions.length) return;
+
+      quizState.students ||= {};
+      let student = quizState.students[current.id];
+      if (!student) {
+        student = {
+          id: current.id,
+          name: current.name,
+          avatar: current.avatar,
+          nextIndex: 0,
+          lives: 3,
+          score: 0,
+          status: "playing",
+          results: [],
+        };
+      }
+      if (student.status !== "playing" || questionIndex !== student.nextIndex) return;
+
+      student.name = current.name;
+      student.avatar = current.avatar;
+      student.deadline = Date.now() + quizState.duration * 1000;
+      quizState.students[current.id] = student;
+      await this.ctx.storage.put("quizState", quizState);
+      return;
+    }
+
+    if (data?.type === "quiz-answer") {
+      if (current.role !== "student") return;
+      const quizState = await this.ctx.storage.get("quizState");
+      if (!quizState?.active || data.quizId !== quizState.quizId) return;
+
+      const questionIndex = Number(data.questionIndex);
+      if (!Number.isInteger(questionIndex) || questionIndex < 0 || questionIndex >= quizState.questions.length) return;
+
+      quizState.students ||= {};
+      const student = quizState.students[current.id];
+      if (!student || student.status !== "playing" || questionIndex !== student.nextIndex || !student.deadline) return;
+
+      const timedOut = !!data.timeout || Date.now() > student.deadline + 250;
+      const choice = Number(data.choice);
+      const correct = !timedOut && Number.isInteger(choice) && choice >= 0 && choice < 4 &&
+        choice === quizState.questions[questionIndex].correct;
+
+      if (correct) student.score += 10;
+      else student.lives = Math.max(0, student.lives - 1);
+
+      student.nextIndex += 1;
+      student.deadline = 0;
+      const lost = student.lives <= 0;
+      const completed = student.nextIndex >= quizState.questions.length;
+      if (lost) student.status = "lost";
+      else if (completed) student.status = "finished";
+
+      const result = {
+        type: "quiz-answer-result",
+        quizId: quizState.quizId,
+        questionIndex,
+        correct,
+        timedOut,
+        lives: student.lives,
+        score: student.score,
+        nextIndex: student.nextIndex,
+        total: quizState.questions.length,
+        status: student.status,
+      };
+
+      if (student.status !== "playing") student.finishedAt = Date.now();
+      quizState.students[current.id] = student;
+      await this.ctx.storage.put("quizState", quizState);
+
+      try { ws.send(JSON.stringify(result)); } catch (_) {}
+
+      const report = quizStudentReport(student, quizState.questions.length);
+      const teacherPayload = student.status === "playing"
+        ? { type: "quiz-progress", report }
+        : { type: "quiz-report", report };
+
+      for (const socket of this.ctx.getWebSockets()) {
+        const person = this.sessions.get(socket) || socket.deserializeAttachment();
+        if (person?.role === "teacher") {
+          try { socket.send(JSON.stringify(teacherPayload)); } catch (_) {}
+        }
+      }
       return;
     }
 
@@ -537,7 +681,7 @@ export class GameRoom extends DurableObject {
       ws.serializeAttachment(player);
       this.sessions.set(ws, player);
 
-      this.broadcast({ type: "player", player }, ws);
+      this.broadcast({ type: "player", player });
 
       await this._directoryPresence("update", player);
       return;
@@ -570,31 +714,14 @@ export class GameRoom extends DurableObject {
     if (data?.type === "chat") {
       const message = cleanText(data.message, 280);
       if (!message) return;
-
-      this.broadcast({
-        type: "chat",
-        id: current.id,
-        name: current.name,
-        avatar: current.avatar,
-        message,
-        sentAt: Date.now(),
-      });
-
+      this.broadcast({ type: "chat", id: current.id, name: current.name, avatar: current.avatar, message, sentAt: Date.now() });
       return;
     }
 
     if (data?.type === "reaction") {
       const emoji = cleanText(data.emoji, 8);
       if (!emoji) return;
-
-      this.broadcast({
-        type: "reaction",
-        id: current.id,
-        name: current.name,
-        emoji,
-        sentAt: Date.now(),
-      });
-
+      this.broadcast({ type: "reaction", id: current.id, name: current.name, avatar: current.avatar, emoji, sentAt: Date.now() });
       return;
     }
 
