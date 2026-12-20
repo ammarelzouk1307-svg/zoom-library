@@ -723,8 +723,11 @@ export class GameRoom extends DurableObject {
       }, 429);
     }
 
+    const requestedPlayerId = cleanId(url.searchParams.get("id"));
+    const roomMediaLocks = await this.ctx.storage.get("mediaLocks") || {};
+    const playerLocks = role === "student" ? (roomMediaLocks[requestedPlayerId] || {}) : {};
     const player = {
-      id: cleanId(url.searchParams.get("id")),
+      id: requestedPlayerId,
       name: cleanName(url.searchParams.get("name")),
       role,
       avatar: cleanText(url.searchParams.get("avatar"), 8) || "🙂",
@@ -736,6 +739,8 @@ export class GameRoom extends DurableObject {
       moving: false,
       audio: false,
       video: false,
+      audioLocked: !!playerLocks.audio,
+      videoLocked: !!playerLocks.video,
       updatedAt: Date.now(),
     };
 
@@ -775,6 +780,10 @@ export class GameRoom extends DurableObject {
         chatEnabled,
       }));
     } catch (_) {}
+
+    if (role === "student" && (player.audioLocked || player.videoLocked)) {
+      try { server.send(JSON.stringify({ type: "teacher-media-policy", audioLocked: player.audioLocked, videoLocked: player.videoLocked, message: "توجد قيود وسائط مفعّلة من المدرّس في هذا الفصل." })); } catch (_) {}
+    }
 
     this.broadcast({ type: "player", player }, server);
 
@@ -818,6 +827,33 @@ export class GameRoom extends DurableObject {
       }
       if (action === "clear-chat") {
         this.broadcast({ type: "chat-clear" });
+        return;
+      }
+      if (action === "media-lock") {
+        const targetId = String(data.targetId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
+        const kind = data.kind === "video" ? "video" : "audio";
+        const locked = !!data.locked;
+        const target = [...this.ctx.getWebSockets()].find((socket) => {
+          const person = this.sessions.get(socket) || socket.deserializeAttachment();
+          return person?.id === targetId && person?.role === "student";
+        });
+        if (!target) {
+          try { ws.send(JSON.stringify({ type: "teacher-control-result", ok: false, message: "الطالب غير متصل الآن." })); } catch (_) {}
+          return;
+        }
+        const locks = await this.ctx.storage.get("mediaLocks") || {};
+        locks[targetId] = { ...(locks[targetId] || {}), [kind]: locked };
+        await this.ctx.storage.put("mediaLocks", locks);
+        const person = this.sessions.get(target) || target.deserializeAttachment();
+        const updated = { ...person, audioLocked: !!locks[targetId].audio, videoLocked: !!locks[targetId].video };
+        if (kind === "audio" && locked) updated.audio = false;
+        if (kind === "video" && locked) updated.video = false;
+        target.serializeAttachment(updated);
+        this.sessions.set(target, updated);
+        try { target.send(JSON.stringify({ type: "teacher-media-policy", audioLocked: updated.audioLocked, videoLocked: updated.videoLocked, message: locked ? (kind === "audio" ? "منع المدرّس تشغيل المايك." : "منع المدرّس تشغيل الكاميرا.") : (kind === "audio" ? "سمح المدرّس بتشغيل المايك." : "سمح المدرّس بتشغيل الكاميرا.") })); } catch (_) {}
+        this.broadcast({ type: "player", player: updated });
+        await this._directoryPresence("update", updated);
+        try { ws.send(JSON.stringify({ type: "teacher-control-result", ok: true, message: locked ? "تم منع الوسيلة." : "تم السماح بالوسيلة." })); } catch (_) {}
         return;
       }
       if (action === "media-off") {
@@ -1168,12 +1204,19 @@ export class GameRoom extends DurableObject {
     }
 
     if (data?.type === "media-state") {
+      const mediaLocks = await this.ctx.storage.get("mediaLocks") || {};
+      const locks = current.role === "student" ? (mediaLocks[current.id] || {}) : {};
       const player = {
         ...current,
-        audio: !!data.audio,
-        video: !!data.video,
+        audio: !!data.audio && !locks.audio,
+        video: !!data.video && !locks.video,
+        audioLocked: !!locks.audio,
+        videoLocked: !!locks.video,
         updatedAt: Date.now(),
       };
+      if ((!!data.audio && locks.audio) || (!!data.video && locks.video)) {
+        try { ws.send(JSON.stringify({ type: "teacher-media-policy", audioLocked: !!locks.audio, videoLocked: !!locks.video, message: "المدرّس منع تشغيل هذه الوسيلة." })); } catch (_) {}
+      }
 
       ws.serializeAttachment(player);
       this.sessions.set(ws, player);
