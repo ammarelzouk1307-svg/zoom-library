@@ -433,10 +433,27 @@
 #mpChatForm{display:flex;gap:6px;padding:8px;border-top:1px solid #d8a74b44}#mpChatInput{min-width:0;flex:1;padding:9px;border:1px solid #88683c;border-radius:9px;background:#090706;color:#fff;outline:none;font:11px Tahoma}#mpChatForm button{padding:0 12px;border-radius:9px;background:#e8b75c;color:#241606;font-weight:900;font-size:11px}
 @media(max-width:760px),(pointer:coarse){.pad{display:block}.hint{bottom:170px;font-size:10px;max-width:92vw;overflow:hidden;text-overflow:ellipsis}#mpParticipants{top:62px;right:8px;width:170px;height:205px;max-height:42vh}.mpSocialBar{top:62px;right:184px;gap:6px}.mpSocialBar button{width:37px;height:37px;font-size:19px}.mpEmojiPicker{top:62px;right:226px;width:160px}.mpChatPanel{top:auto;right:8px;bottom:174px;width:min(300px,calc(100vw - 16px));height:min(330px,48vh)}.mpFloatingReaction{right:18px;bottom:35%}}
 
-/* Force teacher/quiz dialogs above every game overlay; JS also sets inline display on open. */
-#teacherControlPanel.on,.quizTeacherPanel.on,.quizStudentPanel.on{display:flex!important;position:fixed!important;z-index:2147483000!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;inset:3vh 3vw!important;max-height:94vh!important}
-#teacherControlPanel.on{flex-direction:column!important}
-.quizTeacherPanel.on,.quizStudentPanel.on{flex-direction:column!important}
+/* Centered, contained modal cards for teacher and quiz panels */
+#teacherControlPanel.on,.quizTeacherPanel.on,.quizStudentPanel.on{
+ display:flex!important;position:fixed!important;z-index:2147483000!important;
+ visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+ inset:0!important;margin:auto!important;box-sizing:border-box!important;
+ width:min(94vw,1050px)!important;height:min(88vh,790px)!important;
+ max-width:1050px!important;max-height:88vh!important;min-height:0!important;
+ overflow:hidden!important;border-radius:22px!important;
+ box-shadow:0 25px 80px #000c,0 0 0 100vmax #0009!important;
+}
+#teacherControlPanel.on,.quizTeacherPanel.on{flex-direction:column!important}
+#teacherControlPanel.on .teacherControlBody,.quizTeacherPanel.on .quizTeacherBody{
+ min-height:0!important;overflow:auto!important;overscroll-behavior:contain!important;
+}
+.quizStudentPanel.on{width:min(92vw,520px)!important;height:auto!important;max-height:75vh!important;align-self:center!important;flex-direction:column!important}
+#teacherControlPanel.on .teacherControlHead,.quizTeacherPanel.on .quizTeacherHead{flex:0 0 auto!important}
+@media(max-width:700px){
+ #teacherControlPanel.on,.quizTeacherPanel.on{width:96vw!important;height:92vh!important;max-height:92vh!important;border-radius:16px!important}
+ #teacherControlPanel.on .teacherControlBody{grid-template-columns:1fr!important}
+ .quizTeacherPanel.on .quizTeacherBody{grid-template-columns:1fr!important}
+}
 </style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
