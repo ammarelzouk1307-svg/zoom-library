@@ -2049,15 +2049,26 @@ function mpEnsurePeer(id){
   pc.onicecandidate=event=>{if(event.candidate)mpSendSignal(id,{type:'candidate',candidate:event.candidate});};
   pc.ontrack=event=>{
     let stream=event.streams?.[0];if(!stream){stream=remoteMediaStreams.get(id)||new MediaStream();if(!stream.getTracks().some(t=>t.id===event.track.id))stream.addTrack(event.track);}
-    remoteMediaStreams.set(id,stream);const person=remotePlayers.get(id);const refreshTile=()=>{const latest=remotePlayers.get(id);mpUpdateTile(id,stream,latest?.name||'مشارك',latest?.avatar||'red',false);mpRenderParticipants();};
-    event.track.addEventListener?.('mute',refreshTile);event.track.addEventListener?.('unmute',refreshTile);refreshTile();mpRenderParticipants();
+    remoteMediaStreams.set(id,stream);
+    const refreshTile=()=>{
+      const latest=remotePlayers.get(id);
+      mpUpdateTile(id,stream,latest?.name||'مشارك',latest?.avatar||'red',false);
+      mpRenderParticipants();
+      if(event.track.kind==='video'&&screenShareState?.active&&screenShareState.ownerId===id)mpShowRemoteScreenShare(id,event.track);
+    };
+    event.track.addEventListener?.('mute',refreshTile);
+    event.track.addEventListener?.('unmute',refreshTile);
+    event.track.addEventListener?.('ended',()=>{if(screenShareState?.ownerId===id)remoteScreenShareStreams.delete(id);});
+    refreshTile();mpRenderParticipants();
   };
   pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState)){if(pc.connectionState==='failed')toast('تعذر إنشاء اتصال صوت/فيديو مع أحد المشاركين');}};
   peerConnections.set(id,pc);return pc;
 }
 async function mpRefreshSenders(pc){
   for(const tr of pc.getTransceivers()){
-    const kind=tr.receiver?.track?.kind;const track=localMediaStream?.getTracks().find(t=>t.kind===kind&&t.readyState==='live'&&t.enabled)||null;
+    const kind=tr.receiver?.track?.kind;
+    const screenTrack=kind==='video'?boardDisplayStream?.getVideoTracks().find(t=>t.readyState==='live'&&t.enabled):null;
+    const track=screenTrack||localMediaStream?.getTracks().find(t=>t.kind===kind&&t.readyState==='live'&&t.enabled)||null;
     try{await tr.sender.replaceTrack(track);tr.direction=track?'sendrecv':'recvonly';}catch{}
   }
 }
@@ -2087,8 +2098,8 @@ async function mpHandleSignal(from,payload){
     }
   }catch(error){console.warn('WebRTC signal failed',error);}
 }
-function mpClosePeer(id){const pc=peerConnections.get(id);if(pc){try{pc.close();}catch{}peerConnections.delete(id);}remoteIceQueues.delete(id);remoteMediaStreams.delete(id);mpRemoveTile(id);}
-function mpStopAllMedia(){for(const id of [...peerConnections.keys()])mpClosePeer(id);for(const track of localMediaStream?.getTracks()||[])track.stop();localMediaStream=null;localAudioOn=false;localVideoOn=false;mpRemoveTile(multiplayerId);mpSendMediaState();}
+function mpClosePeer(id){const pc=peerConnections.get(id);if(pc){try{pc.close();}catch{}peerConnections.delete(id);}remoteIceQueues.delete(id);remoteMediaStreams.delete(id);remoteScreenShareStreams.delete(id);mpRemoveTile(id);}
+function mpStopAllMedia(){if(boardDisplayStream)boardStopScreenShare('انتهت مشاركة الشاشة عند الخروج');for(const id of [...peerConnections.keys()])mpClosePeer(id);for(const track of localMediaStream?.getTracks()||[])track.stop();localMediaStream=null;localAudioOn=false;localVideoOn=false;mpRemoveTile(multiplayerId);mpSendMediaState();}
 document.getElementById('mpMicButton').addEventListener('click',()=>mpToggleMedia('audio'));
 document.getElementById('mpCamButton').addEventListener('click',()=>mpToggleMedia('video'));
 mpUpdateMediaButtons();
