@@ -694,6 +694,18 @@
  #mpMediaPolicyMenu .mpPolicyGlobalActions button{min-height:39px!important;font-size:11px!important}
  #mpMediaPolicyMenu .mpPolicyPrivacy{padding:0 12px 11px!important;font-size:9px!important}
 }
+
+/* Classroom creation password and student command list */
+.portalLabel input#classPassword{margin-top:7px}
+.teacherStudentInfo{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.teacherStudentInfo strong{color:#f5d18a;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teacherStudentInfo small{color:#c8b38f;font-size:9px;line-height:1.5}
+.teacherStudentActions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;flex:0 0 auto}
+.teacherStudentActions button{padding:7px 8px!important;border-radius:8px!important;background:#4a2e17!important;border:1px solid #a77b42!important;color:#ffe8bf!important;font:800 9px Tahoma!important}
+.teacherStudentActions button.allow{background:#16432b!important;border-color:#4e9b68!important;color:#d5ffe0!important}
+.teacherStudentActions button.kick{background:#641d1d!important;border-color:#b65c5c!important;color:#ffe0e0!important}
+.teacherControlActions #teacherEndMeeting{background:#651b1b;color:#ffe1e1;border:1px solid #a94c4c}
+@media(max-width:760px){.teacherStudentItem{align-items:flex-start;flex-direction:column}.teacherStudentActions{width:100%;justify-content:flex-start}.teacherStudentActions button{flex:1 1 auto}}
 </style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
@@ -736,6 +748,8 @@
       <div id="teacherDashboard" hidden>
         <h2 class="portalTitle">لوحة المدرّس</h2>
         <label class="portalLabel">اسم الفصل<input id="classTitle" maxlength="48" placeholder="مثال: فصل العلوم"></label>
+        <label class="portalLabel">كلمة مرور الفصل (اختياري)<input id="classPassword" type="password" minlength="4" maxlength="48" autocomplete="new-password" placeholder="اتركها فارغة للسماح بالدخول للجميع"></label>
+        <div class="portalHint">يمكنك تغيير كلمة المرور أو إلغاؤها لاحقًا من لوحة المدرّس.</div>
         <button class="primary portalPrimary" id="createClass">＋ إنشاء فصل جديد</button>
         <div class="portalSubTitle">فصولك</div><div id="teacherRooms" class="portalRoomList"></div>
       </div>
@@ -771,6 +785,8 @@
         <button id="teacherOpenChat" type="button">فتح الشات</button>
         <button id="teacherToggleChat" type="button">إيقاف الشات للطلاب</button>
         <button class="danger" id="teacherClearChat" type="button">مسح رسائل الشات</button>
+        <button id="teacherOpenMedia" type="button">🎛️ إدارة المايك والكاميرا</button>
+        <button class="danger" id="teacherEndMeeting" type="button">إنهاء الفصل للجميع</button>
       </div>
       <div class="teacherControlStatus" id="teacherControlStatus">المدرّس يتحكم في السبورة والشات والطلاب.</div>
     </section>
@@ -1285,6 +1301,7 @@ function mpHandleMessage(event){
     }
   }
   else if(data.type==='teacher-kicked'){toast('قام المدرّس بإخراجك من الفصل.');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},650);}
+  else if(data.type==='room-ended'){toast(data.message||'أنهى المدرّس الفصل.');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},650);}
   else if(data.type==='reaction'){mpShowReaction(data);}
   else if(data.type==='room-deleted'){toast(data.message||'تم حذف الفصل');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},700);}
 }
@@ -1642,7 +1659,7 @@ function portalRenderTeacherRooms(){
   rooms.forEach(room=>{
     const card=document.createElement('div');card.className='portalRoomCard';
     const title=document.createElement('div');title.className='roomTitle';title.textContent=room.title||'فصل جديد';
-    const meta=document.createElement('div');meta.className='portalRoomMeta';meta.textContent='المدرّس: '+portalProfile.name+' • كود الفصل: '+room.code;
+    const meta=document.createElement('div');meta.className='portalRoomMeta';meta.textContent='المدرّس: '+portalProfile.name+' • كود الفصل: '+room.code+(room.passwordRequired?' • 🔒 محمي بكلمة مرور':'');
     const link=document.createElement('input');link.readOnly=true;link.value=portalInviteUrl(room.code);link.setAttribute('aria-label','رابط دعوة الطلاب');link.style.cssText='width:100%;padding:7px;border-radius:8px;border:1px solid #9b784d;background:#100b08;color:#f8dfb3;font-size:10px;margin-bottom:8px;direction:ltr';
     const actions=document.createElement('div');actions.className='portalRoomActions';
     const enter=document.createElement('button');enter.type='button';enter.className='enterRoom';enter.dataset.roomCode=String(room.code||'');enter.textContent='دخول الفصل';
@@ -1668,17 +1685,19 @@ async function portalDeleteRoom(room,button){
 async function portalCreateRoom(){
   if(!portalProfile||portalProfile.role!=='teacher')return;
   const title=String(document.getElementById('classTitle').value||'').trim().slice(0,48);
+  const password=String(document.getElementById('classPassword')?.value||'').trim();
   if(!title){toast('اكتب اسم الفصل أولًا');document.getElementById('classTitle').focus();return;}
+  if(password&&(password.length<4||password.length>48)){toast('كلمة المرور يجب أن تكون من 4 إلى 48 حرفًا');document.getElementById('classPassword')?.focus();return;}
   const code='z'+Math.random().toString(36).slice(2,10).replace(/[^a-z0-9]/g,'');
   const ownerToken=mpMakeId()+mpMakeId()+mpMakeId();
   const button=document.getElementById('createClass');button.disabled=true;button.textContent='جارٍ إنشاء الفصل…';
   try{
-    const response=await fetch('/api/rooms',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,title,teacherName:portalProfile.name,teacherAvatar:portalProfile.avatar,ownerToken})});
+    const response=await fetch('/api/rooms',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,title,teacherName:portalProfile.name,teacherAvatar:portalProfile.avatar,ownerToken,password})});
     const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'تعذر إنشاء الفصل');
     portalProfile.myRooms=Array.isArray(portalProfile.myRooms)?portalProfile.myRooms:[];
-    portalProfile.myRooms.unshift({code,title,ownerToken,teacherName:portalProfile.name});
+    portalProfile.myRooms.unshift({code,title,ownerToken,teacherName:portalProfile.name,passwordRequired:!!password});
     localStorage.setItem(PORTAL_PROFILE_KEY,JSON.stringify(portalProfile));localStorage.setItem('zoom-library-teacher-rooms-v2:'+portalProfile.name,JSON.stringify(portalProfile.myRooms));
-    document.getElementById('classTitle').value='';portalRenderTeacherRooms();toast('تم إنشاء الفصل. انسخ الرابط وشاركه مع الطلاب.');
+    document.getElementById('classTitle').value='';const passwordField=document.getElementById('classPassword');if(passwordField)passwordField.value='';portalRenderTeacherRooms();toast(password?'تم إنشاء الفصل بكلمة مرور. شارك الكود وكلمة المرور مع الطلاب.':'تم إنشاء الفصل. انسخ الرابط وشاركه مع الطلاب.');
   }catch(error){toast(error.message||'تعذر الاتصال بالخادم');}
   finally{button.disabled=false;button.textContent='＋ إنشاء فصل جديد';}
 }
@@ -1971,7 +1990,7 @@ function mpApplyBoardState(packet){
 
 document.getElementById('mpCopyRoom')?.addEventListener('click',mpCopyInvite);
 
-document.getElementById('homeBtn').onclick=()=>{started=false;mpDisconnect();game.classList.remove('show');home.style.display='flex';keys.clear();touchDirs.clear();};
+document.getElementById('homeBtn').onclick=mpLeaveRoom;
 document.getElementById('reset').onclick=()=>{player.x=startPos.x;player.y=startPos.y;toast('رجعت إلى نقطة البداية');};
 document.getElementById('help').onclick=()=>document.getElementById('modal').classList.add('on');
 document.getElementById('closeHelp').onclick=()=>document.getElementById('modal').classList.remove('on');
@@ -2740,6 +2759,133 @@ resizeWhiteboard();
 
 })();
 
+
+
+/* ZOOM LIBRARY classroom command center */
+function teacherSetPanel(open){
+ const panel=document.getElementById('teacherControlPanel');
+ if(!panel)return;
+ if(multiplayerRole!=='teacher'&&open){toast('لوحة التحكم خاصة بمدرّس الفصل');return;}
+ panel.classList.toggle('on',!!open);
+ panel.setAttribute('aria-hidden',String(!open));
+}
+function teacherSendCommand(action,extra={}){
+ if(multiplayerRole!=='teacher'){toast('هذا الأمر خاص بالمدرّس');return false;}
+ if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصال الفصل غير جاهز');return false;}
+ try{multiplayerSocket.send(JSON.stringify({type:'teacher-control',action,...extra}));return true;}
+ catch{toast('تعذر إرسال أمر التحكم');return false;}
+}
+async function teacherLoadRoomPassword(){
+ const status=document.getElementById('teacherPasswordStatus');
+ const input=document.getElementById('teacherRoomPassword');
+ if(multiplayerRole!=='teacher'||!multiplayerRoom||!multiplayerTeacherToken)return;
+ if(status)status.textContent='جارٍ تحميل إعدادات كلمة المرور…';
+ try{
+  const query=new URLSearchParams({room:multiplayerRoom,ownerToken:multiplayerTeacherToken});
+  const response=await fetch('/api/rooms/settings?'+query.toString(),{cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.error||'تعذر قراءة إعدادات الحماية');
+  if(status)status.textContent=data.passwordRequired?'🔒 الغرفة محمية بكلمة مرور.':'🔓 الغرفة مفتوحة بدون كلمة مرور.';
+  if(input)input.value='';
+  const room=(portalProfile?.myRooms||[]).find(item=>item.code===multiplayerRoom);
+  if(room)room.passwordRequired=!!data.passwordRequired;
+ }catch(error){if(status)status.textContent=error.message||'تعذر تحميل إعدادات كلمة المرور';}
+}
+async function teacherSaveRoomPassword(){
+ if(multiplayerRole!=='teacher'||!multiplayerRoom||!multiplayerTeacherToken)return toast('افتح الفصل بصلاحية المدرّس أولًا');
+ const input=document.getElementById('teacherRoomPassword'),status=document.getElementById('teacherPasswordStatus'),button=document.getElementById('teacherSaveRoomPassword');
+ const password=String(input?.value||'').trim();
+ if(password&&(password.length<4||password.length>48)){toast('كلمة المرور يجب أن تكون من 4 إلى 48 حرفًا');input?.focus();return;}
+ if(!password&&!confirm('سيتم إلغاء كلمة مرور الفصل والسماح بالدخول دونها. هل تريد المتابعة؟'))return;
+ if(button){button.disabled=true;button.textContent='جارٍ الحفظ…';}
+ try{
+  const response=await fetch('/api/rooms/settings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({room:multiplayerRoom,ownerToken:multiplayerTeacherToken,password})});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.error||'تعذر حفظ كلمة المرور');
+  if(status)status.textContent=data.passwordRequired?'🔒 تم حفظ كلمة المرور. سيحتاج الطلاب إليها عند الدخول التالي.':'🔓 تم إلغاء كلمة المرور.';
+  if(input)input.value='';
+  if(portalProfile){
+   portalProfile.myRooms=Array.isArray(portalProfile.myRooms)?portalProfile.myRooms:[];
+   const room=portalProfile.myRooms.find(item=>item.code===multiplayerRoom);if(room)room.passwordRequired=!!data.passwordRequired;
+   localStorage.setItem(PORTAL_PROFILE_KEY,JSON.stringify(portalProfile));
+   localStorage.setItem('zoom-library-teacher-rooms-v2:'+portalProfile.name,JSON.stringify(portalProfile.myRooms));
+  }
+  toast(data.passwordRequired?'تم تفعيل كلمة مرور الغرفة':'تم إلغاء كلمة مرور الغرفة');
+ }catch(error){if(status)status.textContent=error.message||'تعذر حفظ كلمة المرور';toast(error.message||'تعذر حفظ كلمة المرور');}
+ finally{if(button){button.disabled=false;button.textContent='حفظ كلمة المرور';}}
+}
+function teacherRenderStudents(){
+ const host=document.getElementById('teacherStudentList'),count=document.getElementById('teacherStudentCount');
+ if(!host||multiplayerRole!=='teacher')return;
+ const students=[...remotePlayers.values()].filter(person=>person.role==='student').sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
+ if(count)count.textContent=students.length+' طالب متصل';
+ host.textContent='';
+ if(!students.length){const empty=document.createElement('div');empty.className='teacherStudentEmpty';empty.textContent='لا يوجد طلاب متصلون الآن.';host.appendChild(empty);return;}
+ for(const person of students){
+  const row=document.createElement('div');row.className='teacherStudentItem';
+  const info=document.createElement('div');info.className='teacherStudentInfo';
+  const name=document.createElement('strong');name.textContent=(person.handRaised?'✋ ':'')+(person.name||'طالب');
+  const state=document.createElement('small');state.textContent='مايك: '+(person.audio?'يعمل':'متوقف')+' • كاميرا: '+(person.video?'تعمل':'متوقفة');
+  info.append(name,state);
+  const actions=document.createElement('div');actions.className='teacherStudentActions';
+  const mic=document.createElement('button');mic.type='button';mic.dataset.teacherAction='audio';mic.dataset.targetId=person.id;mic.dataset.locked=String(!person.audioLocked);mic.textContent=person.audioLocked?'فتح المايك':'قفل المايك';mic.className=person.audioLocked?'allow':'';
+  const cam=document.createElement('button');cam.type='button';cam.dataset.teacherAction='video';cam.dataset.targetId=person.id;cam.dataset.locked=String(!person.videoLocked);cam.textContent=person.videoLocked?'فتح الكاميرا':'قفل الكاميرا';cam.className=person.videoLocked?'allow':'';
+  const kick=document.createElement('button');kick.type='button';kick.dataset.teacherAction='kick';kick.dataset.targetId=person.id;kick.textContent='إخراج';kick.className='kick';
+  actions.append(mic,cam,kick);row.append(info,actions);host.appendChild(row);
+ }
+}
+function teacherControlsOnRoomReady(){
+ const button=document.getElementById('teacherControlButton');
+ const panel=document.getElementById('teacherControlPanel');
+ const isTeacher=multiplayerRole==='teacher';
+ if(button){button.hidden=!isTeacher;button.classList.toggle('on',isTeacher);}
+ if(!isTeacher){panel?.classList.remove('on');if(panel)panel.setAttribute('aria-hidden','true');return;}
+ const roomName=document.getElementById('teacherControlRoomName');
+ if(roomName)roomName.textContent='إدارة '+(multiplayerClassTitle||'الفصل')+' • الطلاب والسبورة والصوت والكاميرا';
+ teacherRenderStudents();teacherLoadRoomPassword();
+}
+function mpLeaveRoom(){
+ if(!started)return;
+ if(!confirm('هل تريد مغادرة الفصل الحالي؟'))return;
+ teacherSetPanel(false);mpToggleMediaPolicyMenu(false);
+ document.getElementById('mpChatPanel')?.classList.remove('on');
+ started=false;mpDisconnect();game.classList.remove('show');home.style.display='flex';
+ keys.clear();touchDirs.clear();
+ const teacherButton=document.getElementById('teacherControlButton');if(teacherButton){teacherButton.hidden=true;teacherButton.classList.remove('on');}
+}
+function teacherControlsInit(){
+ const button=document.getElementById('teacherControlButton');
+ const panel=document.getElementById('teacherControlPanel');
+ button?.addEventListener('click',()=>teacherSetPanel(true));
+ document.getElementById('teacherControlClose')?.addEventListener('click',()=>teacherSetPanel(false));
+ document.getElementById('teacherSaveRoomPassword')?.addEventListener('click',teacherSaveRoomPassword);
+ document.getElementById('teacherOpenBoard')?.addEventListener('click',()=>{
+  if(multiplayerRole!=='teacher')return toast('فتح السبورة للمدرّس فقط');
+  teacherBoardOpen=true;boardLoad();openWhiteboard();mpSendBoardState(true,true);teacherSetPanel(false);
+ });
+ document.getElementById('teacherCloseBoard')?.addEventListener('click',()=>{
+  if(multiplayerRole!=='teacher')return;teacherBoardOpen=false;mpSendBoardState(false,false);if(boardOpen)closeWhiteboard();toast('تم إغلاق السبورة للجميع');
+ });
+ document.getElementById('teacherOpenChat')?.addEventListener('click',()=>{if(multiplayerRole!=='teacher')return;mpOpenChatPanel();teacherSetPanel(false);});
+ document.getElementById('teacherToggleChat')?.addEventListener('click',()=>teacherSendCommand('chat-toggle',{enabled:!roomChatEnabled}));
+ document.getElementById('teacherClearChat')?.addEventListener('click',()=>{if(confirm('هل تريد مسح رسائل الشات لدى الجميع؟'))teacherSendCommand('clear-chat');});
+ document.getElementById('teacherOpenMedia')?.addEventListener('click',()=>{teacherSetPanel(false);mpToggleMediaPolicyMenu(true);});
+ document.getElementById('teacherEndMeeting')?.addEventListener('click',()=>{
+  if(!confirm('سيتم إخراج كل الموجودين وإنهاء الاجتماع الحالي. هل تريد المتابعة؟'))return;
+  if(teacherSendCommand('end-meeting')){started=false;multiplayerManualClose=true;teacherSetPanel(false);setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},500);}
+ });
+ document.getElementById('teacherStudentList')?.addEventListener('click',event=>{
+  const action=event.target.closest('button[data-teacher-action]');if(!action)return;
+  const targetId=action.dataset.targetId;
+  if(action.dataset.teacherAction==='kick'){
+   const person=remotePlayers.get(targetId);if(!person)return;
+   if(confirm('هل تريد إخراج '+(person.name||'هذا الطالب')+' من الفصل؟'))teacherSendCommand('kick-student',{targetId});
+  }else if(action.dataset.teacherAction==='audio'||action.dataset.teacherAction==='video'){
+   teacherSendCommand('media-lock',{targetId,kind:action.dataset.teacherAction,locked:action.dataset.locked==='true'});
+  }
+ });
+ panel?.addEventListener('click',event=>{if(event.target===panel)teacherSetPanel(false);});
+}
 
 teacherControlsInit();
 initStudentPasswordModal();
