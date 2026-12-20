@@ -3271,6 +3271,14 @@ function teacherControlsInit(){
  button?.addEventListener('click',()=>teacherSetPanel(true));
  document.getElementById('teacherControlClose')?.addEventListener('click',()=>teacherSetPanel(false));
  document.getElementById('teacherSaveRoomPassword')?.addEventListener('click',teacherSaveRoomPassword);
+ document.getElementById('teacherSaveBoardPermissions')?.addEventListener('click',()=>{
+  const allowStudentEdit=!!document.getElementById('teacherAllowStudentEdit')?.checked;
+  const allowStudentShare=!!document.getElementById('teacherAllowStudentShare')?.checked;
+  if(teacherSendCommand('board-permissions',{allowStudentEdit,allowStudentShare})){
+   const status=document.getElementById('teacherBoardPermissionsStatus');
+   if(status)status.textContent='جارٍ إرسال الصلاحيات لكل الموجودين…';
+  }
+ });
  document.getElementById('teacherOpenBoard')?.addEventListener('click',()=>{
   if(multiplayerRole!=='teacher')return toast('فتح السبورة للمدرّس فقط');
   teacherBoardOpen=true;boardLoad();openWhiteboard();mpSendBoardState(true,true);teacherSetPanel(false);
