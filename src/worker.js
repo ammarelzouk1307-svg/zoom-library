@@ -739,6 +739,7 @@ export class GameRoom extends DurableObject {
       video: false,
       audioLocked,
       videoLocked,
+      handRaised: false,
       updatedAt: Date.now(),
     };
 
@@ -934,6 +935,18 @@ export class GameRoom extends DurableObject {
         }
         return;
       }
+      return;
+    }
+
+    if (data?.type === "hand-raise") {
+      if (current.role !== "student") return;
+      const raised = !!data.raised;
+      const player = { ...current, handRaised: raised, updatedAt: Date.now() };
+      ws.serializeAttachment(player);
+      this.sessions.set(ws, player);
+      this.broadcast({ type: "player", player }, ws);
+      await this._directoryPresence("update", player);
+      try { ws.send(JSON.stringify({ type: "hand-raise-result", raised })); } catch (_) {}
       return;
     }
 
