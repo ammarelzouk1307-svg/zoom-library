@@ -596,14 +596,14 @@
 #mpParticipants{border:1px solid #e8b75c77;border-radius:17px;background:linear-gradient(145deg,#21170ef2,#0c0908f5);box-shadow:0 15px 42px #0009;backdrop-filter:blur(18px)}
 #mpParticipants .mpPanelHead{height:42px;flex-basis:42px;padding:0 13px;background:linear-gradient(120deg,#493019,#25180f);font-size:12px}
 .mpPersonRow{padding:7px;border:1px solid #ffffff0b;border-radius:11px;background:#ffffff08}
-.mpPersonRow.handRaised{border-color:#e8b75c88;background:#e8b75c17;box-shadow:inset 0 0 0 1px #e8b75c18}
-.mpPersonRow.handRaised .mpPersonDetails small{color:#ffd98b;font-weight:900}
+
+
 .mpSocialBar{position:fixed!important;z-index:38;top:auto!important;right:auto!important;left:50%!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;transform:translateX(-50%)!important;flex-direction:row!important;align-items:center;gap:8px;padding:8px;border:1px solid #e6bd6e77;border-radius:20px;background:linear-gradient(145deg,#21170ef2,#0d0908f5);box-shadow:0 15px 42px #000b,0 0 28px #dca94b1c;backdrop-filter:blur(18px)}
 .mpSocialBar button{width:48px!important;height:46px!important;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;border:1px solid #d9ad5e66!important;border-radius:14px!important;background:linear-gradient(145deg,#392718,#1a120d)!important;color:#ffe7b8!important;font-size:21px!important;box-shadow:0 5px 16px #0007;transition:transform .16s,background .16s}
 .mpSocialBar button:active{transform:scale(.94)}
-.mpSocialBar button#mpRaiseHandToggle{width:auto!important;min-width:112px!important;font-size:19px!important}
-#mpRaiseHandToggle small{font:800 10px Tahoma,Arial,sans-serif;white-space:nowrap}
-#mpRaiseHandToggle.on{border-color:#f7d68c!important;background:linear-gradient(135deg,#ffdf91,#bd7b2d)!important;color:#261707!important;box-shadow:0 0 0 3px #e8b75c24,0 7px 18px #0007}
+
+
+
 .mpEmojiPicker{position:fixed!important;top:auto!important;right:auto!important;left:50%!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;transform:translateX(-50%)!important;width:min(220px,calc(100vw - 26px))!important;padding:12px!important;border:1px solid #e8b75c99!important;border-radius:18px!important;background:#17100df5!important;box-shadow:0 18px 50px #000c!important;backdrop-filter:blur(16px)}
 .mpChatPanel{position:fixed!important;top:auto!important;right:auto!important;left:50%!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;transform:translateX(-50%)!important;width:min(360px,calc(100vw - 24px))!important;height:min(430px,58dvh)!important;border:1px solid #e8b75c99!important;border-radius:19px!important;background:linear-gradient(150deg,#21170efc,#0d0908fc)!important;box-shadow:0 20px 60px #000c!important;backdrop-filter:blur(18px)}
 .mpChatPanel>header{height:48px;background:linear-gradient(120deg,#493019,#25180f);font-size:13px}
@@ -636,8 +636,8 @@
  #mpMediaDock{bottom:88px!important}
  .mpSocialBar{width:max-content;max-width:calc(100vw - 16px);gap:6px;padding:6px}
  .mpSocialBar button{width:43px!important;height:43px!important;padding:0 9px}
- .mpSocialBar button#mpRaiseHandToggle{min-width:102px!important}
- .mpSocialBar button#mpRaiseHandToggle small{font-size:9px}
+ 
+ .mpSocialBar button
  .mpChatPanel{width:calc(100vw - 22px)!important;max-height:55dvh!important}
  .mpEmojiPicker{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
 }
@@ -646,7 +646,7 @@
  .portalFeature{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto}
  .portalFeature>span{grid-row:1/3}
  .portalHeroFoot{display:none}
- .mpSocialBar button#mpRaiseHandToggle{min-width:90px!important}
+ 
 }
 
 </style></head><body>
@@ -660,7 +660,7 @@
       <p class="desc">ادخل إلى مكتبة زووم، قابل زملاءك، تحرّك داخل الفصل، وتواصل بالصوت والشات والسبورة في مساحة واحدة.</p>
       <div class="portalFeatureGrid">
         <div class="portalFeature"><span>🧑‍🏫</span><b>تحكم للمدرّس</b><small>إدارة الطلاب وأدوات الفصل</small></div>
-        <div class="portalFeature"><span>🗣️</span><b>تفاعل مباشر</b><small>شات وإيموجي ورفع اليد</small></div>
+        <div class="portalFeature"><span>🗣️</span><b>تفاعل مباشر</b><small>شات وإيموجي وتحكم بالفصل</small></div>
         <div class="portalFeature"><span>📝</span><b>سبورة مشتركة</b><small>شرح ورسم ومشاركة الأفكار</small></div>
       </div>
       <div class="portalHeroFoot"><span>✦ تجربة فصل افتراضي</span><span>آمنة • بسيطة • تفاعلية</span></div>
@@ -749,8 +749,22 @@
 <div class="mpSocialBar" id="mpSocialBar" aria-label="أدوات التفاعل">
   <button type="button" id="mpEmojiToggle" aria-label="إرسال تفاعل" title="الإيموجي">😊</button>
   <button type="button" id="mpChatToggle" aria-label="فتح الشات" title="شات الفصل">💬<span id="mpChatBadge" class="mpChatBadge" hidden>0</span></button>
-  <button type="button" id="mpRaiseHandToggle" aria-label="رفع اليد" aria-pressed="false" title="اطلب التحدث"><span>✋</span><small>رفع اليد</small></button>
-</div>
+  <button type="button" id="mpMediaPolicyToggle" aria-label="التحكم في المايك والكاميرا" title="التحكم في المايك والكاميرا" hidden>🎛️ <small>الصوت والكاميرا</small></button>
+</div><section class="mpMediaPolicyMenu" id="mpMediaPolicyMenu" hidden aria-label="التحكم في المايك والكاميرا">
+<header class="mpMediaPolicyHead"><div><strong>🎛️ إدارة الصوت والكاميرا</strong><small>اختر من يستطيع تشغيل كل جهاز</small></div><button type="button" id="mpMediaPolicyClose" aria-label="إغلاق القائمة">×</button></header>
+<div class="mpMediaPolicySections">
+<section class="mpPolicySection">
+<div class="mpPolicySectionHead"><span>🎙️ المايك</span><b data-media-status="audio">مفتوح للكل</b></div>
+<div class="mpPolicyGlobalActions"><button type="button" data-media-global="audio" data-mode="closed">🔒 قفل عن الكل</button><button type="button" data-media-global="audio" data-mode="all">فتح للكل</button></div>
+<div class="mpPolicyStudentHeading">السماح لطلاب محددين فقط</div><div class="mpPolicyStudentList" data-media-students="audio"></div>
+<button type="button" class="mpPolicyApply" data-media-apply="audio">السماح للمحددين فقط</button></section>
+<section class="mpPolicySection">
+<div class="mpPolicySectionHead"><span>📷 الكاميرا</span><b data-media-status="video">مفتوحة للكل</b></div>
+<div class="mpPolicyGlobalActions"><button type="button" data-media-global="video" data-mode="closed">🔒 قفل عن الكل</button><button type="button" data-media-global="video" data-mode="all">فتح للكل</button></div>
+<div class="mpPolicyStudentHeading">السماح لطلاب محددين فقط</div><div class="mpPolicyStudentList" data-media-students="video"></div>
+<button type="button" class="mpPolicyApply" data-media-apply="video">السماح للمحددين فقط</button></section></div>
+<p class="mpPolicyPrivacy">السماح يتيح للطالب تشغيل الجهاز بنفسه بعد موافقة المتصفح، ولا يشغّله عن بُعد.</p></section>
+
 <div class="mpEmojiPicker" id="mpEmojiPicker"><button type="button">😂</button><button type="button">❤️</button><button type="button">👏</button><button type="button">🔥</button><button type="button">👍</button><button type="button">😮</button><button type="button">🎉</button><button type="button">😎</button><button type="button">🤔</button><button type="button">💯</button><button type="button">🥳</button><button type="button">🙌</button></div>
 <div class="mpReactionLayer" id="mpReactionLayer" aria-hidden="true"></div>
 <button type="button" id="mpChatEdgeNotice" class="mpChatEdgeNotice" aria-label="فتح الرسائل"><span class="mpChatEdgeDot"></span><strong>الرسائل</strong><b id="mpChatUnreadCount">0</b></button>
@@ -1001,6 +1015,7 @@ let portalProfile=null, portalSelectedRole='student', portalSelectedAvatar='red'
 let teacherBoardOpen=false, applyingRemoteBoard=false, boardSyncTimer=0;
 let localMediaStream=null, localAudioOn=false, localVideoOn=false;
 let localMediaPolicy={audioLocked:false,videoLocked:false};
+let teacherRoomMediaPolicy={audio:{mode:'all',allowedIds:[]},video:{mode:'all',allowedIds:[]}};
 const peerConnections=new Map(), remoteMediaStreams=new Map(), remoteIceQueues=new Map();
 const MP_MAX_MEDIA_PEERS=32;let mpMediaLimitNoticeShown=false;
 let multiplayerLastSent=0,multiplayerLastX=-999,multiplayerLastY=-999,multiplayerLastDir=-1;
@@ -1013,6 +1028,42 @@ function mpSetStatus(text, connected=false){
   const label=document.getElementById('mpStatusText');if(label)label.textContent=text;
   const count=document.getElementById('mpCount');if(count)count.textContent=String((connected?1:0)+remotePlayers.size);
 }
+
+function mpNormalizeRoomMediaPolicy(raw){
+ const result={};for(const kind of ['audio','video']){const entry=raw&&raw[kind]||{};const mode=['all','closed','selected'].includes(entry.mode)?entry.mode:'all';const allowedIds=Array.isArray(entry.allowedIds)?[...new Set(entry.allowedIds.map(x=>String(x).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80)).filter(Boolean))]:[];result[kind]={mode,allowedIds};}return result;
+}
+function mpSyncMediaPolicyVisibility(){
+ const button=document.getElementById('mpMediaPolicyToggle'),menu=document.getElementById('mpMediaPolicyMenu'),isTeacher=multiplayerRole==='teacher';if(button)button.hidden=!isTeacher;if(!isTeacher&&menu)menu.hidden=true;
+}
+function mpToggleMediaPolicyMenu(force){
+ if(multiplayerRole!=='teacher'){toast('التحكم في المايك والكاميرا للمدرّس فقط');return;}const menu=document.getElementById('mpMediaPolicyMenu');if(!menu)return;const open=typeof force==='boolean'?force:menu.hidden;menu.hidden=!open;if(open)mpRenderMediaPolicyMenu();
+}
+function mpMediaPolicyStatus(kind){const s=teacherRoomMediaPolicy[kind]||{mode:'all',allowedIds:[]};return s.mode==='closed'?'مقفول على الكل':s.mode==='selected'?'مفتوح لـ '+s.allowedIds.length+' طالب':'مفتوح للكل';}
+function mpRenderMediaPolicyMenu(){
+ const menu=document.getElementById('mpMediaPolicyMenu');if(!menu||multiplayerRole!=='teacher')return;teacherRoomMediaPolicy=mpNormalizeRoomMediaPolicy(teacherRoomMediaPolicy);
+ const students=[...remotePlayers.values()].filter(p=>p.role==='student').sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
+ for(const kind of ['audio','video']){
+  const state=teacherRoomMediaPolicy[kind],status=menu.querySelector('[data-media-status="'+kind+'"]'),list=menu.querySelector('[data-media-students="'+kind+'"]');
+  if(status)status.textContent=mpMediaPolicyStatus(kind);if(!list)continue;list.textContent='';
+  if(!students.length){const empty=document.createElement('div');empty.className='mpPolicyEmpty';empty.textContent='لا يوجد طلاب متصلون حاليًا.';list.appendChild(empty);continue;}
+  for(const person of students){
+   const row=document.createElement('label');row.className='mpPolicyStudent';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.mediaSelect=kind;checkbox.value=person.id;checkbox.checked=state.mode==='all'||(state.mode==='selected'&&state.allowedIds.includes(person.id));
+   const name=document.createElement('span');name.textContent=person.name||'طالب';const flag=document.createElement('small');flag.textContent=checkbox.checked?'مسموح':'ممنوع';checkbox.addEventListener('change',()=>{flag.textContent=checkbox.checked?'مسموح':'ممنوع';});row.append(checkbox,name,flag);list.appendChild(row);
+  }
+ }
+}
+function mpSendRoomMediaPolicy(kind,mode,allowedIds=[]){
+ if(multiplayerRole!=='teacher'){toast('هذا التحكم للمدرّس فقط');return;}if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصال الفصل غير جاهز');return;}
+ try{multiplayerSocket.send(JSON.stringify({type:'teacher-control',action:'media-policy',kind,mode,allowedIds}));}catch{toast('تعذر إرسال إعدادات المايك والكاميرا');}
+}
+function mpInstallMediaPolicyMenu(){
+ const menu=document.getElementById('mpMediaPolicyMenu'),toggle=document.getElementById('mpMediaPolicyToggle');if(!menu||menu.dataset.bound==='1')return;menu.dataset.bound='1';
+ toggle?.addEventListener('click',()=>mpToggleMediaPolicyMenu());document.getElementById('mpMediaPolicyClose')?.addEventListener('click',()=>mpToggleMediaPolicyMenu(false));
+ menu.addEventListener('click',event=>{
+  const all=event.target.closest('button[data-media-global]');if(all){mpSendRoomMediaPolicy(all.dataset.mediaGlobal,all.dataset.mode,[]);return;}
+  const apply=event.target.closest('button[data-media-apply]');if(apply){const kind=apply.dataset.mediaApply;const allowed=[...menu.querySelectorAll('input[data-media-select="'+kind+'"]:checked')].map(input=>input.value);mpSendRoomMediaPolicy(kind,'selected',allowed);}
+ });
+}
 function mpUpdateCount(){
   const total=(multiplayerSocket?.readyState===WebSocket.OPEN?1:0)+remotePlayers.size;
   const count=document.getElementById('mpCount');if(count)count.textContent=String(total);
@@ -1020,37 +1071,16 @@ function mpUpdateCount(){
   mpRenderParticipants();
 }
 let mpParticipantsSignature='';
-let localHandRaised=false;
-function mpUpdateHandButton(){
-  const button=document.getElementById('mpRaiseHandToggle');
-  if(!button)return;
-  button.classList.toggle('on',localHandRaised);
-  button.setAttribute('aria-pressed',String(localHandRaised));
-  const label=button.querySelector('small');
-  if(label)label.textContent=localHandRaised?'إلغاء اليد':'رفع اليد';
-  button.title=localHandRaised?'إلغاء طلب التحدث':'اطلب التحدث';
-}
-function mpToggleHandRaise(){
-  if(multiplayerRole!=='student'){toast('رفع اليد متاح للطلاب داخل الفصل');return;}
-  if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصل بالفصل أولًا');return;}
-  const next=!localHandRaised;
-  try{
-    multiplayerSocket.send(JSON.stringify({type:'hand-raise',raised:next}));
-    localHandRaised=next;
-    mpUpdateHandButton();
-    mpRenderParticipants();
-  }catch{toast('تعذر إرسال طلب التحدث');}
-}
 function mpRenderParticipants(){
   const host=document.getElementById('mpParticipantsList');if(!host)return;
   const people=[];
-  if(multiplayerId)people.push({id:multiplayerId,name:multiplayerName,role:multiplayerRole,avatar:multiplayerAvatar,video:localVideoOn,handRaised:localHandRaised,me:true});
+  if(multiplayerId)people.push({id:multiplayerId,name:multiplayerName,role:multiplayerRole,avatar:multiplayerAvatar,video:localVideoOn,me:true});
   for(const person of remotePlayers.values())people.push(person);
   people.sort((a,b)=>(a.role==='teacher'?-1:1)-(b.role==='teacher'?-1:1));
   const signature=people.map(person=>{
     const stream=person.me?localMediaStream:remoteMediaStreams.get(person.id);
     const track=stream?.getVideoTracks().find(t=>t.readyState==='live'&&t.enabled);
-    return [person.id,person.name,person.role,mpAvatarKey(person.avatar),person.video?1:0,person.handRaised?1:0,stream?.id||'',track?.id||'',track?.muted?1:0].join(':');
+    return [person.id,person.name,person.role,mpAvatarKey(person.avatar),person.video?1:0,stream?.id||'',track?.id||'',track?.muted?1:0].join(':');
   }).join('|');
   if(signature===mpParticipantsSignature)return;
   mpParticipantsSignature=signature;
@@ -1061,8 +1091,7 @@ function mpRenderParticipants(){
     const avatar=document.createElement('span');avatar.className='mpPersonAvatar';mpSetCharacterPreview(avatar,person.avatar);
     const details=document.createElement('span');details.className='mpPersonDetails';
     const name=document.createElement('b');name.textContent=(person.name||'لاعب')+(person.me?' (أنت)':'');
-    const role=document.createElement('small');role.textContent=(person.role==='teacher'?'مدرّس':'طالب')+(person.handRaised?' • ✋ يطلب التحدث':'');
-    if(person.handRaised)row.classList.add('handRaised');
+    const role=document.createElement('small');role.textContent=person.role==='teacher'?'مدرّس':'طالب';
     details.append(name,role);
     const dot=document.createElement('i');dot.className='mpPersonDot';
     row.append(avatar,details,dot);
@@ -1087,7 +1116,7 @@ function mpReceivePlayer(raw){
   if(!raw||!raw.id||raw.id===multiplayerId)return;
   const x=Number(raw.x),y=Number(raw.y);if(!Number.isFinite(x)||!Number.isFinite(y))return;
   const now=performance.now();let p=remotePlayers.get(String(raw.id));
-  const data={id:String(raw.id),name:mpSafeName(raw.name),role:raw.role==='teacher'?'teacher':'student',avatar:mpAvatarKey(raw.avatar),audio:!!raw.audio,video:!!raw.video,audioLocked:!!raw.audioLocked,videoLocked:!!raw.videoLocked,handRaised:!!raw.handRaised,targetX:Math.max(0,Math.min(WORLD.w,x)),targetY:Math.max(0,Math.min(WORLD.h,y)),dir:Math.max(0,Math.min(3,Number(raw.dir)||0)),walk:Number(raw.walk)||0,moving:!!raw.moving,lastSeen:now};
+  const data={id:String(raw.id),name:mpSafeName(raw.name),role:raw.role==='teacher'?'teacher':'student',avatar:mpAvatarKey(raw.avatar),audio:!!raw.audio,video:!!raw.video,audioLocked:!!raw.audioLocked,videoLocked:!!raw.videoLocked,targetX:Math.max(0,Math.min(WORLD.w,x)),targetY:Math.max(0,Math.min(WORLD.h,y)),dir:Math.max(0,Math.min(3,Number(raw.dir)||0)),walk:Number(raw.walk)||0,moving:!!raw.moving,lastSeen:now};
   if(p){Object.assign(p,data);}else{p={...data,x:data.targetX,y:data.targetY,hue:mpHue(data.id)};remotePlayers.set(data.id,p);}
   if(p.audio||p.video||localAudioOn||localVideoOn){mpEnsurePeer(p.id);if(multiplayerId.localeCompare(p.id)<0)mpNegotiatePeer(p.id);}
   mpUpdateCount();
@@ -1099,10 +1128,14 @@ function mpHandleMessage(event){
     remotePlayers.clear();(Array.isArray(data.players)?data.players:[]).forEach(mpReceivePlayer);mpUpdateCount();
     roomChatEnabled=data.chatEnabled!==false;mpUpdateChatState();
     if(data.board)mpApplyBoardState(data.board);
-    if(multiplayerRole==='teacher')teacherRenderStudents();
-  }else if(data.type==='player'){mpReceivePlayer(data.player);if(multiplayerRole==='teacher')teacherRenderStudents();}
+    if(multiplayerRole==='teacher'&&data.mediaPolicy){teacherRoomMediaPolicy=mpNormalizeRoomMediaPolicy(data.mediaPolicy);mpRenderMediaPolicyMenu();}
+    if(multiplayerRole==='teacher'){teacherRenderStudents();mpRenderMediaPolicyMenu();}
+  }else if(data.type==='player'){
+    const id=String(data.player?.id||'');const isNew=id&&!remotePlayers.has(id);mpReceivePlayer(data.player);
+    if(multiplayerRole==='teacher'){teacherRenderStudents();if(isNew&&document.getElementById('mpMediaPolicyMenu')?.hidden===false)mpRenderMediaPolicyMenu();}
+  }
   else if(data.type==='leave'){
-    const id=String(data.id);remotePlayers.delete(id);mpClosePeer(id);mpUpdateCount();if(multiplayerRole==='teacher')teacherRenderStudents();
+    const id=String(data.id);remotePlayers.delete(id);mpClosePeer(id);mpUpdateCount();if(multiplayerRole==='teacher'){teacherRenderStudents();if(document.getElementById('mpMediaPolicyMenu')?.hidden===false)mpRenderMediaPolicyMenu();}
   }else if(data.type==='signal'){mpHandleSignal(data.from,data.payload);}
   else if(data.type==='board-state'){mpApplyBoardState(data);}
   else if(data.type==='board-error'){toast(data.message||'تعذرت مزامنة السبورة');}
@@ -1110,6 +1143,9 @@ function mpHandleMessage(event){
   else if(data.type==='chat-settings'){roomChatEnabled=!!data.enabled;mpUpdateChatState();toast(roomChatEnabled?'المدرّس فتح الشات':'المدرّس أوقف الشات');}
   else if(data.type==='chat-clear'){mpClearChatMessages();}
   else if(data.type==='chat-blocked'){toast(data.message||'الشات مغلق من المدرّس');}
+  else if(data.type==='media-policy-state'&&multiplayerRole==='teacher'){
+    teacherRoomMediaPolicy=mpNormalizeRoomMediaPolicy(data.policy);mpRenderMediaPolicyMenu();toast('تم تحديث إعدادات المايك والكاميرا');
+  }
   else if(data.type==='teacher-control-result'&&multiplayerRole==='teacher'){
     const status=document.getElementById('teacherControlStatus');
     if(status)status.textContent=data.message|| (data.ok?'تم تنفيذ الأمر.':'تعذر تنفيذ الأمر.');
@@ -1148,11 +1184,6 @@ function mpHandleMessage(event){
     }
   }
   else if(data.type==='teacher-kicked'){toast('قام المدرّس بإخراجك من الفصل.');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},650);}
-  else if(data.type==='hand-raise'){
-    const person=remotePlayers.get(String(data.id));
-    if(person){person.handRaised=!!data.raised;mpRenderParticipants();}
-    if(data.raised&&multiplayerRole==='teacher')toast((data.name||'طالب')+' رفع يده ليتحدث ✋');
-  }
   else if(data.type==='reaction'){mpShowReaction(data);}
   else if(data.type==='room-deleted'){toast(data.message||'تم حذف الفصل');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},700);}
 }
@@ -1206,9 +1237,11 @@ function mpSendReaction(emoji){
   try{multiplayerSocket.send(JSON.stringify({type:'reaction',emoji}));}catch{toast('تعذر إرسال التفاعل');}
 }
 (()=>{
+  mpInstallMediaPolicyMenu();
+  mpSyncMediaPolicyVisibility();
   const picker=document.getElementById('mpEmojiPicker');
   document.getElementById('mpEmojiToggle')?.addEventListener('click',()=>picker?.classList.toggle('on'));
-  document.getElementById('mpRaiseHandToggle')?.addEventListener('click',mpToggleHandRaise);
+
   picker?.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{mpSendReaction(button.textContent);picker.classList.remove('on');}));
   document.getElementById('mpChatToggle')?.addEventListener('click',()=>{if(document.getElementById('mpChatPanel')?.classList.contains('on'))document.getElementById('mpChatPanel')?.classList.remove('on');else mpOpenChatPanel();});
   document.getElementById('mpChatEdgeNotice')?.addEventListener('click',mpOpenChatPanel);
@@ -1449,7 +1482,7 @@ function begin(){
   multiplayerTeacherToken=multiplayerRole==='teacher'?(pendingJoin.ownerToken||''):'';
   multiplayerClassTitle=pendingJoin.title||'فصل زووم';
   multiplayerRoomPassword=multiplayerRole==='student'?String(pendingJoin.password||''):'';
-  roomChatEnabled=true;localHandRaised=false;mpUpdateHandButton();mpSetChatUnread(0);mpUpdateChatState();
+  roomChatEnabled=true;localMediaPolicy={audioLocked:false,videoLocked:false};teacherRoomMediaPolicy={audio:{mode:'all',allowedIds:[]},video:{mode:'all',allowedIds:[]}};mpSyncMediaPolicyVisibility();mpToggleMediaPolicyMenu(false);mpSetChatUnread(0);mpUpdateChatState();
   const chatHost=document.getElementById('mpChatMessages');if(chatHost)chatHost.innerHTML='<div class="mpChatEmpty">ابدأ المحادثة مع الموجودين في هذا الفصل.</div>';document.getElementById('mpChatPanel')?.classList.remove('on');
   multiplayerId=mpMakeId();
   home.style.display='none';game.classList.add('show');started=true;resize();player.x=startPos.x;player.y=startPos.y;
@@ -2467,6 +2500,30 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 .quizScratchFX{position:absolute;z-index:18;left:46%;bottom:18%;font-size:70px;color:#ff5363;text-shadow:0 0 20px #ff253f,0 4px 3px #000;opacity:0;pointer-events:none;transform:scale(.3) rotate(-18deg)}.quizAdventure.scratch .quizScratchFX{animation:quizScratch .7s ease-out both}@keyframes quizScratch{0%{opacity:0;transform:scale(.2) rotate(-30deg)}25%{opacity:1;transform:scale(1.25) rotate(-8deg)}100%{opacity:0;transform:scale(1) rotate(0)}}
 .quizEndCard{position:absolute;z-index:50;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:#050611c9;backdrop-filter:blur(8px)}.quizEndCard.on{display:flex}.quizEndBox{width:min(440px,92vw);text-align:center;padding:28px 20px;border:1px solid #e9bf71;border-radius:24px;background:linear-gradient(145deg,#211a32,#0a0c18);box-shadow:0 22px 80px #000b}.quizEndIcon{font-size:55px}.quizEndTitle{font-size:clamp(22px,5vw,32px);color:#ffdc91;font-weight:1000;margin:8px 0}.quizEndText{font-size:14px;line-height:1.9;color:#d6c6ab}.quizEndScore{margin:16px auto;padding:13px;border:1px solid #d8ac59;border-radius:13px;color:#fff;font-size:23px;font-weight:900;background:#090a16}.quizReturnBtn{margin-top:12px;padding:12px 22px;border-radius:12px;background:linear-gradient(135deg,#ffe2a0,#bb7d2d);color:#251606;font-weight:900}
 @media(max-width:700px){.quizTeacherPanel{inset:2vh 2vw;max-height:96vh}.quizTeacherBody{grid-template-columns:1fr;padding:10px;gap:10px}.quizReportList{max-height:23vh}.quizOptionsGrid{grid-template-columns:1fr}.quizHero{left:50%;transform:scale(.86);transform-origin:bottom center}.quizMonster{left:9%;transform:scale(.84);transform-origin:bottom left}.quizQuestionCard{top:75px;padding:12px}.quizHUDPill{padding:7px 9px}.quizScratchFX{left:42%;bottom:17%}.quizAnswerBtn{min-height:43px}}
+
+
+#mpMediaPolicyToggle[hidden]{display:none!important}
+.mpSocialBar button#mpMediaPolicyToggle{width:auto!important;min-width:132px!important;gap:7px;font-size:12px!important;font-weight:900}
+.mpSocialBar button#mpMediaPolicyToggle small{font:900 10px Tahoma,Arial,sans-serif;white-space:nowrap}
+.mpMediaPolicyMenu{position:fixed;z-index:2147483000;left:50%;bottom:calc(82px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(510px,calc(100vw - 20px));max-height:min(72dvh,720px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #e5bd70;border-radius:20px;background:linear-gradient(150deg,#21170efc,#0d0908fc);box-shadow:0 22px 70px #000d,0 0 25px #e8b75c18;backdrop-filter:blur(18px);color:#ffe9c6;direction:rtl}
+.mpMediaPolicyMenu[hidden]{display:none!important}
+.mpMediaPolicyHead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;background:linear-gradient(120deg,#493019,#25180f);border-bottom:1px solid #e8b75c44}
+.mpMediaPolicyHead strong{display:block;color:#ffe4ac;font-size:14px}.mpMediaPolicyHead small{display:block;margin-top:4px;color:#cdb58f;font-size:10px}
+.mpMediaPolicyHead>button{width:34px;height:34px;border:1px solid #ffffff22;border-radius:10px;background:#ffffff12;color:#fff;font-size:23px}
+.mpMediaPolicySections{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:11px;overflow:auto;min-height:0}
+.mpPolicySection{min-width:0;padding:11px;border:1px solid #e8b75c33;border-radius:14px;background:#ffffff06}
+.mpPolicySectionHead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}.mpPolicySectionHead span{font-weight:900;font-size:13px;color:#ffe3a9}
+.mpPolicySectionHead b{font-size:9px;color:#b8ddc0;background:#19432d66;border:1px solid #3a8c5c44;border-radius:99px;padding:5px 7px;white-space:nowrap}
+.mpPolicyGlobalActions{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mpPolicyGlobalActions button,.mpPolicyApply{min-width:0;padding:9px 7px;border:1px solid #b58b4c88;border-radius:9px;background:#352417;color:#ffe7bd;font:800 10px Tahoma}
+.mpPolicyGlobalActions button:first-child{background:#4a1e1c;border-color:#ad5751;color:#ffd8d3}
+.mpPolicyStudentHeading{margin:12px 0 7px;color:#d2bc96;font-size:10px;font-weight:900}
+.mpPolicyStudentList{display:flex;flex-direction:column;gap:5px;max-height:145px;min-height:52px;overflow:auto}
+.mpPolicyStudent{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid #ffffff12;border-radius:9px;background:#ffffff07;color:#f8e7c9;font-size:10px}
+.mpPolicyStudent input{width:16px;height:16px;flex:none;accent-color:#e8b75c}.mpPolicyStudent span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mpPolicyStudent small{color:#c8ae7d;font-size:9px}
+.mpPolicyEmpty{padding:13px 6px;border:1px dashed #e2b96a33;border-radius:9px;color:#bca987;text-align:center;font-size:9px;line-height:1.7}
+.mpPolicyApply{width:100%;margin-top:8px;background:linear-gradient(135deg,#f2ce83,#bb7d2d);border-color:#f5d89a;color:#2b1b08}
+.mpPolicyPrivacy{margin:0;padding:0 14px 12px;color:#bba789;font-size:9px;line-height:1.7;text-align:center}
+@media(max-width:760px){.mpSocialBar button#mpMediaPolicyToggle{min-width:112px!important;padding:0 8px!important;font-size:11px!important}.mpSocialBar button#mpMediaPolicyToggle small{font-size:9px}.mpMediaPolicyMenu{bottom:calc(76px + env(safe-area-inset-bottom,0px));max-height:70dvh;border-radius:17px}.mpMediaPolicySections{grid-template-columns:1fr;gap:8px;padding:9px}.mpPolicySection{padding:9px}.mpPolicyStudentList{max-height:105px}}
 
 </style><img src="${png}" onload="window.print()"></html>`);win.document.close();}
 
