@@ -848,12 +848,18 @@ function mpConnect(){
   mpSetStatus('جارٍ الاتصال');
   let ws;try{ws=new WebSocket(url.toString());}catch{mpSetStatus('تعذر الاتصال');return;}
   multiplayerSocket=ws;
-  ws.addEventListener('open',()=>{if(ws!==multiplayerSocket)return;multiplayerEverConnected=true;multiplayerReconnectDelay=1800;mpSetStatus('متصل',true);mpSendState(true);mpSendMediaState();if(localAudioOn||localVideoOn)mpNegotiateAll();if(multiplayerRole==='teacher'&&teacherBoardOpen)mpSendBoardState(true,true);toast('دخلت '+(multiplayerClassTitle||'الفصل')+' بنجاح');});
+  let openedThisSocket=false;
+  ws.addEventListener('open',()=>{if(ws!==multiplayerSocket)return;openedThisSocket=true;multiplayerEverConnected=true;multiplayerReconnectDelay=1800;mpSetStatus('متصل',true);mpSendState(true);mpSendMediaState();if(localAudioOn||localVideoOn)mpNegotiateAll();if(multiplayerRole==='teacher'&&teacherBoardOpen)mpSendBoardState(true,true);toast('دخلت '+(multiplayerClassTitle||'الفصل')+' بنجاح');});
   ws.addEventListener('message',mpHandleMessage);
   ws.addEventListener('error',()=>{if(ws===multiplayerSocket)mpSetStatus('مشكلة اتصال');});
   ws.addEventListener('close',()=>{
     if(ws!==multiplayerSocket)return;
     multiplayerSocket=null;mpSetStatus('غير متصل');remotePlayers.clear();for(const id of [...peerConnections.keys()])mpClosePeer(id);mpUpdateCount();
+    if(started&&!multiplayerManualClose&&!openedThisSocket&&!multiplayerEverConnected){
+      started=false;game.classList.remove('show');home.style.display='flex';
+      toast('لم يكتمل اتصال الفصل. راجع نشر السيرفر أو جرّب تحديث الصفحة.');
+      return;
+    }
     if(started&&!multiplayerManualClose&&multiplayerEverConnected){clearTimeout(multiplayerReconnectTimer);multiplayerReconnectTimer=setTimeout(mpConnect,multiplayerReconnectDelay);multiplayerReconnectDelay=Math.min(15000,multiplayerReconnectDelay*1.7);}
   });
 }
@@ -1105,7 +1111,7 @@ function portalRenderTeacherRooms(){
     const meta=document.createElement('div');meta.className='portalRoomMeta';meta.textContent='المدرّس: '+portalProfile.name+' • كود الفصل: '+room.code;
     const link=document.createElement('input');link.readOnly=true;link.value=portalInviteUrl(room.code);link.setAttribute('aria-label','رابط دعوة الطلاب');link.style.cssText='width:100%;padding:7px;border-radius:8px;border:1px solid #9b784d;background:#100b08;color:#f8dfb3;font-size:10px;margin-bottom:8px;direction:ltr';
     const actions=document.createElement('div');actions.className='portalRoomActions';
-    const enter=document.createElement('button');enter.className='enterRoom';enter.textContent='دخول الفصل';enter.addEventListener('click',()=>portalEnterTeacherRoom(room));
+    const enter=document.createElement('button');enter.type='button';enter.className='enterRoom';enter.textContent='دخول الفصل';enter.addEventListener('click',event=>{event.preventDefault();portalEnterTeacherRoom(room,enter);});
     const copy=document.createElement('button');copy.textContent='نسخ الرابط';copy.addEventListener('click',()=>portalCopy(link.value));
     const copyCode=document.createElement('button');copyCode.textContent='نسخ الكود';copyCode.addEventListener('click',()=>portalCopy(room.code));
     const remove=document.createElement('button');remove.textContent='حذف الفصل';remove.className='deleteRoom';remove.addEventListener('click',()=>portalDeleteRoom(room,remove));
@@ -1154,7 +1160,7 @@ function portalRenderStudentRooms(){
     const title=document.createElement('div');title.className='roomTitle';title.textContent=room.title||'فصل زووم';
     const meta=document.createElement('div');meta.className='portalRoomMeta';meta.textContent='المدرّس: '+(room.teacherName||'غير محدد')+' • '+(room.teacherOnline?'المدرّس متصل':'المدرّس غير متصل')+' • المتصلون: '+(room.activeCount||0)+' • الكود: '+room.code;
     const actions=document.createElement('div');actions.className='portalRoomActions';
-    const join=document.createElement('button');join.className='enterRoom';join.textContent='دخول الفصل';join.disabled=false;join.addEventListener('click',()=>portalEnterStudentRoom(room));
+    const join=document.createElement('button');join.type='button';join.className='enterRoom';join.textContent='دخول الفصل';join.disabled=false;join.addEventListener('click',event=>{event.preventDefault();portalEnterStudentRoom(room,join);});
     actions.append(join);card.append(title,meta,actions);host.appendChild(card);
   });
 }
@@ -1163,8 +1169,51 @@ async function portalLoadRooms(){
   try{const response=await fetch('/api/rooms',{cache:'no-store'});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'تعذر تحميل الفصول');portalFetchedRooms=Array.isArray(result.rooms)?result.rooms:[];portalRenderStudentRooms();}
   catch{portalFetchedRooms=[];if(host)host.innerHTML='<div class="portalEmpty">تعذر تحميل الفصول الآن. جرّب زر التحديث.</div>';}
 }
-function portalEnterTeacherRoom(room){pendingJoin={role:'teacher',code:room.code,title:room.title,ownerToken:room.ownerToken};begin();}
-function portalEnterStudentRoom(room){pendingJoin={role:'student',code:room.code,title:room.title};begin();}
+async function portalVerifyAndEnterRoom(room,role,button){
+  const rawCode=String(room?.code||'').trim();
+  if(!rawCode){toast('كود الفصل غير موجود. حدّث قائمة الفصول وجرب مرة أخرى.');return;}
+  const code=mpSafeRoom(rawCode);
+  const savedRooms=Array.isArray(portalProfile?.myRooms)?portalProfile.myRooms:[];
+  const savedRoom=savedRooms.find(item=>String(item.code)===String(rawCode));
+  const ownerToken=role==='teacher'?String(room?.ownerToken||savedRoom?.ownerToken||''):'';
+  if(role==='teacher'&&!ownerToken){
+    toast('مفتاح المدرّس غير محفوظ على هذا الجهاز. افتح الحساب الذي أنشأ الفصل.');
+    return;
+  }
+  const originalText=button?.textContent||'دخول الفصل';
+  if(button){button.disabled=true;button.textContent='جارٍ التحقق والدخول…';}
+  try{
+    const response=await fetch('/api/rooms/join',{
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      cache:'no-store',
+      body:JSON.stringify({room:code,role,ownerToken})
+    });
+    let result;
+    try{result=await response.json();}
+    catch{throw new Error('السيرفر لم يُرجع بيانات مفهومة. تأكد من نشر إعدادات Cloudflare.');}
+    if(!response.ok||!result?.ok)throw new Error(result?.error||'تعذر التحقق من الفصل.');
+    pendingJoin={role,code,title:room?.title||result.room?.title||'فصل زووم',ownerToken};
+    multiplayerEverConnected=false;
+    multiplayerReconnectDelay=1800;
+    clearTimeout(multiplayerReconnectTimer);
+    try{begin();}
+    catch(error){
+      console.error('[ZOOM LIBRARY] begin room failed',error);
+      started=false;
+      game.classList.remove('show');
+      home.style.display='flex';
+      throw new Error('تم التحقق من الفصل لكن تعذر فتح المكتبة. حدّث الصفحة وجرب مرة أخرى.');
+    }
+  }catch(error){
+    console.error('[ZOOM LIBRARY] room entry failed',error);
+    toast(error?.message||'تعذر دخول الفصل. حاول مرة أخرى.');
+  }finally{
+    if(button){button.disabled=false;button.textContent=originalText;}
+  }
+}
+function portalEnterTeacherRoom(room,button){return portalVerifyAndEnterRoom(room,'teacher',button);}
+function portalEnterStudentRoom(room,button){return portalVerifyAndEnterRoom(room,'student',button);}
 function portalInit(){
   portalProfile=portalReadProfile();
   document.querySelectorAll('.roleChoice').forEach(button=>button.addEventListener('click',()=>{portalSelectedRole=button.dataset.role;document.querySelectorAll('.roleChoice').forEach(b=>b.classList.toggle('active',b===button));}));
