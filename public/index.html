@@ -649,6 +649,14 @@
  
 }
 
+
+/* FIX: teacher media controls open as a true centered modal above all game layers */
+#mpMediaPolicyBackdrop{position:fixed;inset:0;z-index:2147483645;background:rgba(0,0,0,.74);backdrop-filter:blur(5px)}
+#mpMediaPolicyBackdrop[hidden]{display:none!important}
+#mpMediaPolicyMenu{position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:min(680px,calc(100vw - 24px))!important;max-height:min(86dvh,760px)!important;margin:0!important;z-index:2147483646!important;display:flex!important;border-radius:20px!important}
+#mpMediaPolicyMenu[hidden]{display:none!important}
+#mpMediaPolicyMenu .mpMediaPolicySections{overflow:auto;overscroll-behavior:contain}
+@media(max-width:600px){#mpMediaPolicyMenu{width:calc(100vw - 18px)!important;max-height:88dvh!important;border-radius:16px!important}#mpMediaPolicyMenu .mpMediaPolicySections{grid-template-columns:1fr!important}}
 </style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
@@ -1066,7 +1074,18 @@ function mpToggleHandRaise(){
  }catch{toast('تعذر إرسال طلب التحدث');}
 }
 function mpToggleMediaPolicyMenu(force){
- if(multiplayerRole!=='teacher'){toast('التحكم في المايك والكاميرا للمدرّس فقط');return;}const menu=document.getElementById('mpMediaPolicyMenu');if(!menu)return;const open=typeof force==='boolean'?force:menu.hidden;menu.hidden=!open;if(open)mpRenderMediaPolicyMenu();
+ if(multiplayerRole!=='teacher'){toast('التحكم في المايك والكاميرا للمدرّس فقط');return;}
+ const menu=document.getElementById('mpMediaPolicyMenu');
+ const backdrop=document.getElementById('mpMediaPolicyBackdrop');
+ if(!menu)return;
+ const open=typeof force==='boolean'?force:menu.hidden;
+ menu.hidden=!open;
+ if(backdrop)backdrop.hidden=!open;
+ menu.setAttribute('aria-hidden',String(!open));
+ if(open){
+  mpRenderMediaPolicyMenu();
+  requestAnimationFrame(()=>document.getElementById('mpMediaPolicyClose')?.focus());
+ }
 }
 function mpMediaPolicyStatus(kind){const s=teacherRoomMediaPolicy[kind]||{mode:'all',allowedIds:[]};return s.mode==='closed'?'مقفول على الكل':s.mode==='selected'?'مفتوح لـ '+s.allowedIds.length+' طالب':'مفتوح للكل';}
 function mpRenderMediaPolicyMenu(){
@@ -1088,10 +1107,18 @@ function mpSendRoomMediaPolicy(kind,mode,allowedIds=[]){
 }
 function mpInstallMediaPolicyMenu(){
  const menu=document.getElementById('mpMediaPolicyMenu'),toggle=document.getElementById('mpMediaPolicyToggle');if(!menu||menu.dataset.bound==='1')return;menu.dataset.bound='1';
+ // Move the dialog out of transformed game layers so fixed centering works on desktop and mobile.
+ let backdrop=document.getElementById('mpMediaPolicyBackdrop');
+ if(!backdrop){backdrop=document.createElement('div');backdrop.id='mpMediaPolicyBackdrop';backdrop.className='mpMediaPolicyBackdrop';backdrop.hidden=true;document.body.appendChild(backdrop);}
+ document.body.appendChild(menu);
+ menu.hidden=true;menu.setAttribute('role','dialog');menu.setAttribute('aria-modal','true');menu.setAttribute('aria-hidden','true');
  toggle?.addEventListener('click',()=>{
   if(multiplayerRole==='student')mpToggleHandRaise();
   else if(multiplayerRole==='teacher')mpToggleMediaPolicyMenu();
- });document.getElementById('mpMediaPolicyClose')?.addEventListener('click',()=>mpToggleMediaPolicyMenu(false));
+ });
+ backdrop.addEventListener('click',()=>mpToggleMediaPolicyMenu(false));
+ document.getElementById('mpMediaPolicyClose')?.addEventListener('click',()=>mpToggleMediaPolicyMenu(false));
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden&&multiplayerRole==='teacher')mpToggleMediaPolicyMenu(false);});
  menu.addEventListener('click',event=>{
   const all=event.target.closest('button[data-media-global]');if(all){mpSendRoomMediaPolicy(all.dataset.mediaGlobal,all.dataset.mode,[]);return;}
   const apply=event.target.closest('button[data-media-apply]');if(apply){const kind=apply.dataset.mediaApply;const allowed=[...menu.querySelectorAll('input[data-media-select="'+kind+'"]:checked')].map(input=>input.value);mpSendRoomMediaPolicy(kind,'selected',allowed);}
