@@ -820,6 +820,18 @@ export class GameRoom extends DurableObject {
         this.broadcast({ type: "chat-clear" });
         return;
       }
+      if (action === "media-off") {
+        const targetId = String(data.targetId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
+        const kind = data.kind === "video" ? "video" : "audio";
+        const target = [...this.ctx.getWebSockets()].find((socket) => {
+          const person = this.sessions.get(socket) || socket.deserializeAttachment();
+          return person?.id === targetId && person?.role === "student";
+        });
+        if (target) {
+          try { target.send(JSON.stringify({ type: "teacher-media-control", kind, enabled: false, message: kind === "audio" ? "المدرّس كتم المايك عندك." : "المدرّس أغلق الكاميرا عندك." })); } catch (_) {}
+        }
+        return;
+      }
       if (action === "kick-student") {
         const targetId = String(data.targetId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
         const target = [...this.ctx.getWebSockets()].find((socket) => {
