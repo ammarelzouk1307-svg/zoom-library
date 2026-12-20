@@ -1185,6 +1185,9 @@ let multiplayerRoomPassword='',roomChatEnabled=true,mpChatUnreadCount=0,studentP
 let multiplayerManualClose=false, multiplayerEverConnected=false, multiplayerReconnectTimer=0, multiplayerReconnectDelay=1800;
 let portalProfile=null, portalSelectedRole='student', portalSelectedAvatar='red', pendingJoin=null;
 let teacherBoardOpen=false, applyingRemoteBoard=false, boardSyncTimer=0;
+let boardPermissions={allowStudentEdit:false,allowStudentShare:false};
+let screenShareState=null, pendingScreenShareResolve=null, pendingScreenShareTimer=0;
+const remoteScreenShareStreams=new Map();
 let localMediaStream=null, localAudioOn=false, localVideoOn=false;
 let localMediaPolicy={audioLocked:false,videoLocked:false};
 let localHandRaised=false;
@@ -1352,7 +1355,9 @@ function mpHandleMessage(event){
   if(data.type==='snapshot'){
     remotePlayers.clear();(Array.isArray(data.players)?data.players:[]).forEach(mpReceivePlayer);mpUpdateCount();
     roomChatEnabled=data.chatEnabled!==false;mpUpdateChatState();
+    if(data.boardPermissions)mpApplyBoardPermissions(data.boardPermissions);
     if(data.board)mpApplyBoardState(data.board);
+    if(data.screenShare)mpApplyScreenShareState(data.screenShare);
     if(multiplayerRole==='teacher'&&data.mediaPolicy){teacherRoomMediaPolicy=mpNormalizeRoomMediaPolicy(data.mediaPolicy);mpRenderMediaPolicyMenu();}
     if(multiplayerRole==='teacher'){teacherRenderStudents();mpRenderMediaPolicyMenu();}
   }else if(data.type==='player'){
@@ -1363,6 +1368,14 @@ function mpHandleMessage(event){
     const id=String(data.id);remotePlayers.delete(id);mpClosePeer(id);mpUpdateCount();if(multiplayerRole==='teacher'){teacherRenderStudents();if(document.getElementById('mpMediaPolicyMenu')?.hidden===false)mpRenderMediaPolicyMenu();}
   }else if(data.type==='signal'){mpHandleSignal(data.from,data.payload);}
   else if(data.type==='board-state'){mpApplyBoardState(data);}
+  else if(data.type==='board-permissions'){mpApplyBoardPermissions(data.permissions);}
+  else if(data.type==='screen-share-state'){mpApplyScreenShareState(data);}
+  else if(data.type==='screen-share-result'){
+    clearTimeout(pendingScreenShareTimer);
+    const resolve=pendingScreenShareResolve;pendingScreenShareResolve=null;
+    if(resolve)resolve(!!data.ok);
+    if(!data.ok)toast(data.message||'تعذرت مشاركة الشاشة.');
+  }
   else if(data.type==='board-error'){toast(data.message||'تعذرت مزامنة السبورة');}
   else if(data.type==='chat'){mpAppendChatMessage(data);}
   else if(data.type==='chat-settings'){roomChatEnabled=!!data.enabled;mpUpdateChatState();toast(roomChatEnabled?'المدرّس فتح الشات':'المدرّس أوقف الشات');}
