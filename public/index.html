@@ -299,8 +299,12 @@
 .boardEmojiGrid button:hover{box-shadow:0 4px 12px #f59e0b22}
 .boardShareStage{position:fixed!important;z-index:2147483000!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;resize:none!important;overflow:hidden;border:0!important;border-radius:0!important;background:#050913!important;box-shadow:none!important;display:none;flex-direction:column;animation:zbStageIn .2s var(--zb-ease) both}
 .boardShareStage.on{display:flex!important}
-.boardShareStage.folded{width:100vw!important;height:100dvh!important}
+.boardShareStage.folded{inset:auto 14px 14px auto!important;width:min(380px,calc(100vw - 28px))!important;height:250px!important;border:1px solid #9c83e8!important;border-radius:15px!important;box-shadow:0 16px 55px #000a!important}
 .boardShareStageHeader{height:48px;min-height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;background:linear-gradient(100deg,#33205f,#164e9a);color:#fff;font-size:12px;font-weight:800}
+.boardShareStage.folded .boardShareStageHeader{height:38px;min-height:38px;flex-basis:38px}
+.boardShareStage.folded video{height:180px;max-height:none;flex:1 1 auto}
+.boardShareStage.folded footer{display:none}
+@media(max-width:760px){.boardShareStage.folded{width:min(290px,calc(100vw - 20px))!important;height:205px!important;right:10px!important;bottom:10px!important}.boardShareStage.folded video{height:165px}}
 .boardShareStageHeader span{display:flex;align-items:center;gap:8px}.boardShareStageHeader i{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px #4ade8030;animation:zbGlowPulse 1.3s infinite}
 .boardShareStageHeader div{display:flex;align-items:center;gap:6px}
 .boardShareStageHeader button{height:30px;padding:0 12px;border:1px solid #ffffff45;border-radius:8px;background:#ffffff20;color:#fff;font-size:11px;font-weight:800}
