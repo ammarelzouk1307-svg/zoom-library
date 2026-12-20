@@ -2104,38 +2104,75 @@ document.getElementById('mpMicButton').addEventListener('click',()=>mpToggleMedi
 document.getElementById('mpCamButton').addEventListener('click',()=>mpToggleMedia('video'));
 mpUpdateMediaButtons();
 
-// Teacher-controlled shared board. Students receive a live read-only view and cannot dismiss it.
+// Shared board collaboration: the teacher controls permissions; allowed students can edit the same live document.
+function mpCanEditSharedBoard(){
+  return multiplayerRole==='teacher'||(multiplayerRole==='student'&&!!boardPermissions.allowStudentEdit);
+}
+function mpApplyBoardPermissions(value){
+  boardPermissions={
+    allowStudentEdit:!!value?.allowStudentEdit,
+    allowStudentShare:!!value?.allowStudentShare
+  };
+  const edit=document.getElementById('teacherAllowStudentEdit');
+  const share=document.getElementById('teacherAllowStudentShare');
+  if(edit)edit.checked=boardPermissions.allowStudentEdit;
+  if(share)share.checked=boardPermissions.allowStudentShare;
+  const status=document.getElementById('teacherBoardPermissionsStatus');
+  if(status)status.textContent='الرسم: '+(boardPermissions.allowStudentEdit?'مسموح للطلاب':'ممنوع عن الطلاب')+' • مشاركة الشاشة: '+(boardPermissions.allowStudentShare?'مسموحة للطلاب':'ممنوعة عن الطلاب');
+  if(multiplayerRole==='student'&&boardOpen){
+    whiteboardModal.classList.toggle('teacherLocked',!boardPermissions.allowStudentEdit);
+  }
+  mpUpdateScreenShareButton();
+}
 function mpSendBoardState(open,includeData=false){
-  if(multiplayerRole!=='teacher'||multiplayerSocket?.readyState!==WebSocket.OPEN)return;
+  if(!mpCanEditSharedBoard()||multiplayerSocket?.readyState!==WebSocket.OPEN)return;
+  if(multiplayerRole==='student'&&!teacherBoardOpen)return;
   clearTimeout(boardSyncTimer);
   const send=()=>{
-    const packet={type:'board-state',open:!!open};
-    if(includeData){try{boardSyncActivePage();packet.data={format:'zoom-board-pages-v1',pages:boardPages,activePageId:activeBoardPageId};const encoded=JSON.stringify(packet);if(encoded.length>820000){toast('حجم السبورة كبير للمشاركة. قلّل حجم الصور أو عددها.');return;}multiplayerSocket.send(encoded);return;}catch{}}
+    const packet={type:'board-state',open:multiplayerRole==='teacher'?!!open:true};
+    if(includeData){
+      try{
+        boardSyncActivePage();
+        packet.data={format:'zoom-board-pages-v1',pages:boardPages,activePageId:activeBoardPageId};
+        const encoded=JSON.stringify(packet);
+        if(encoded.length>820000){toast('حجم السبورة كبير للمزامنة. قلّل الصور أو حجمها.');return;}
+        multiplayerSocket.send(encoded);return;
+      }catch(error){console.warn('Could not encode shared board',error);return;}
+    }
     try{multiplayerSocket.send(JSON.stringify(packet));}catch{}
   };
-  // Closing is sent immediately so every student can dismiss the teacher-locked board.
-  if(!open||includeData){send();return;}
-  // Coalesce frequent edits, then send the latest complete board document.
-  boardSyncTimer=setTimeout(()=>{if(teacherBoardOpen)mpSendBoardState(true,true);},450);
+  if(multiplayerRole==='teacher'&&!open){send();return;}
+  if(includeData){send();return;}
+  boardSyncTimer=setTimeout(()=>{if(teacherBoardOpen&&boardOpen&&mpCanEditSharedBoard())mpSendBoardState(true,true);},350);
 }
 function mpApplyBoardState(packet){
   if(!packet)return;
   teacherBoardOpen=!!packet.open;
-  if(packet.data&&(multiplayerRole==='student'||(multiplayerRole==='teacher'&&!boardOpen))){
+  // Do not overwrite the sender's own canvas; every other participant receives the shared update.
+  if(packet.data&&packet.updatedBy!==multiplayerId){
     try{
       applyingRemoteBoard=true;
       if(Array.isArray(packet.data.pages)&&packet.data.pages.length){
         boardPages=packet.data.pages.map((page,index)=>({id:String(page.id||('page-'+(index+1))),name:String(page.name||('صفحة '+(index+1))),items:Array.isArray(page.items)?page.items:[]}));
         activeBoardPageId=boardPages.some(page=>page.id===packet.data.activePageId)?packet.data.activePageId:boardPages[0].id;
-        boardItems=JSON.parse(JSON.stringify(boardActivePage()?.items||[]));boardLoadImages(boardItems);boardRenderPageTabs();boardRender();
+        boardItems=JSON.parse(JSON.stringify(boardActivePage()?.items||[]));
+        boardLoadImages(boardItems);boardRenderPageTabs();boardRender();
       }
     }catch(error){console.warn('Board sync failed',error);}
     finally{applyingRemoteBoard=false;}
   }
   if(multiplayerRole==='student'&&teacherBoardOpen){
-    boardMinimized=false;boardOpen=true;document.getElementById('boardMiniDock')?.classList.remove('on');whiteboardModal.classList.add('on','teacherLocked');whiteboardModal.setAttribute('aria-hidden','false');keys.clear();touchDirs.clear();resizeWhiteboard();
+    boardMinimized=false;boardOpen=true;
+    document.getElementById('boardMiniDock')?.classList.remove('on');
+    whiteboardModal.classList.add('on');
+    whiteboardModal.classList.toggle('teacherLocked',!boardPermissions.allowStudentEdit);
+    whiteboardModal.setAttribute('aria-hidden','false');
+    keys.clear();touchDirs.clear();resizeWhiteboard();
   }else if(multiplayerRole==='student'&&!teacherBoardOpen){
-    whiteboardModal.classList.remove('teacherLocked');if(boardOpen||boardMinimized){boardOpen=false;boardMinimized=false;whiteboardModal.classList.remove('on');whiteboardModal.setAttribute('aria-hidden','true');document.getElementById('boardMiniDock')?.classList.remove('on');}
+    whiteboardModal.classList.remove('teacherLocked');
+    if(boardOpen||boardMinimized){boardOpen=false;boardMinimized=false;whiteboardModal.classList.remove('on');whiteboardModal.setAttribute('aria-hidden','true');document.getElementById('boardMiniDock')?.classList.remove('on');}
+  }else if(multiplayerRole==='teacher'&&teacherBoardOpen&&!boardOpen&&screenShareState?.active){
+    boardMinimized=false;boardOpen=true;whiteboardModal.classList.add('on');whiteboardModal.setAttribute('aria-hidden','false');keys.clear();touchDirs.clear();resizeWhiteboard();
   }
 }
 
@@ -2246,7 +2283,7 @@ function boardPersist(){
     boardSyncActivePage();
     const documentData={format:'zoom-board-pages-v1',pages:boardPages,activePageId:activeBoardPageId};
     localStorage.setItem(boardStorageKey(),JSON.stringify(documentData));boardSetStatus('تم الحفظ على هذا الجهاز',true);
-    if(!applyingRemoteBoard&&multiplayerRole==='teacher'&&(boardOpen||boardMinimized))mpSendBoardState(true,false);
+    if(!applyingRemoteBoard&&mpCanEditSharedBoard()&&(boardOpen||boardMinimized))mpSendBoardState(true,false);
   }
   catch(err){boardSetStatus('تعذر حفظ كل العناصر — مساحة التخزين ممتلئة');}
 }
