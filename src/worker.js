@@ -101,6 +101,7 @@ function publicQuizState(state) {
 
   return {
     quizId: state.quizId,
+    phase: state.phase || "ready",
     duration: state.duration,
     questions: state.questions.map((question) => ({
       text: question.text,
@@ -703,6 +704,19 @@ export class GameRoom extends DurableObject {
 
     const liveSockets = this.ctx.getWebSockets();
 
+    if (role === "teacher") {
+      const existingTeacher = liveSockets.some((socket) => {
+        const person = this.sessions.get(socket) || socket.deserializeAttachment();
+        return person?.role === "teacher";
+      });
+      if (existingTeacher) {
+        return json({
+          error: "المدرّس صاحب الغرفة متصل بالفعل. يوجد مدرس واحد فقط لكل غرفة.",
+          code: "TEACHER_ALREADY_CONNECTED",
+        }, 409);
+      }
+    }
+
     if (liveSockets.length >= MAX_PLAYERS_PER_ROOM) {
       return json({
         error: "الفصل ممتلئ حاليًا (32 شخصًا).",
@@ -746,11 +760,9 @@ export class GameRoom extends DurableObject {
 
     const quizReports =
       role === "teacher" && quizState?.students
-        ? Object.values(quizState.students)
-            .filter((student) => student.status !== "playing")
-            .map((student) =>
-              quizStudentReport(student, quizState.questions.length)
-            )
+        ? Object.values(quizState.students).map((student) =>
+            quizStudentReport(student, quizState.questions.length)
+          )
         : [];
 
     try {
@@ -868,6 +880,7 @@ export class GameRoom extends DurableObject {
       const quizState = {
         quizId: crypto.randomUUID(),
         active: true,
+        phase: "ready",
         duration: clampNumber(data.duration, 5, 90, 20),
         questions,
         students: {},
@@ -877,7 +890,7 @@ export class GameRoom extends DurableObject {
       await this.ctx.storage.put("quizState", quizState);
 
       this.broadcast({
-        type: "quiz-start",
+        type: "quiz-ready",
         quiz: publicQuizState(quizState),
       });
 
@@ -891,6 +904,7 @@ export class GameRoom extends DurableObject {
 
       if (quizState) {
         quizState.active = false;
+        quizState.phase = "stopped";
         quizState.stoppedAt = Date.now();
 
         await this.ctx.storage.put("quizState", quizState);
@@ -949,10 +963,21 @@ export class GameRoom extends DurableObject {
       student.deadline =
         Date.now() + quizState.duration * 1000;
 
+      quizState.phase = "active";
       quizState.students[current.id] = student;
 
       await this.ctx.storage.put("quizState", quizState);
 
+      const progress = {
+        type: "quiz-progress",
+        report: quizStudentReport(student, quizState.questions.length),
+      };
+      for (const socket of this.ctx.getWebSockets()) {
+        const person = this.sessions.get(socket) || socket.deserializeAttachment();
+        if (person?.role === "teacher") {
+          try { socket.send(JSON.stringify(progress)); } catch (_) {}
+        }
+      }
       return;
     }
 
