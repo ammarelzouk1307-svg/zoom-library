@@ -10,28 +10,86 @@ const DIRECTORY_ID = "zoom-library-directory-v1";
 function cleanRoom(value) {
   return String(value || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
 }
+
+function firstParam(url, names) {
+  for (const name of names) {
+    const value = url.searchParams.get(name);
+    if (value !== null && String(value).trim() !== "") return String(value).trim();
+  }
+  return "";
+}
+
+function roomFromURL(url) {
+  return cleanRoom(firstParam(url, ["room", "roomCode", "roomId", "code", "class", "classroom", "classCode"]));
+}
+
+function ownerTokenFromURL(url) {
+  return firstParam(url, ["owner", "ownerToken", "teacherToken", "token"]);
+}
+
+function roleFromURL(url) {
+  const roleValues = ["role", "userRole", "participantRole", "type", "mode"]
+    .map((key) => String(url.searchParams.get(key) || "").trim().toLowerCase());
+
+  const teacherFlags = ["teacher", "isTeacher"]
+    .map((key) => String(url.searchParams.get(key) || "").trim().toLowerCase());
+
+  const roleSaysTeacher = roleValues.some((value) =>
+    ["teacher", "tutor", "host", "مدرس", "المعلم"].includes(value)
+  );
+
+  const flagSaysTeacher = teacherFlags.some((value) =>
+    ["1", "true", "yes", "teacher"].includes(value)
+  );
+
+  const hasOwnerToken = !!firstParam(url, ["owner", "ownerToken", "teacherToken"]);
+
+  return roleSaysTeacher || flagSaysTeacher || hasOwnerToken ? "teacher" : "student";
+}
+
+function normalizedPath(pathname) {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+}
+
 function cleanId(value) {
   const id = String(value || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
   return id || crypto.randomUUID();
 }
+
 function cleanName(value) {
-  return String(value || "لاعب").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, MAX_NAME_LENGTH) || "لاعب";
+  return String(value || "لاعب")
+    .replace(/[<>\u0000-\u001f]/g, "")
+    .trim()
+    .slice(0, MAX_NAME_LENGTH) || "لاعب";
 }
+
 function cleanText(value, max = 50) {
-  return String(value || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, max);
+  return String(value || "")
+    .replace(/[<>\u0000-\u001f]/g, "")
+    .trim()
+    .slice(0, max);
 }
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+    },
   });
 }
+
 function clampNumber(value, min, max, fallback = 0) {
   const n = Number(value);
-  return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+  return Number.isFinite(n)
+    ? Math.max(min, Math.min(max, n))
+    : fallback;
 }
+
 function publicQuizState(state) {
   if (!state?.active || !Array.isArray(state.questions)) return null;
+
   return {
     quizId: state.quizId,
     duration: state.duration,
@@ -55,64 +113,166 @@ function quizStudentReport(student, total) {
     finishedAt: student.finishedAt || null,
   };
 }
+
 async function directoryRequest(env, path, body, method = "POST") {
   const id = env.GAME_ROOMS.idFromName(DIRECTORY_ID);
-  const init = { method, headers: { "content-type": "application/json" } };
+  const init = {
+    method,
+    headers: { "content-type": "application/json" },
+  };
+
   if (body !== undefined) init.body = JSON.stringify(body);
-  return env.GAME_ROOMS.get(id).fetch(new Request(`https://directory.internal/directory${path}`, init));
+
+  return env.GAME_ROOMS.get(id).fetch(
+    new Request(`https://directory.internal/directory${path}`, init)
+  );
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const path = normalizedPath(url.pathname);
 
-    if (url.pathname === "/health") {
-      return json({ ok: true, service: "ZOOM LIBRARY classroom", transport: "websocket", rooms: true, media: "webrtc-signalling" });
+    if (path === "/health") {
+      return json({
+        ok: true,
+        service: "ZOOM LIBRARY classroom",
+        transport: "websocket",
+        rooms: true,
+        media: "webrtc-signalling",
+      });
     }
 
-    if (url.pathname === "/api/rooms" && request.method === "GET") {
+    if (
+      (path === "/api/rooms" || path === "/api/rooms/list") &&
+      request.method === "GET"
+    ) {
       const response = await directoryRequest(env, "/list", undefined, "GET");
-      return new Response(response.body, { status: response.status, headers: response.headers });
+      return new Response(response.body, {
+        status: response.status,
+        headers: response.headers,
+      });
     }
 
-    if (url.pathname === "/api/rooms" && request.method === "POST") {
+    if (
+      (path === "/api/rooms" || path === "/api/rooms/create") &&
+      request.method === "POST"
+    ) {
       let body;
-      try { body = await request.json(); } catch { return json({ error: "بيانات الغرفة غير صالحة." }, 400); }
+
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "بيانات الغرفة غير صالحة." }, 400);
+      }
+
       const response = await directoryRequest(env, "/create", body);
-      return new Response(response.body, { status: response.status, headers: response.headers });
+
+      return new Response(response.body, {
+        status: response.status,
+        headers: response.headers,
+      });
     }
 
-    if (url.pathname === "/api/rooms/delete" && request.method === "POST") {
+    if (path === "/api/rooms/delete" && request.method === "POST") {
       let body;
-      try { body = await request.json(); }
-      catch { return json({ error: "بيانات الحذف غير صالحة." }, 400); }
+
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "بيانات الحذف غير صالحة." }, 400);
+      }
+
       const response = await directoryRequest(env, "/delete", body);
-      return new Response(response.body, { status: response.status, headers: response.headers });
+
+      return new Response(response.body, {
+        status: response.status,
+        headers: response.headers,
+      });
     }
 
-    if (url.pathname === "/ws") {
+    if (
+      (path === "/api/rooms/join" || path === "/api/rooms/authorize") &&
+      request.method === "POST"
+    ) {
+      let body;
+
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "بيانات دخول الفصل غير صالحة." }, 400);
+      }
+
+      const room = cleanRoom(
+        body.room || body.roomCode || body.code || body.classCode
+      );
+
+      const role =
+        String(body.role || body.userRole || body.type || "").toLowerCase() === "teacher"
+          ? "teacher"
+          : "student";
+
+      if (!room) {
+        return json({ error: "اكتب كود الفصل أولًا." }, 400);
+      }
+
+      const response = await directoryRequest(env, "/authorize", {
+        room,
+        role,
+        ownerToken:
+          body.ownerToken ||
+          body.owner ||
+          body.teacherToken ||
+          body.token ||
+          "",
+      });
+
+      const result = await response.json();
+
+      // دخول الطالب يعتمد على وجود الفصل فقط، وليس وجود المدرّس أونلاين.
+      return json(result, response.status);
+    }
+
+    if (path === "/ws") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
         return new Response("WebSocket upgrade required", { status: 426 });
       }
-      const room = cleanRoom(url.searchParams.get("room"));
-      const role = url.searchParams.get("role") === "teacher" ? "teacher" : "student";
-      if (!room) return json({ error: "رمز الغرفة غير صالح." }, 400);
+
+      if (request.method !== "GET") {
+        return json({ error: "طلب دخول الفصل لازم يكون GET." }, 405);
+      }
+
+      const room = roomFromURL(url);
+      const role = roleFromURL(url);
+
+      if (!room) {
+        return json({ error: "كود الفصل غير موجود في رابط الدخول." }, 400);
+      }
 
       let auth;
+
       try {
         const authResponse = await directoryRequest(env, "/authorize", {
           room,
           role,
-          ownerToken: url.searchParams.get("owner") || "",
+          ownerToken: ownerTokenFromURL(url),
         });
+
         auth = await authResponse.json();
-        if (!authResponse.ok || !auth.ok) return json({ error: auth.error || "الغرفة غير موجودة أو لا تملك صلاحية المدرّس." }, 403);
+
+        if (!authResponse.ok || !auth.ok) {
+          return json({
+            error: auth.error ||
+              "الغرفة غير موجودة أو لا تملك صلاحية المدرّس.",
+          }, 403);
+        }
       } catch {
-        return json({ error: "تعذر التحقق من الغرفة. حاول مرة أخرى." }, 503);
+        return json({
+          error: "تعذر التحقق من الغرفة. حاول مرة أخرى.",
+        }, 503);
       }
 
-      // Authorization is completed above. Forward the original WebSocket upgrade request
-      // unchanged; cloning a 101 upgrade request can break the Cloudflare handshake.
+      // نمرر طلب WebSocket الأصلي كما هو إلى Durable Object.
       const id = env.GAME_ROOMS.idFromName(room);
       return env.GAME_ROOMS.get(id).fetch(request);
     }
@@ -121,25 +281,39 @@ export default {
   },
 };
 
-/** One durable room coordinates movement, classroom presence, whiteboard state and WebRTC signalling. */
 export class GameRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+
     this.env = env;
     this.sessions = new Map();
+
     for (const ws of this.ctx.getWebSockets()) {
       const attachment = ws.deserializeAttachment();
-      if (attachment?.id) this.sessions.set(ws, attachment);
+
+      if (attachment?.id) {
+        this.sessions.set(ws, attachment);
+      }
     }
+
     try {
-      this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
-    } catch (_) { /* Optional helper on older runtimes. */ }
+      this.ctx.setWebSocketAutoResponse(
+        new WebSocketRequestResponsePair("ping", "pong")
+      );
+    } catch (_) {}
   }
 
   async _directoryFetch(request) {
     const url = new URL(request.url);
-    if (url.pathname === "/directory/list" && request.method === "GET") {
-      const records = await this.ctx.storage.list({ prefix: "room:" });
+
+    if (
+      url.pathname === "/directory/list" &&
+      request.method === "GET"
+    ) {
+      const records = await this.ctx.storage.list({
+        prefix: "room:",
+      });
+
       const rooms = [...records.values()]
         .map((room) => ({
           code: room.code,
@@ -152,81 +326,195 @@ export class GameRoom extends DurableObject {
           boardOpen: !!room.boardOpen,
         }))
         .sort((a, b) => b.createdAt - a.createdAt);
+
       return json({ ok: true, rooms });
     }
 
-    if (url.pathname === "/directory/create" && request.method === "POST") {
+    if (
+      url.pathname === "/directory/create" &&
+      request.method === "POST"
+    ) {
       let data;
-      try { data = await request.json(); } catch { return json({ error: "بيانات غير صالحة." }, 400); }
+
+      try {
+        data = await request.json();
+      } catch {
+        return json({ error: "بيانات غير صالحة." }, 400);
+      }
+
       const code = cleanRoom(data.code);
       const title = cleanText(data.title, 48);
       const teacherName = cleanName(data.teacherName);
       const ownerToken = String(data.ownerToken || "");
-      if (!/^[a-z0-9_-]{4,24}$/.test(code) || !title || ownerToken.length < 30) {
-        return json({ error: "أكمل اسم الفصل، ورمز الغرفة، وبيانات المدرّس." }, 400);
+
+      if (
+        !/^[a-z0-9_-]{4,24}$/.test(code) ||
+        !title ||
+        ownerToken.length < 30
+      ) {
+        return json({
+          error: "أكمل اسم الفصل، ورمز الغرفة، وبيانات المدرّس.",
+        }, 400);
       }
+
       const key = `room:${code}`;
       const existing = await this.ctx.storage.get(key);
-      if (existing) return json({ error: "رمز الغرفة مستخدم بالفعل. أنشئ فصلًا جديدًا." }, 409);
+
+      if (existing) {
+        return json({
+          error: "رمز الغرفة مستخدم بالفعل. أنشئ فصلًا جديدًا.",
+        }, 409);
+      }
+
       const room = {
-        code, title, teacherName,
+        code,
+        title,
+        teacherName,
         teacherAvatar: cleanText(data.teacherAvatar, 8) || "🧑‍🏫",
-        ownerToken, createdAt: Date.now(), teacherOnline: false, activePlayers: {}, boardOpen: false,
+        ownerToken,
+        createdAt: Date.now(),
+        teacherOnline: false,
+        activePlayers: {},
+        boardOpen: false,
       };
+
       await this.ctx.storage.put(key, room);
-      return json({ ok: true, room: { code, title, teacherName, teacherAvatar: room.teacherAvatar, createdAt: room.createdAt, teacherOnline: false, activeCount: 0 } }, 201);
+
+      return json({
+        ok: true,
+        room: {
+          code,
+          title,
+          teacherName,
+          teacherAvatar: room.teacherAvatar,
+          createdAt: room.createdAt,
+          teacherOnline: false,
+          activeCount: 0,
+        },
+      }, 201);
     }
 
-    if (url.pathname === "/directory/delete" && request.method === "POST") {
+    if (
+      url.pathname === "/directory/delete" &&
+      request.method === "POST"
+    ) {
       let data;
-      try { data = await request.json(); }
-      catch { return json({ error: "بيانات الحذف غير صالحة." }, 400); }
+
+      try {
+        data = await request.json();
+      } catch {
+        return json({ error: "بيانات الحذف غير صالحة." }, 400);
+      }
 
       const code = cleanRoom(data.code);
-      if (!code) return json({ error: "كود الفصل غير صالح." }, 400);
+
+      if (!code) {
+        return json({ error: "كود الفصل غير صالح." }, 400);
+      }
+
       const key = `room:${code}`;
       const room = await this.ctx.storage.get(key);
-      if (!room) return json({ error: "الفصل غير موجود أو تم حذفه بالفعل." }, 404);
+
+      if (!room) {
+        return json({
+          error: "الفصل غير موجود أو تم حذفه بالفعل.",
+        }, 404);
+      }
+
       if (!data.ownerToken || String(data.ownerToken) !== room.ownerToken) {
-        return json({ error: "لا تملك صلاحية حذف هذا الفصل." }, 403);
+        return json({
+          error: "لا تملك صلاحية حذف هذا الفصل.",
+        }, 403);
       }
 
       await this.ctx.storage.delete(key);
+
       try {
         const roomId = this.env.GAME_ROOMS.idFromName(code);
+
         await this.env.GAME_ROOMS.get(roomId).fetch(
-          new Request("https://room.internal/close-room", { method: "POST" })
+          new Request("https://room.internal/close-room", {
+            method: "POST",
+          })
         );
-      } catch (_) {
-        // The directory record is deleted even if the live room is already offline.
-      }
+      } catch (_) {}
+
       return json({ ok: true, deleted: code });
     }
 
-    if (url.pathname === "/directory/authorize" && request.method === "POST") {
+    if (
+      url.pathname === "/directory/authorize" &&
+      request.method === "POST"
+    ) {
       let data;
-      try { data = await request.json(); } catch { return json({ error: "بيانات غير صالحة." }, 400); }
-      const code = cleanRoom(data.room);
-      const role = data.role === "teacher" ? "teacher" : "student";
-      const room = await this.ctx.storage.get(`room:${code}`);
-      if (!room) return json({ error: "الفصل غير موجود. اطلب من المدرّس إنشاءه أولًا." }, 404);
-      if (role === "teacher" && (!data.ownerToken || data.ownerToken !== room.ownerToken)) {
-        return json({ error: "رمز المدرّس غير صحيح على هذا الجهاز. استخدم حساب المدرّس الذي أنشأ الفصل." }, 403);
+
+      try {
+        data = await request.json();
+      } catch {
+        return json({ error: "بيانات غير صالحة." }, 400);
       }
-      return json({ ok: true, room: { code: room.code, title: room.title, teacherName: room.teacherName }, role });
+
+      const code = cleanRoom(data.room);
+      const role =
+        data.role === "teacher" ? "teacher" : "student";
+
+      const room = await this.ctx.storage.get(`room:${code}`);
+
+      if (!room) {
+        return json({
+          error: "الفصل غير موجود. اطلب من المدرّس إنشاءه أولًا.",
+        }, 404);
+      }
+
+      if (
+        role === "teacher" &&
+        (!data.ownerToken || data.ownerToken !== room.ownerToken)
+      ) {
+        return json({
+          error: "رمز المدرّس غير صحيح على هذا الجهاز.",
+        }, 403);
+      }
+
+      // لا يوجد أي شرط يشترط أن يكون المدرّس متصلًا لدخول الطالب.
+      return json({
+        ok: true,
+        room: {
+          code: room.code,
+          title: room.title,
+          teacherName: room.teacherName,
+        },
+        role,
+      });
     }
 
-    if (url.pathname === "/directory/presence" && request.method === "POST") {
+    if (
+      url.pathname === "/directory/presence" &&
+      request.method === "POST"
+    ) {
       let data;
-      try { data = await request.json(); } catch { return json({ error: "بيانات غير صالحة." }, 400); }
+
+      try {
+        data = await request.json();
+      } catch {
+        return json({ error: "بيانات غير صالحة." }, 400);
+      }
+
       const code = cleanRoom(data.room);
       const key = `room:${code}`;
       const room = await this.ctx.storage.get(key);
+
       if (!room) return json({ ok: false }, 404);
+
       room.activePlayers ||= {};
+
       const id = cleanId(data.id);
-      if (data.event === "leave") delete room.activePlayers[id];
-      else if (data.event === "join" || data.event === "update") {
+
+      if (data.event === "leave") {
+        delete room.activePlayers[id];
+      } else if (
+        data.event === "join" ||
+        data.event === "update"
+      ) {
         room.activePlayers[id] = {
           id,
           name: cleanName(data.name),
@@ -236,17 +524,27 @@ export class GameRoom extends DurableObject {
           video: !!data.video,
         };
       }
-      room.teacherOnline = Object.values(room.activePlayers).some((p) => p.role === "teacher");
-      if (data.boardOpen !== undefined) room.boardOpen = !!data.boardOpen;
+
+      room.teacherOnline = Object.values(room.activePlayers)
+        .some((p) => p.role === "teacher");
+
+      if (data.boardOpen !== undefined) {
+        room.boardOpen = !!data.boardOpen;
+      }
+
       room.updatedAt = Date.now();
+
       await this.ctx.storage.put(key, room);
+
       return json({ ok: true });
     }
+
     return json({ error: "Not found" }, 404);
   }
 
   async _directoryPresence(event, player, boardOpen) {
     if (!player?.id) return;
+
     try {
       await directoryRequest(this.env, "/presence", {
         room: player.room,
@@ -259,37 +557,61 @@ export class GameRoom extends DurableObject {
         video: player.video,
         ...(boardOpen === undefined ? {} : { boardOpen }),
       });
-    } catch (_) { /* Live play continues if the directory is temporarily unavailable. */ }
+    } catch (_) {}
   }
 
   async fetch(request) {
     const internalUrl = new URL(request.url);
-    if (internalUrl.pathname.startsWith("/directory/")) return this._directoryFetch(request);
 
-    if (internalUrl.pathname === "/close-room" && request.method === "POST") {
-      this.broadcast({ type: "room-deleted", message: "قام المدرّس بحذف هذا الفصل." });
+    if (internalUrl.pathname.startsWith("/directory/")) {
+      return this._directoryFetch(request);
+    }
+
+    if (
+      normalizedPath(internalUrl.pathname) === "/close-room" &&
+      request.method === "POST"
+    ) {
+      this.broadcast({
+        type: "room-deleted",
+        message: "قام المدرّس بحذف هذا الفصل.",
+      });
+
       for (const ws of this.ctx.getWebSockets()) {
-        try { ws.close(4001, "room deleted"); } catch (_) {}
+        try {
+          ws.close(4001, "room deleted");
+        } catch (_) {}
       }
+
       this.sessions.clear();
+
       return json({ ok: true });
     }
 
-    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
-      return new Response("WebSocket upgrade required", { status: 426 });
+    if (
+      request.headers.get("Upgrade")?.toLowerCase() !== "websocket"
+    ) {
+      return new Response("WebSocket upgrade required", {
+        status: 426,
+      });
     }
+
     const url = new URL(request.url);
-    // The public Worker has already checked the owner token before forwarding this request.
-    const role = url.searchParams.get("role") === "teacher" ? "teacher" : "student";
+    const role = roleFromURL(url);
+
     const liveSockets = this.ctx.getWebSockets();
-    if (liveSockets.length >= MAX_PLAYERS_PER_ROOM) return json({ error: "الفصل ممتلئ حاليًا (32 شخصًا)." }, 429);
+
+    if (liveSockets.length >= MAX_PLAYERS_PER_ROOM) {
+      return json({
+        error: "الفصل ممتلئ حاليًا (32 شخصًا).",
+      }, 429);
+    }
 
     const player = {
       id: cleanId(url.searchParams.get("id")),
       name: cleanName(url.searchParams.get("name")),
       role,
       avatar: cleanText(url.searchParams.get("avatar"), 8) || "🙂",
-      room: cleanRoom(url.searchParams.get("room")),
+      room: roomFromURL(url),
       x: clampNumber(url.searchParams.get("x"), 0, WORLD_WIDTH, 800),
       y: clampNumber(url.searchParams.get("y"), 0, WORLD_HEIGHT, 650),
       dir: clampNumber(url.searchParams.get("dir"), 0, 3, 0),
@@ -303,18 +625,30 @@ export class GameRoom extends DurableObject {
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
+
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(player);
     this.sessions.set(server, player);
 
-    const boardState = await this.ctx.storage.get("boardState") || { open: false, data: null };
+    const boardState = await this.ctx.storage.get("boardState") || {
+      open: false,
+      data: null,
+    };
+
     const quizState = await this.ctx.storage.get("quizState");
-    const players = [...this.sessions.values()].map((p) => ({ ...p }));
-    const quizReports = role === "teacher" && quizState?.students
-      ? Object.values(quizState.students)
-          .filter((student) => student.status !== "playing")
-          .map((student) => quizStudentReport(student, quizState.questions.length))
-      : [];
+
+    const players = [...this.sessions.values()]
+      .map((p) => ({ ...p }));
+
+    const quizReports =
+      role === "teacher" && quizState?.students
+        ? Object.values(quizState.students)
+            .filter((student) => student.status !== "playing")
+            .map((student) =>
+              quizStudentReport(student, quizState.questions.length)
+            )
+        : [];
+
     try {
       server.send(JSON.stringify({
         type: "snapshot",
@@ -324,39 +658,77 @@ export class GameRoom extends DurableObject {
         quizReports,
       }));
     } catch (_) {}
+
     this.broadcast({ type: "player", player }, server);
+
     await this._directoryPresence("join", player, boardState.open);
-    return new Response(null, { status: 101, webSocket: client });
+
+    return new Response(null, {
+      status: 101,
+      webSocket: client,
+    });
   }
 
   async webSocketMessage(ws, message) {
-    const current = this.sessions.get(ws) || ws.deserializeAttachment();
+    const current =
+      this.sessions.get(ws) || ws.deserializeAttachment();
+
     if (!current?.id) return;
+
     let data;
+
     try {
-      const raw = typeof message === "string" ? message : new TextDecoder().decode(message);
+      const raw =
+        typeof message === "string"
+          ? message
+          : new TextDecoder().decode(message);
+
       if (raw.length > 1_000_000) return;
+
       data = JSON.parse(raw);
-    } catch { return; }
+    } catch {
+      return;
+    }
 
     if (data?.type === "quiz-start") {
       if (current.role !== "teacher") return;
 
       const questions = [];
-      const sourceQuestions = Array.isArray(data.questions) ? data.questions.slice(0, 30) : [];
+      const sourceQuestions = Array.isArray(data.questions)
+        ? data.questions.slice(0, 30)
+        : [];
+
       for (const item of sourceQuestions) {
         const text = cleanText(item?.text, 240);
+
         const options = Array.isArray(item?.options)
-          ? item.options.slice(0, 4).map((option) => cleanText(option, 100))
+          ? item.options.slice(0, 4).map((option) =>
+              cleanText(option, 100)
+            )
           : [];
+
         const correct = Number(item?.correct);
-        if (!text || options.length !== 4 || options.some((option) => !option) ||
-            !Number.isInteger(correct) || correct < 0 || correct > 3) continue;
+
+        if (
+          !text ||
+          options.length !== 4 ||
+          options.some((option) => !option) ||
+          !Number.isInteger(correct) ||
+          correct < 0 ||
+          correct > 3
+        ) continue;
+
         questions.push({ text, options, correct });
       }
 
       if (!questions.length) {
-        try { ws.send(JSON.stringify({ type: "quiz-error", message: "أضف سؤالًا واحدًا على الأقل مع 4 اختيارات وإجابة صحيحة." })); } catch (_) {}
+        try {
+          ws.send(JSON.stringify({
+            type: "quiz-error",
+            message: "أضف سؤالًا واحدًا على الأقل مع 4 اختيارات وإجابة صحيحة.",
+          }));
+        } catch (_) {}
+
         return;
       }
 
@@ -368,75 +740,160 @@ export class GameRoom extends DurableObject {
         students: {},
         startedAt: Date.now(),
       };
+
       await this.ctx.storage.put("quizState", quizState);
-      this.broadcast({ type: "quiz-start", quiz: publicQuizState(quizState) });
+
+      this.broadcast({
+        type: "quiz-start",
+        quiz: publicQuizState(quizState),
+      });
+
       return;
     }
 
     if (data?.type === "quiz-stop") {
       if (current.role !== "teacher") return;
+
       const quizState = await this.ctx.storage.get("quizState");
+
       if (quizState) {
         quizState.active = false;
         quizState.stoppedAt = Date.now();
+
         await this.ctx.storage.put("quizState", quizState);
       }
-      this.broadcast({ type: "quiz-stop", message: "أوقف المدرّس التحدي." });
+
+      this.broadcast({
+        type: "quiz-stop",
+        message: "أوقف المدرّس التحدي.",
+      });
+
       return;
     }
 
     if (data?.type === "quiz-question-shown") {
       if (current.role !== "student") return;
+
       const quizState = await this.ctx.storage.get("quizState");
-      if (!quizState?.active || data.quizId !== quizState.quizId) return;
+
+      if (
+        !quizState?.active ||
+        data.quizId !== quizState.quizId
+      ) return;
+
       const questionIndex = Number(data.questionIndex);
-      if (!Number.isInteger(questionIndex) || questionIndex < 0 || questionIndex >= quizState.questions.length) return;
+
+      if (
+        !Number.isInteger(questionIndex) ||
+        questionIndex < 0 ||
+        questionIndex >= quizState.questions.length
+      ) return;
 
       quizState.students ||= {};
+
       let student = quizState.students[current.id];
+
       if (!student) {
         student = {
-          id: current.id, name: current.name, avatar: current.avatar,
-          nextIndex: 0, lives: 3, score: 0, status: "playing", results: [],
+          id: current.id,
+          name: current.name,
+          avatar: current.avatar,
+          nextIndex: 0,
+          lives: 3,
+          score: 0,
+          status: "playing",
+          results: [],
         };
       }
-      if (student.status !== "playing" || questionIndex !== student.nextIndex) return;
+
+      if (
+        student.status !== "playing" ||
+        questionIndex !== student.nextIndex
+      ) return;
+
       student.name = current.name;
       student.avatar = current.avatar;
-      student.deadline = Date.now() + quizState.duration * 1000;
+      student.deadline =
+        Date.now() + quizState.duration * 1000;
+
       quizState.students[current.id] = student;
+
       await this.ctx.storage.put("quizState", quizState);
+
       return;
     }
 
     if (data?.type === "quiz-answer") {
       if (current.role !== "student") return;
+
       const quizState = await this.ctx.storage.get("quizState");
-      if (!quizState?.active || data.quizId !== quizState.quizId) return;
+
+      if (
+        !quizState?.active ||
+        data.quizId !== quizState.quizId
+      ) return;
+
       const questionIndex = Number(data.questionIndex);
-      if (!Number.isInteger(questionIndex) || questionIndex < 0 || questionIndex >= quizState.questions.length) return;
+
+      if (
+        !Number.isInteger(questionIndex) ||
+        questionIndex < 0 ||
+        questionIndex >= quizState.questions.length
+      ) return;
 
       quizState.students ||= {};
-      const student = quizState.students[current.id];
-      if (!student || student.status !== "playing" || questionIndex !== student.nextIndex || !student.deadline) return;
 
-      const timedOut = !!data.timeout || Date.now() > student.deadline + 500;
+      const student = quizState.students[current.id];
+
+      if (
+        !student ||
+        student.status !== "playing" ||
+        questionIndex !== student.nextIndex ||
+        !student.deadline
+      ) return;
+
+      const timedOut =
+        !!data.timeout || Date.now() > student.deadline + 500;
+
       const choice = Number(data.choice);
-      const correct = !timedOut && Number.isInteger(choice) && choice >= 0 && choice < 4 &&
+
+      const correct =
+        !timedOut &&
+        Number.isInteger(choice) &&
+        choice >= 0 &&
+        choice < 4 &&
         choice === quizState.questions[questionIndex].correct;
 
-      if (correct) student.score += 10;
-      else student.lives = Math.max(0, student.lives - 1);
+      if (correct) {
+        student.score += 10;
+      } else {
+        student.lives = Math.max(0, student.lives - 1);
+      }
+
       student.results ||= [];
-      student.results.push({ questionIndex, correct, timedOut, answeredAt: Date.now() });
+
+      student.results.push({
+        questionIndex,
+        correct,
+        timedOut,
+        answeredAt: Date.now(),
+      });
+
       student.nextIndex += 1;
       student.deadline = 0;
 
-      if (student.lives <= 0) student.status = "lost";
-      else if (student.nextIndex >= quizState.questions.length) student.status = "finished";
-      if (student.status !== "playing") student.finishedAt = Date.now();
+      if (student.lives <= 0) {
+        student.status = "lost";
+      } else if (student.nextIndex >= quizState.questions.length) {
+        student.status = "finished";
+      }
+
+      if (student.status !== "playing") {
+        student.finishedAt = Date.now();
+      }
 
       quizState.students[current.id] = student;
+
       await this.ctx.storage.put("quizState", quizState);
 
       try {
@@ -454,22 +911,35 @@ export class GameRoom extends DurableObject {
         }));
       } catch (_) {}
 
-      const report = quizStudentReport(student, quizState.questions.length);
-      const teacherPayload = student.status === "playing"
-        ? { type: "quiz-progress", report }
-        : { type: "quiz-report", report };
+      const report = quizStudentReport(
+        student,
+        quizState.questions.length
+      );
+
+      const teacherPayload =
+        student.status === "playing"
+          ? { type: "quiz-progress", report }
+          : { type: "quiz-report", report };
+
       for (const socket of this.ctx.getWebSockets()) {
-        const person = this.sessions.get(socket) || socket.deserializeAttachment();
+        const person =
+          this.sessions.get(socket) || socket.deserializeAttachment();
+
         if (person?.role === "teacher") {
-          try { socket.send(JSON.stringify(teacherPayload)); } catch (_) {}
+          try {
+            socket.send(JSON.stringify(teacherPayload));
+          } catch (_) {}
         }
       }
+
       return;
     }
 
     if (data?.type === "chat") {
       const messageText = cleanText(data.message, 280);
+
       if (!messageText) return;
+
       this.broadcast({
         type: "chat",
         id: current.id,
@@ -478,19 +948,32 @@ export class GameRoom extends DurableObject {
         message: messageText,
         sentAt: Date.now(),
       });
+
       return;
     }
 
     if (data?.type === "reaction") {
       const emoji = cleanText(data.emoji, 8);
+
       if (!emoji) return;
-      this.broadcast({ type: "reaction", id: current.id, name: current.name, avatar: current.avatar, emoji, sentAt: Date.now() });
+
+      this.broadcast({
+        type: "reaction",
+        id: current.id,
+        name: current.name,
+        avatar: current.avatar,
+        emoji,
+        sentAt: Date.now(),
+      });
+
       return;
     }
 
     if (data?.type === "state") {
       const now = Date.now();
+
       if (now - (current.updatedAt || 0) < 22) return;
+
       const player = {
         ...current,
         x: clampNumber(data.x, 0, WORLD_WIDTH, current.x),
@@ -500,85 +983,184 @@ export class GameRoom extends DurableObject {
         moving: !!data.moving,
         updatedAt: now,
       };
+
       ws.serializeAttachment(player);
       this.sessions.set(ws, player);
+
       this.broadcast({ type: "player", player }, ws);
+
       return;
     }
 
     if (data?.type === "media-state") {
-      const player = { ...current, audio: !!data.audio, video: !!data.video, updatedAt: Date.now() };
+      const player = {
+        ...current,
+        audio: !!data.audio,
+        video: !!data.video,
+        updatedAt: Date.now(),
+      };
+
       ws.serializeAttachment(player);
       this.sessions.set(ws, player);
-      this.broadcast({ type: "player", player }, ws);
+
+      this.broadcast({ type: "player", player });
+
       await this._directoryPresence("update", player);
+
       return;
     }
 
     if (data?.type === "signal") {
       const targetId = cleanId(data.to);
       const payload = data.payload;
-      if (!payload || JSON.stringify(payload).length > 32_000) return;
+
+      if (
+        !payload ||
+        JSON.stringify(payload).length > 32_000
+      ) return;
+
       const target = [...this.ctx.getWebSockets()].find((socket) => {
-        const p = this.sessions.get(socket) || socket.deserializeAttachment();
+        const p =
+          this.sessions.get(socket) || socket.deserializeAttachment();
+
         return p?.id === targetId;
       });
+
       if (target) {
-        try { target.send(JSON.stringify({ type: "signal", from: current.id, payload })); } catch (_) {}
+        try {
+          target.send(JSON.stringify({
+            type: "signal",
+            from: current.id,
+            payload,
+          }));
+        } catch (_) {}
       }
+
       return;
     }
 
     if (data?.type === "board-state") {
       if (current.role !== "teacher") return;
-      const existing = await this.ctx.storage.get("boardState") || { open: false, data: null };
+
+      const existing =
+        await this.ctx.storage.get("boardState") || {
+          open: false,
+          data: null,
+        };
+
       const open = !!data.open;
       let boardData = existing.data;
+
       if (data.data !== undefined && data.data !== null) {
         let encoded;
-        try { encoded = JSON.stringify(data.data); } catch { return; }
-        if (encoded.length > MAX_BOARD_BYTES) {
-          try { ws.send(JSON.stringify({ type: "board-error", message: "السبورة كبيرة جدًا للمزامنة. قلّل الصور أو حجمها." })); } catch (_) {}
+
+        try {
+          encoded = JSON.stringify(data.data);
+        } catch {
           return;
         }
+
+        if (encoded.length > MAX_BOARD_BYTES) {
+          try {
+            ws.send(JSON.stringify({
+              type: "board-error",
+              message: "السبورة كبيرة جدًا للمزامنة. قلّل الصور أو حجمها.",
+            }));
+          } catch (_) {}
+
+          return;
+        }
+
         boardData = data.data;
       }
-      const next = { open, data: boardData, updatedAt: Date.now() };
+
+      const next = {
+        open,
+        data: boardData,
+        updatedAt: Date.now(),
+      };
+
       await this.ctx.storage.put("boardState", next);
-      this.broadcast({ type: "board-state", open, data: boardData, updatedAt: next.updatedAt });
+
+      this.broadcast({
+        type: "board-state",
+        open,
+        data: boardData,
+        updatedAt: next.updatedAt,
+      });
+
       await this._directoryPresence("update", current, open);
+
       return;
     }
   }
 
-  async webSocketClose(ws) { await this.removeSocket(ws); }
-  async webSocketError(ws) { await this.removeSocket(ws); }
+  async webSocketClose(ws) {
+    await this.removeSocket(ws);
+  }
+
+  async webSocketError(ws) {
+    await this.removeSocket(ws);
+  }
 
   async removeSocket(ws) {
-    const player = this.sessions.get(ws) || ws.deserializeAttachment();
+    const player =
+      this.sessions.get(ws) || ws.deserializeAttachment();
+
     this.sessions.delete(ws);
+
     if (player?.id) {
-      this.broadcast({ type: "leave", id: player.id });
-      const anotherTeacher = [...this.sessions.values()].some((p) => p.role === "teacher");
+      this.broadcast({
+        type: "leave",
+        id: player.id,
+      });
+
+      const anotherTeacher = [...this.sessions.values()]
+        .some((p) => p.role === "teacher");
+
       if (player.role === "teacher" && !anotherTeacher) {
         const board = await this.ctx.storage.get("boardState");
+
         if (board?.open) {
           board.open = false;
           board.updatedAt = Date.now();
+
           await this.ctx.storage.put("boardState", board);
-          this.broadcast({ type: "board-state", open: false, data: board.data, updatedAt: board.updatedAt });
+
+          this.broadcast({
+            type: "board-state",
+            open: false,
+            data: board.data,
+            updatedAt: board.updatedAt,
+          });
         }
       }
-      await this._directoryPresence("leave", player, player.role === "teacher" && !anotherTeacher ? false : undefined);
+
+      await this._directoryPresence(
+        "leave",
+        player,
+        player.role === "teacher" && !anotherTeacher
+          ? false
+          : undefined
+      );
     }
-    try { ws.close(); } catch (_) {}
+
+    try {
+      ws.close();
+    } catch (_) {}
   }
 
   broadcast(payload, except = null) {
     const message = JSON.stringify(payload);
+
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
-      try { ws.send(message); } catch (_) { this.sessions.delete(ws); }
+
+      try {
+        ws.send(message);
+      } catch (_) {
+        this.sessions.delete(ws);
+      }
     }
   }
 }
