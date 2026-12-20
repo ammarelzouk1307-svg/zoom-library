@@ -3558,7 +3558,7 @@ try{initStudentPasswordModal();}catch(error){console.error('[ZOOM LIBRARY] Stude
     }
     if(data?.type==='screen-share-state'||data?.type==='board-state'||data?.type==='player'||data?.type==='leave'||data?.type==='hand-raise-result')updateLiveMonitor();
   };
-  window.setInterval(()=>{renderBoardPointers();updateLiveMonitor();},180);
+  window.setInterval(()=>{renderBoardPointers();updateLiveMonitor();},50);
   updateLiveMonitor();
 })();
 </script>
