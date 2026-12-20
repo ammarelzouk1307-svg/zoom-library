@@ -6,6 +6,7 @@ const MAX_PLAYERS_PER_ROOM = 32;
 const MAX_NAME_LENGTH = 16;
 const MAX_BOARD_BYTES = 850_000;
 const DIRECTORY_ID = "zoom-library-directory-v1";
+const HOME_LOBBY_CODE = "zoom-library-home";
 
 function cleanRoom(value) {
   return String(value || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
@@ -318,28 +319,34 @@ export default {
         return json({ error: "كود الفصل غير موجود في رابط الدخول." }, 400);
       }
 
-      let auth;
+      // The homepage lobby is a dedicated system room. It is intentionally
+      // unavailable to teacher mode and does not appear in the class directory.
+      if (room === HOME_LOBBY_CODE) {
+        if (role !== "student") return json({ error: "غرفة الرئيسية مخصصة للحضور فقط." }, 403);
+      } else {
+        let auth;
 
-      try {
-        const authResponse = await directoryRequest(env, "/authorize", {
-          room,
-          role,
-          ownerToken: ownerTokenFromURL(url),
-          password: firstParam(url, ["password"]),
-        });
+        try {
+          const authResponse = await directoryRequest(env, "/authorize", {
+            room,
+            role,
+            ownerToken: ownerTokenFromURL(url),
+            password: firstParam(url, ["password"]),
+          });
 
-        auth = await authResponse.json();
+          auth = await authResponse.json();
 
-        if (!authResponse.ok || !auth.ok) {
+          if (!authResponse.ok || !auth.ok) {
+            return json({
+              error: auth.error ||
+                "الغرفة غير موجودة أو لا تملك صلاحية المدرّس.",
+            }, 403);
+          }
+        } catch {
           return json({
-            error: auth.error ||
-              "الغرفة غير موجودة أو لا تملك صلاحية المدرّس.",
-          }, 403);
+            error: "تعذر التحقق من الغرفة. حاول مرة أخرى.",
+          }, 503);
         }
-      } catch {
-        return json({
-          error: "تعذر التحقق من الغرفة. حاول مرة أخرى.",
-        }, 503);
       }
 
       // نمرر طلب WebSocket الأصلي كما هو إلى Durable Object.
@@ -389,6 +396,7 @@ export class GameRoom extends DurableObject {
       });
 
       const rooms = [...records.values()]
+        .filter((room) => !room.system)
         .map((room) => ({
           code: room.code,
           title: room.title,
@@ -633,7 +641,22 @@ export class GameRoom extends DurableObject {
 
       const code = cleanRoom(data.room);
       const key = `room:${code}`;
-      const room = await this.ctx.storage.get(key);
+      let room = await this.ctx.storage.get(key);
+
+      if (!room && code === HOME_LOBBY_CODE && data.event === "join") {
+        room = {
+          code: HOME_LOBBY_CODE,
+          title: "الرئيسية",
+          teacherName: "ZOOM LIBRARY",
+          teacherAvatar: "🏠",
+          createdAt: Date.now(),
+          teacherOnline: false,
+          activePlayers: {},
+          boardOpen: false,
+          system: true,
+        };
+        await this.ctx.storage.put(key, room);
+      }
 
       if (!room) return json({ ok: false }, 404);
 
