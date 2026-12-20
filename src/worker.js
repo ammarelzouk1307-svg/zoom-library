@@ -702,22 +702,27 @@ export class GameRoom extends DurableObject {
     const url = new URL(request.url);
     const role = roleFromURL(url);
 
-    const liveSockets = this.ctx.getWebSockets();
+    const liveSockets = [...this.ctx.getWebSockets()];
+    const replacedTeacherSockets = [];
 
+    // The outer Worker has already verified the room owner's token.
+    // Replace a previous teacher socket instead of leaving the owner locked out
+    // after a tab refresh, reconnect, or an old browser session.
     if (role === "teacher") {
-      const existingTeacher = liveSockets.some((socket) => {
+      for (const socket of liveSockets) {
         const person = this.sessions.get(socket) || socket.deserializeAttachment();
-        return person?.role === "teacher";
-      });
-      if (existingTeacher) {
-        return json({
-          error: "المدرّس صاحب الغرفة متصل بالفعل. يوجد مدرس واحد فقط لكل غرفة.",
-          code: "TEACHER_ALREADY_CONNECTED",
-        }, 409);
+        if (person?.role !== "teacher") continue;
+        try { socket.send(JSON.stringify({ type: "teacher-session-replaced", message: "تم فتح الفصل من جلسة مدرس أخرى." })); } catch (_) {}
+        try { socket.close(4004, "teacher session replaced"); } catch (_) {}
+        this.sessions.delete(socket);
+        replacedTeacherSockets.push(socket);
+        try { this.broadcast({ type: "leave", id: person.id }, socket); } catch (_) {}
+        await this._directoryPresence("leave", person, false);
       }
     }
 
-    if (liveSockets.length >= MAX_PLAYERS_PER_ROOM) {
+    const activeSocketCount = liveSockets.length - replacedTeacherSockets.length;
+    if (activeSocketCount >= MAX_PLAYERS_PER_ROOM) {
       return json({
         error: "الفصل ممتلئ حاليًا (32 شخصًا).",
       }, 429);
