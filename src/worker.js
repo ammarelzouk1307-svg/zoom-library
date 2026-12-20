@@ -215,6 +215,33 @@ export default {
       return new Response(response.body, { status: response.status, headers: response.headers });
     }
 
+    if (path === "/api/rooms/leave" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); }
+      catch { return json({ ok: false, error: "بيانات مغادرة الفصل غير صالحة." }, 400); }
+
+      const room = cleanRoom(body.room || body.code);
+      const participantId = String(body.id || "")
+        .replace(/[^a-zA-Z0-9_-]/g, "")
+        .slice(0, 80);
+      const sessionToken = String(body.sessionToken || "").slice(0, 160);
+
+      if (!room || !participantId || !sessionToken) {
+        return json({ ok: false, error: "بيانات مغادرة الفصل غير مكتملة." }, 400);
+      }
+
+      const response = await directoryRequest(env, "/presence", {
+        room,
+        event: "leave",
+        id: participantId,
+        sessionToken,
+      });
+      let result;
+      try { result = await response.json(); }
+      catch { return json({ ok: false, error: "تعذر تحديث حالة الحضور." }, 503); }
+      return json(result, response.status);
+    }
+
     if (path === "/api/rooms/delete" && request.method === "POST") {
       let body;
 
@@ -335,7 +362,11 @@ export class GameRoom extends DurableObject {
       const attachment = ws.deserializeAttachment();
 
       if (attachment?.id) {
-        this.sessions.set(ws, attachment);
+        const restored = attachment.sessionToken
+          ? attachment
+          : { ...attachment, sessionToken: crypto.randomUUID() + crypto.randomUUID() };
+        try { ws.serializeAttachment(restored); } catch (_) {}
+        this.sessions.set(ws, restored);
       }
     }
 
@@ -611,13 +642,30 @@ export class GameRoom extends DurableObject {
       const id = cleanId(data.id);
 
       if (data.event === "leave") {
+        const existing = room.activePlayers[id];
+        if (!existing) {
+          return json({ ok: true, removed: false, teacherOnline: !!room.teacherOnline });
+        }
+
+        const suppliedToken = String(data.sessionToken || "");
+        // Entries created before leave tokens were introduced remain removable
+        // during this migration; new entries require an exact per-session match.
+        if (!suppliedToken || (existing.sessionToken && existing.sessionToken !== suppliedToken)) {
+          return json({ ok: false, error: "جلسة المغادرة غير مطابقة." }, 403);
+        }
         delete room.activePlayers[id];
+
+        const anotherTeacher = Object.values(room.activePlayers)
+          .some((p) => p.role === "teacher");
+        if (existing.role === "teacher" && !anotherTeacher) room.boardOpen = false;
       } else if (
         data.event === "join" ||
         data.event === "update"
       ) {
+        const previous = room.activePlayers[id] || {};
         room.activePlayers[id] = {
           id,
+          sessionToken: String(data.sessionToken || previous.sessionToken || ""),
           name: cleanName(data.name),
           role: data.role === "teacher" ? "teacher" : "student",
           avatar: cleanText(data.avatar, 8) || "🙂",
@@ -651,6 +699,7 @@ export class GameRoom extends DurableObject {
         room: player.room,
         event,
         id: player.id,
+        sessionToken: player.sessionToken || "",
         name: player.name,
         role: player.role,
         avatar: player.avatar,
@@ -729,6 +778,7 @@ export class GameRoom extends DurableObject {
     const videoLocked = role === "student" && isRoomMediaLocked(requestedPlayerId, "video", roomMediaLocks, roomMediaPolicy);
     const player = {
       id: requestedPlayerId,
+      sessionToken: crypto.randomUUID() + crypto.randomUUID(),
       name: cleanName(url.searchParams.get("name")),
       role,
       avatar: cleanText(url.searchParams.get("avatar"), 8) || "🙂",
@@ -766,12 +816,13 @@ export class GameRoom extends DurableObject {
     const chatEnabled = (await this.ctx.storage.get("chatEnabled")) !== false;
 
     const players = [...this.sessions.values()]
-      .map((p) => ({ ...p }));
+      .map(({ sessionToken, ...p }) => ({ ...p }));
 
     try {
       server.send(JSON.stringify({
         type: "snapshot",
         room: player.room,
+        leaveToken: player.sessionToken,
         players,
         board: boardState,
         boardPermissions,
