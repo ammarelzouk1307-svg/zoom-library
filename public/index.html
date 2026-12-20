@@ -1094,8 +1094,8 @@
   <h2 id="zoomExitTitle">مغادرة الفصل؟</h2>
   <p>هل أنت متأكد أنك تريد الخروج من الفصل والعودة إلى الصفحة الرئيسية؟</p>
   <div class="zoomExitActions">
-   <button type="button" id="zoomExitCancel">لا، ابقَ في الفصل</button>
-   <button type="button" id="zoomExitYes" onclick="window.mpPlayExitAnimation&&window.mpPlayExitAnimation();return false;">نعم، اخرج</button>
+   <button type="button" id="zoomExitCancel" onclick="document.getElementById('zoomExitOverlay').hidden=true;return false;">لا، ابقَ في الفصل</button>
+   <button type="button" id="zoomExitYes" onclick="if(typeof mpPlayExitAnimation==='function')mpPlayExitAnimation();return false;">نعم، اخرج</button>
   </div>
  </div>
  <div class="zoomExitScene" id="zoomExitScene" hidden aria-label="مشهد الخروج من الفصل">
