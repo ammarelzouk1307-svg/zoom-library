@@ -2066,6 +2066,7 @@ function portalSaveProfile(){
   localStorage.setItem(PORTAL_PROFILE_KEY,JSON.stringify(portalProfile));if(portalProfile.role==='teacher')localStorage.setItem('zoom-library-teacher-rooms-v2:'+name,JSON.stringify(portalProfile.myRooms));portalShowDashboard();
 }
 function portalShowSetup(){
+  mpLeaveHomeLobby();
   document.getElementById('profileSetup').hidden=false;document.getElementById('portalDashboard').hidden=true;
   if(portalProfile){document.getElementById('profileName').value=portalProfile.name||'';portalSelectedRole=portalProfile.role==='teacher'?'teacher':'student';portalSelectedAvatar=mpAvatarKey(portalProfile.avatar||'red');}
   document.querySelectorAll('.roleChoice').forEach(b=>b.classList.toggle('active',b.dataset.role===portalSelectedRole));
