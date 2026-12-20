@@ -859,7 +859,7 @@
     <div class="studentPasswordActions"><button type="button" id="studentPasswordCancel">إلغاء</button><button class="primary" type="submit">دخول الفصل</button></div>
   </form>
 </div>
-<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b></div><div class="tools"><button class="tool" id="full" type="button" title="تكبير الشاشة" aria-label="تكبير الشاشة">⛶</button><button class="tool exitTool" id="exitRoomButton" type="button" title="الخروج من الفصل" aria-label="الخروج من الفصل" onclick="document.getElementById('zoomExitOverlay').hidden=false;document.getElementById('zoomExitConfirm').hidden=false;document.getElementById('zoomExitScene').hidden=true;return false;">🚪</button></div></div>
+<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b></div><div class="tools"><button class="tool" id="full" type="button" title="تكبير الشاشة" aria-label="تكبير الشاشة">⛶</button><button class="tool exitTool" id="exitRoomButton" type="button" title="الخروج من الفصل" aria-label="الخروج من الفصل">🚪</button></div></div>
 <div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span></div><div id="mpParticipantsList"></div></div>
 <div class="mpSocialBar" id="mpSocialBar" aria-label="أدوات التفاعل">
   <button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button>
@@ -1094,8 +1094,8 @@
   <h2 id="zoomExitTitle">مغادرة الفصل؟</h2>
   <p>هل أنت متأكد أنك تريد الخروج من الفصل والعودة إلى الصفحة الرئيسية؟</p>
   <div class="zoomExitActions">
-   <button type="button" id="zoomExitCancel" onclick="document.getElementById('zoomExitOverlay').hidden=true;return false;">لا، ابقَ في الفصل</button>
-   <button type="button" id="zoomExitYes" onclick="if(typeof mpPlayExitAnimation==='function')mpPlayExitAnimation();return false;">نعم، اخرج</button>
+   <button type="button" id="zoomExitCancel">لا، ابقَ في الفصل</button>
+   <button type="button" id="zoomExitYes">نعم، اخرج</button>
   </div>
  </div>
  <div class="zoomExitScene" id="zoomExitScene" hidden aria-label="مشهد الخروج من الفصل">
@@ -2951,23 +2951,43 @@ function mpFinishLeaveRoom(){
 }
 function mpPlayExitAnimation(){
  if(mpExitInProgress)return;
- if(!started&&!game.classList.contains('show')){mpFinishLeaveRoom();return;}
- mpExitInProgress=true;keys.clear();touchDirs.clear();
  const overlay=document.getElementById('zoomExitOverlay');
  const confirmCard=document.getElementById('zoomExitConfirm');
  const scene=document.getElementById('zoomExitScene');
  const character=document.getElementById('zoomExitCharacter');
  if(!overlay||!confirmCard||!scene){mpFinishLeaveRoom();return;}
- const sprite=mpGetCharacterImage(multiplayerAvatar);
- if(character&&sprite?.src){
-  const scaleX=48/CHAR_CELL_W,scaleY=93/CHAR_CELL_H;
-  character.style.backgroundImage='url("'+sprite.src+'")';
-  character.style.backgroundSize=(CHAR_CELL_W*4*scaleX)+'px '+(CHAR_CELL_H*4*scaleY)+'px';
-  character.style.backgroundPosition='0 '+(-CHAR_CELL_H*2*scaleY)+'px';
+ mpExitInProgress=true;
+ try{
+  keys.clear();touchDirs.clear();
+  const sprite=mpGetCharacterImage(multiplayerAvatar);
+  if(character&&sprite?.src){
+   const scaleX=48/CHAR_CELL_W,scaleY=93/CHAR_CELL_H;
+   character.style.backgroundImage='url("'+sprite.src+'")';
+   character.style.backgroundSize=(CHAR_CELL_W*4*scaleX)+'px '+(CHAR_CELL_H*4*scaleY)+'px';
+   character.style.backgroundPosition='0 '+(-CHAR_CELL_H*2*scaleY)+'px';
+  }
+  confirmCard.hidden=true;
+  scene.hidden=false;
+  overlay.hidden=false;
+  overlay.classList.remove('playing');
+  void scene.offsetWidth;
+  overlay.classList.add('playing');
+ }catch(error){
+  console.error('[ZOOM LIBRARY] Exit animation error:',error);
  }
- confirmCard.hidden=true;scene.hidden=false;overlay.hidden=false;overlay.classList.remove('playing');
- void scene.offsetWidth;overlay.classList.add('playing');
- window.setTimeout(mpFinishLeaveRoom,2900);
+ // Always complete the exit, even if a visual animation fails.
+ window.setTimeout(()=>{
+  try{mpFinishLeaveRoom();}
+  catch(error){
+   console.error('[ZOOM LIBRARY] Exit cleanup error:',error);
+   try{mpDisconnect();}catch(_){}
+   started=false;
+   game.classList.remove('show');
+   home.style.display='flex';
+   overlay.hidden=true;
+   mpExitInProgress=false;
+  }
+ },3000);
 }
 function mpLeaveRoom(){
  if(mpExitInProgress)return;
@@ -2978,10 +2998,16 @@ function mpLeaveRoom(){
 function mpInitExitExperience(){
  const overlay=document.getElementById('zoomExitOverlay');
  if(!overlay){console.error('[ZOOM LIBRARY] Static exit overlay is missing');return;}
+ // Publish the handlers before any other optional UI initializer runs.
  window.mpLeaveRoom=mpLeaveRoom;
+ window.mpShowExitConfirm=mpShowExitConfirm;
  window.mpPlayExitAnimation=mpPlayExitAnimation;
+ document.getElementById('exitRoomButton')?.addEventListener('click',mpShowExitConfirm);
  document.getElementById('zoomExitCancel')?.addEventListener('click',()=>{if(!mpExitInProgress)overlay.hidden=true;});
- document.getElementById('zoomExitYes')?.addEventListener('click',mpPlayExitAnimation);
+ document.getElementById('zoomExitYes')?.addEventListener('click',event=>{
+  event.preventDefault();
+  mpPlayExitAnimation();
+ });
  overlay.addEventListener('click',event=>{if(event.target===overlay&&!mpExitInProgress)overlay.hidden=true;});
  document.addEventListener('keydown',event=>{
   if(overlay.hidden)return;
@@ -3024,8 +3050,9 @@ function teacherControlsInit(){
  panel?.addEventListener('click',event=>{if(event.target===panel)teacherSetPanel(false);});
 }
 
-teacherControlsInit();
-initStudentPasswordModal();
-mpInitExitExperience();
+// Initialize the exit flow first so another optional panel cannot prevent the Yes button from working.
+try{mpInitExitExperience();}catch(error){console.error('[ZOOM LIBRARY] Exit init error:',error);}
+try{teacherControlsInit();}catch(error){console.error('[ZOOM LIBRARY] Teacher controls init error:',error);}
+try{initStudentPasswordModal();}catch(error){console.error('[ZOOM LIBRARY] Student password init error:',error);}
 
 </script></body></html>
