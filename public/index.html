@@ -1227,6 +1227,7 @@ const keys=new Set(),touchDirs=new Set();
 // Multiplayer state: each room is coordinated by a Cloudflare Durable Object.
 const remotePlayers=new Map();
 let multiplayerSocket=null, multiplayerSocketRoom='', multiplayerRoom='zoom-library', multiplayerName='لاعب', multiplayerId='', multiplayerLeaveToken='';
+let homeLobbySocket=null,homeLobbyId='',homeLobbyLeaveToken='',homeLobbyManualClose=false,homeLobbyReconnectTimer=0;
 let multiplayerRole='student', multiplayerAvatar='red', multiplayerTeacherToken='', multiplayerClassTitle='';
 let multiplayerRoomPassword='',roomChatEnabled=true,mpChatUnreadCount=0,studentPasswordResolve=null;
 let multiplayerManualClose=false, multiplayerEverConnected=false, multiplayerReconnectTimer=0, multiplayerReconnectDelay=1800;
@@ -1633,6 +1634,68 @@ function mpConnect(){
     }
   });
 }
+function mpEnterHomeLobby(){
+  if(!portalProfile||started||multiplayerSocket)return;
+  if(homeLobbySocket&&[WebSocket.OPEN,WebSocket.CONNECTING].includes(homeLobbySocket.readyState))return;
+  clearTimeout(homeLobbyReconnectTimer);
+  homeLobbyManualClose=false;
+  homeLobbyId=mpMakeId();
+  homeLobbyLeaveToken='';
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  const url=new URL(proto+'//'+location.host+'/ws');
+  url.searchParams.set('room','zoom-library-home');
+  url.searchParams.set('id',homeLobbyId);
+  url.searchParams.set('name',mpSafeName(portalProfile.name||'لاعب'));
+  url.searchParams.set('role','student');
+  url.searchParams.set('avatar',mpAvatarKey(portalProfile.avatar||'red'));
+  url.searchParams.set('x','800');url.searchParams.set('y','650');url.searchParams.set('dir','0');
+  let ws;
+  try{ws=new WebSocket(url.toString());}
+  catch(error){console.warn('[ZOOM LIBRARY] home lobby connection failed:',error);return;}
+  homeLobbySocket=ws;
+  ws.addEventListener('message',event=>{
+    if(ws!==homeLobbySocket)return;
+    try{
+      const packet=JSON.parse(event.data);
+      if(packet?.type==='snapshot'&&packet.room==='zoom-library-home'){
+        homeLobbyLeaveToken=String(packet.leaveToken||'');
+      }
+    }catch(_){}
+  });
+  ws.addEventListener('close',()=>{
+    if(ws!==homeLobbySocket)return;
+    homeLobbySocket=null;
+    if(!homeLobbyManualClose&&!started&&portalProfile){
+      homeLobbyReconnectTimer=window.setTimeout(mpEnterHomeLobby,2500);
+    }
+  });
+  ws.addEventListener('error',()=>{});
+}
+function mpLeaveHomeLobby(){
+  homeLobbyManualClose=true;
+  clearTimeout(homeLobbyReconnectTimer);
+  const ws=homeLobbySocket;
+  const id=homeLobbyId,token=homeLobbyLeaveToken;
+  homeLobbySocket=null;
+  homeLobbyId='';homeLobbyLeaveToken='';
+  if(token&&id){
+    try{
+      fetch('/api/rooms/leave',{
+        method:'POST',headers:{'content-type':'application/json'},
+        cache:'no-store',keepalive:true,
+        body:JSON.stringify({room:'zoom-library-home',id,sessionToken:token})
+      }).catch(error=>console.warn('[ZOOM LIBRARY] home lobby leave:',error));
+    }catch(_){}
+  }
+  if(ws){
+    try{
+      if(ws.readyState===WebSocket.OPEN){
+        ws.send(JSON.stringify({type:'leave'}));
+      }
+      ws.close(1000,'leaving homepage lobby');
+    }catch(_){}
+  }
+}
 function mpDisconnect(){
   multiplayerManualClose=true;
   clearTimeout(multiplayerReconnectTimer);
@@ -1751,6 +1814,7 @@ function mpTick(){
   mpUpdateCount();mpSendState(false);
 }
 window.addEventListener('pagehide',()=>{
+  mpLeaveHomeLobby();
   const room=mpSafeRoom(multiplayerSocketRoom||multiplayerRoom);
   if(!room||!multiplayerId||!multiplayerLeaveToken)return;
   try{
@@ -1949,6 +2013,7 @@ if(img.complete&&img.naturalWidth){ctx.save();ctx.scale(scale,scale);ctx.transla
 mpTick();requestAnimationFrame(render);}
 function begin(){
   if(!pendingJoin){toast('اختار فصلًا للدخول أولًا');return;}
+  mpLeaveHomeLobby();
   if(multiplayerSocket||started){
     started=false;
     try{mpDisconnect();}catch(error){console.warn('[ZOOM LIBRARY] previous room cleanup:',error);}
@@ -2019,6 +2084,7 @@ function portalShowDashboard(){
     if(invitedCode)document.getElementById('roomSearch').value=mpSafeRoom(invitedCode);
     portalLoadRooms();
   }
+  mpEnterHomeLobby();
 }
 function portalInviteUrl(code){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('room',code);return u.toString();}
 function portalCopy(text){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>toast('تم نسخ رابط الفصل')).catch(()=>portalFallbackCopy(text));}else portalFallbackCopy(text);}
@@ -3438,6 +3504,7 @@ function mpFinishLeaveRoom(){
  const teacherButton=document.getElementById('teacherControlButton');if(teacherButton){teacherButton.hidden=true;teacherButton.classList.remove('on');}
  const overlay=document.getElementById('zoomExitOverlay');if(overlay){overlay.classList.remove('playing');overlay.hidden=true;}
  const scene=document.getElementById('zoomExitScene');if(scene)scene.hidden=true;
+ mpEnterHomeLobby();
  const confirmCard=document.getElementById('zoomExitConfirm');if(confirmCard)confirmCard.hidden=false;
  const character=document.getElementById('zoomExitCharacter');if(character){character.style.backgroundImage='';character.style.backgroundPosition='';}
  mpExitInProgress=false;
