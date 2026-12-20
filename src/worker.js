@@ -771,6 +771,7 @@ export class GameRoom extends DurableObject {
     try {
       server.send(JSON.stringify({
         type: "snapshot",
+        room: player.room,
         players,
         board: boardState,
         boardPermissions,
