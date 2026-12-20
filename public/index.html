@@ -386,7 +386,7 @@
 
 /* Teacher command center */
 #teacherControlButton{display:none}#teacherControlButton.on{display:grid}
-.teacherControlPanel{position:absolute;z-index:85;inset:4vh 3vw;max-width:1080px;max-height:92vh;margin:auto;display:none;flex-direction:column;overflow:hidden;border:1px solid #e8b75c;border-radius:22px;background:linear-gradient(145deg,#24190fF8,#090706FA);box-shadow:0 24px 90px #000e;color:#ffe9c1;direction:rtl}
+.teacherControlPanel{position:fixed;z-index:99999;inset:4vh 3vw;max-width:1080px;max-height:92vh;margin:auto;display:none;flex-direction:column;overflow:hidden;border:1px solid #e8b75c;border-radius:22px;background:linear-gradient(145deg,#24190fF8,#090706FA);box-shadow:0 24px 90px #000e;color:#ffe9c1;direction:rtl}
 .teacherControlPanel.on{display:flex;animation:quizPanelIn .25s ease both}
 .teacherControlHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:#2a1b10;border-bottom:1px solid #c6954a55}
 .teacherControlHead strong{font-size:18px;color:#ffdf9c}.teacherControlHead small{display:block;margin-top:4px;color:#bda782;font-size:11px}
@@ -2149,7 +2149,7 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 /* ZOOM LIBRARY live quiz chase */
 #quizTeacherButton{display:none}#quizTeacherButton.on{display:grid}
 #quizStudentButton{display:none}#quizStudentButton.on{display:grid;position:relative}
-.quizStudentPanel{position:absolute;z-index:78;inset:12vh 8vw;max-width:520px;max-height:76vh;margin:auto;display:none;flex-direction:column;overflow:auto;border:1px solid #e6b85f;border-radius:22px;background:linear-gradient(145deg,#21170fF8,#090806FA);box-shadow:0 24px 90px #000d;color:#fff;direction:rtl}
+.quizStudentPanel{position:fixed;z-index:99998;inset:12vh 8vw;max-width:520px;max-height:76vh;margin:auto;display:none;flex-direction:column;overflow:auto;border:1px solid #e6b85f;border-radius:22px;background:linear-gradient(145deg,#21170fF8,#090806FA);box-shadow:0 24px 90px #000d;color:#fff;direction:rtl}
 .quizStudentPanel.on{display:flex;animation:quizPanelIn .25s ease both}
 .quizStudentBody{padding:24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
 .quizStudentIcon{width:74px;height:74px;display:grid;place-items:center;border-radius:22px;border:1px solid #e8b75c66;background:#e8b75c18;font-size:36px}
@@ -2157,7 +2157,7 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 .quizStudentBody p{margin:0 0 8px;color:#c9b58f;font-size:12px;line-height:1.9}
 .quizStudentBody .quizStartBtn{width:min(100%,280px);padding:14px;border-radius:12px}
 @media(max-width:760px){.quizStudentPanel{inset:15vh 4vw;max-width:none;max-height:70vh}.quizStudentBody{padding:17px}}
-.quizTeacherPanel{position:absolute;z-index:70;inset:5vh 4vw;display:none;flex-direction:column;max-width:1100px;margin:auto;max-height:90vh;overflow:hidden;border:1px solid #e6b85f;border-radius:22px;background:linear-gradient(145deg,#21170fF5,#090806F8);box-shadow:0 24px 90px #000d,0 0 35px #e8b75c22;color:#fff;direction:rtl}
+.quizTeacherPanel{position:fixed;z-index:99998;inset:5vh 4vw;display:none;flex-direction:column;max-width:1100px;margin:auto;max-height:90vh;overflow:hidden;border:1px solid #e6b85f;border-radius:22px;background:linear-gradient(145deg,#21170fF5,#090806F8);box-shadow:0 24px 90px #000d,0 0 35px #e8b75c22;color:#fff;direction:rtl}
 .quizTeacherPanel.on{display:flex;animation:quizPanelIn .28s ease both}@keyframes quizPanelIn{from{opacity:0;transform:translateY(15px) scale(.98)}to{opacity:1;transform:none}}
 .quizTeacherHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid #d9a94b44;background:#25190f}
 .quizTeacherHead strong{font-size:19px;color:#ffdf9b}.quizTeacherHead small{display:block;color:#bba27c;margin-top:4px;font-size:11px}.quizClose{width:38px;height:38px;border:1px solid #9e7841;border-radius:11px;background:#382617;color:#fff;font-size:24px}
@@ -2460,8 +2460,12 @@ function teacherControlsOnRoomReady(){
   if(multiplayerRole==='teacher'){teacherRenderStudents();mpUpdateChatState();}
 }
 function quizInit(){
-  // Use direct onclick assignments so quiz controls still work even if another
-  // component has registered delegated handlers or the UI is re-rendered.
+  // Move modal panels outside the game canvas/screen stacking context so they
+  // remain visible and clickable on desktop and mobile.
+  ['quizTeacherPanel','quizStudentPanel','teacherControlPanel'].forEach(id=>{
+    const panel=document.getElementById(id);if(panel&&panel.parentElement!==document.body)document.body.appendChild(panel);
+  });
+  // Direct click binding avoids lost handlers after screen changes.
   const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
   bind('quizAddQuestion',()=>quizAddEditor());
   bind('quizLaunch',quizLaunch);
