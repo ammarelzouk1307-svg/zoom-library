@@ -534,6 +534,10 @@
 #teacherControlButton.on:hover{filter:brightness(1.08);transform:translateY(-1px)}
 #teacherControlButton:not(.on){display:none!important;visibility:hidden!important;pointer-events:none!important}
 #teacherQuizOpenButton[hidden]{display:none!important}
+.teacherControlHeadActions{display:flex;align-items:center;gap:9px}
+.teacherHeaderQuizBtn{min-height:38px;padding:0 15px;border:1px solid #b8e1ff;border-radius:11px;background:linear-gradient(135deg,#e2f3ff,#83c6f4);color:#102f4a;font:900 12px Tahoma,Arial,sans-serif;box-shadow:0 4px 13px #001a3020;cursor:pointer}
+.teacherHeaderQuizBtn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+#teacherHeaderQuizButton[hidden]{display:none!important}
 #teacherQuizOpenButton.on{
  display:inline-flex!important;align-items:center;justify-content:center;gap:7px;
  width:auto!important;min-width:138px;height:42px;padding:0 13px!important;
@@ -548,6 +552,8 @@
  #teacherControlButton.on{min-width:42px;width:42px!important;padding:0!important;font-size:0!important}
  #teacherControlButton.on::before{content:'👑';font-size:19px}
  #teacherQuizOpenButton.on{min-width:118px;height:38px;padding:0 8px!important;font-size:10px!important}
+ .teacherControlHeadActions{gap:5px}
+ .teacherHeaderQuizBtn{min-height:32px;padding:0 9px;font-size:10px}
 }
 </style></head><body>
 <section class="screen home" id="home">
@@ -620,7 +626,10 @@
 <section class="teacherControlPanel" id="teacherControlPanel" role="dialog" aria-modal="true" aria-label="لوحة تحكم المدرّس">
   <header class="teacherControlHead">
     <div><strong>👑 مركز تحكم المدرّس</strong><small id="teacherControlRoomName">إدارة الفصل والطلاب والسبورة والشات</small></div>
-    <button class="quizClose" id="teacherControlClose" type="button" aria-label="إغلاق">×</button>
+    <div class="teacherControlHeadActions">
+      <button class="teacherHeaderQuizBtn" id="teacherHeaderQuizButton" type="button" hidden>📝 إدارة الأسئلة</button>
+      <button class="quizClose" id="teacherControlClose" type="button" aria-label="إغلاق">×</button>
+    </div>
   </header>
   <div class="teacherControlBody">
     <section class="teacherControlCard">
@@ -2647,7 +2656,7 @@ function teacherControlsInit(){
 }
 function teacherControlsOnRoomReady(){
   const button=document.getElementById('teacherControlButton');
-  const isRoomTeacher=multiplayerRole==='teacher'&&!!multiplayerTeacherToken;
+  const isRoomTeacher=multiplayerRole==='teacher';
   if(button){
     button.textContent='👑 لوحة التحكم';
     button.title='فتح لوحة تحكم المدرّس';
@@ -2691,7 +2700,7 @@ function quizInit(){
     document.addEventListener('click',event=>{
       const target=event.target;
       const button=target&&target.closest?target.closest(
-        '#quizTeacherButton,#teacherOpenQuiz,#teacherQuizOpenButton,#quizStudentButton,#quizTeacherClose,#quizStudentClose,#quizStudentStart,#quizAddQuestion,#quizLaunch,#quizStop,#quizReturnBtn'
+        '#quizTeacherButton,#teacherOpenQuiz,#teacherQuizOpenButton,#teacherHeaderQuizButton,#quizStudentButton,#quizTeacherClose,#quizStudentClose,#quizStudentStart,#quizAddQuestion,#quizLaunch,#quizStop,#quizReturnBtn'
       ):null;
       if(!button)return;
       event.preventDefault();
@@ -2700,8 +2709,9 @@ function quizInit(){
         case 'quizTeacherButton':
         case 'teacherOpenQuiz':
         case 'teacherQuizOpenButton':
-          if(multiplayerRole!=='teacher'||!multiplayerTeacherToken){toast('إدارة الأسئلة للمدرّس صاحب الفصل فقط');return;}
-          if(button.id==='teacherOpenQuiz')teacherOpenControlPanel(false);
+        case 'teacherHeaderQuizButton':
+          if(multiplayerRole!=='teacher'){toast('إدارة الأسئلة للمدرّس صاحب الفصل فقط');return;}
+          if(button.id==='teacherOpenQuiz'||button.id==='teacherHeaderQuizButton')teacherOpenControlPanel(false);
           quizOpenTeacherPanel(true);
           break;
         case 'quizTeacherClose': quizOpenTeacherPanel(false); break;
@@ -2722,7 +2732,9 @@ function quizInit(){
   if(editors){editors.replaceChildren();quizAddEditor();}
 }
 function quizOnRoomReady(){
-  const isTeacher=multiplayerRole==='teacher'&&!!multiplayerTeacherToken;
+  // Role is already authorized by the room API before begin(); the Worker
+  // still validates every teacher-only message server-side.
+  const isTeacher=multiplayerRole==='teacher';
   const button=document.getElementById('quizTeacherButton');
   if(button){
     button.hidden=!isTeacher;button.classList.toggle('on',isTeacher);
@@ -2730,6 +2742,14 @@ function quizOnRoomReady(){
     button.style.setProperty('visibility',isTeacher?'visible':'hidden','important');
     button.style.setProperty('pointer-events',isTeacher?'auto':'none','important');
     button.title='إدارة الأسئلة والنتائج';
+  }
+  const headerQuizButton=document.getElementById('teacherHeaderQuizButton');
+  if(headerQuizButton){
+    headerQuizButton.hidden=!isTeacher;
+    headerQuizButton.setAttribute('aria-hidden',String(!isTeacher));
+    headerQuizButton.style.setProperty('display',isTeacher?'inline-flex':'none','important');
+    headerQuizButton.style.setProperty('visibility',isTeacher?'visible':'hidden','important');
+    headerQuizButton.style.setProperty('pointer-events',isTeacher?'auto':'none','important');
   }
   const namedQuizButton=document.getElementById('teacherQuizOpenButton');
   if(namedQuizButton){
