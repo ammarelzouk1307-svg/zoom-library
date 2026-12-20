@@ -2042,7 +2042,9 @@ function begin(){
   const chatHost=document.getElementById('mpChatMessages');if(chatHost)chatHost.innerHTML='<div class="mpChatEmpty">ابدأ المحادثة مع الموجودين في هذا الفصل.</div>';document.getElementById('mpChatPanel')?.classList.remove('on');
   multiplayerId=mpMakeId();
   multiplayerLeaveToken='';
-  home.style.display='none';game.classList.add('show');started=true;resize();player.x=startPos.x;player.y=startPos.y;
+  home.style.removeProperty('z-index');home.style.removeProperty('pointer-events');home.style.removeProperty('visibility');
+  game.style.removeProperty('pointer-events');game.removeAttribute('aria-hidden');
+  home.style.display='none';game.classList.add('show');game.style.pointerEvents='auto';started=true;resize();player.x=startPos.x;player.y=startPos.y;
   // Initialize teacher controls independently when the room opens.
   try{teacherControlsOnRoomReady();}catch(error){console.error('[ZOOM LIBRARY] teacher controls init failed',error);}
   // Room controls are initialized independently for reliability.
@@ -3507,6 +3509,56 @@ function mpShowExitConfirm(){
  overlay.setAttribute('aria-hidden','false');overlay.classList.remove('playing');
  document.getElementById('zoomExitCancel')?.focus();
 }
+function mpRestorePortalHome(){
+ // Stop all classroom-only layers before exposing the portal again.
+ started=false;
+ game.classList.remove('show');
+ game.setAttribute('aria-hidden','true');
+ game.style.pointerEvents='none';
+ home.hidden=false;
+ home.style.display='flex';
+ home.style.visibility='visible';
+ home.style.pointerEvents='auto';
+ home.style.zIndex='2147483000';
+
+ try{teacherSetPanel(false);}catch(_){}
+ const teacherPanel=document.getElementById('teacherControlPanel');
+ if(teacherPanel){teacherPanel.classList.remove('on');teacherPanel.setAttribute('aria-hidden','true');}
+ const board=document.getElementById('whiteboardModal');
+ if(board){board.classList.remove('on','teacherLocked');board.setAttribute('aria-hidden','true');}
+ document.getElementById('boardMiniDock')?.classList.remove('on');
+ document.getElementById('boardPresentation')?.classList.remove('on');
+ document.getElementById('boardTextOverlay')?.classList.remove('on');
+ document.getElementById('modal')?.classList.remove('on');
+ document.getElementById('studentPasswordModal')?.classList.remove('on');
+ document.getElementById('mpChatPanel')?.classList.remove('on');
+ document.getElementById('mpMediaPolicyMenu')?.setAttribute('hidden','');
+ document.getElementById('mpMediaPolicyBackdrop')?.setAttribute('hidden','');
+ document.getElementById('doorExitPrompt')?.setAttribute('hidden','');
+ const teacherButton=document.getElementById('teacherControlButton');
+ if(teacherButton){teacherButton.hidden=true;teacherButton.classList.remove('on');}
+ boardOpen=false;boardMinimized=false;teacherBoardOpen=false;
+ keys.clear();touchDirs.clear();
+ mpHideExitOverlay();
+ mpExitInProgress=false;
+
+ // Rebuild the correct student/teacher home panel rather than exposing a stale screen.
+ try{
+  const savedProfile=portalReadProfile();
+  if(savedProfile){portalProfile=savedProfile;portalShowDashboard();}
+  else{portalProfile=null;portalShowSetup();}
+ }catch(error){
+  console.error('[ZOOM LIBRARY] portal restore failed:',error);
+ }
+ // Keep the portal above any stale transparent classroom layer.
+ home.style.display='flex';
+ home.style.visibility='visible';
+ home.style.pointerEvents='auto';
+ home.style.zIndex='2147483000';
+ game.classList.remove('show');
+ game.style.pointerEvents='none';
+ game.setAttribute('aria-hidden','true');
+}
 function mpFinishLeaveRoom(){
  try{teacherSetPanel(false);}catch(_){}
  try{mpToggleMediaPolicyMenu(false);}catch(_){}
@@ -3514,12 +3566,8 @@ function mpFinishLeaveRoom(){
  // The server leave is sent as soon as the user confirms; the visual door animation can finish locally.
  started=false;
  try{mpDisconnect();}catch(error){console.warn('[ZOOM LIBRARY] leave cleanup:',error);}
- game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();
- keys.clear();touchDirs.clear();
- const teacherButton=document.getElementById('teacherControlButton');if(teacherButton){teacherButton.hidden=true;teacherButton.classList.remove('on');}
- mpHideExitOverlay();
+ mpRestorePortalHome();
  const character=document.getElementById('zoomExitCharacter');if(character){character.style.backgroundImage='';character.style.backgroundPosition='';}
- mpExitInProgress=false;
 }
 function mpPlayExitAnimation(){
  if(mpExitInProgress)return;
@@ -3558,11 +3606,8 @@ function mpPlayExitAnimation(){
   catch(error){
    console.error('[ZOOM LIBRARY] Exit cleanup error:',error);
    try{mpDisconnect();}catch(_){}
-   started=false;
-   game.classList.remove('show');
-   home.style.display='flex';mpEnterHomeLobby();
-   mpHideExitOverlay();
-   mpExitInProgress=false;
+   try{mpRestorePortalHome();}
+   catch(restoreError){console.error('[ZOOM LIBRARY] emergency home restore failed:',restoreError);home.hidden=false;home.style.display='flex';home.style.pointerEvents='auto';game.classList.remove('show');mpHideExitOverlay();mpExitInProgress=false;}
   }
  },2300);
 }
