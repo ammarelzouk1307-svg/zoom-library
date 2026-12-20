@@ -297,18 +297,18 @@
 .boardPopoverHead button,.boardInspectorHeader button{background:linear-gradient(145deg,#fff1f2,#ffe4e6);color:#e11d48;border-color:#fecdd3}
 .boardEmojiGrid button{background:linear-gradient(145deg,#fff,#fff7ed);border-color:#ffedd5}
 .boardEmojiGrid button:hover{box-shadow:0 4px 12px #f59e0b22}
-.boardShareStage{position:absolute;z-index:24;right:14px;bottom:14px;width:min(430px,calc(100% - 28px));resize:both;overflow:hidden;border:1px solid #b9a3f6;border-radius:16px;background:#101827;box-shadow:0 18px 55px #11182755;display:none;flex-direction:column;animation:zbStageIn .25s var(--zb-ease) both}
-.boardShareStage.on{display:flex}
-.boardShareStage.folded{width:220px;height:43px;resize:none}
-.boardShareStageHeader{height:43px;flex:0 0 43px;display:flex;align-items:center;justify-content:space-between;padding:0 9px 0 12px;background:linear-gradient(100deg,#5b21b6,#2563eb);color:#fff;font-size:11px;font-weight:800}
-.boardShareStageHeader span{display:flex;align-items:center;gap:7px}.boardShareStageHeader i{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px #4ade8030;animation:zbGlowPulse 1.3s infinite}
-.boardShareStageHeader div{display:flex;align-items:center;gap:5px}
-.boardShareStageHeader button{height:27px;padding:0 9px;border:1px solid #ffffff45;border-radius:8px;background:#ffffff20;color:#fff;font-size:10px;font-weight:800}
+.boardShareStage{position:fixed!important;z-index:2147483000!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;resize:none!important;overflow:hidden;border:0!important;border-radius:0!important;background:#050913!important;box-shadow:none!important;display:none;flex-direction:column;animation:zbStageIn .2s var(--zb-ease) both}
+.boardShareStage.on{display:flex!important}
+.boardShareStage.folded{width:100vw!important;height:100dvh!important}
+.boardShareStageHeader{height:48px;min-height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;background:linear-gradient(100deg,#33205f,#164e9a);color:#fff;font-size:12px;font-weight:800}
+.boardShareStageHeader span{display:flex;align-items:center;gap:8px}.boardShareStageHeader i{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px #4ade8030;animation:zbGlowPulse 1.3s infinite}
+.boardShareStageHeader div{display:flex;align-items:center;gap:6px}
+.boardShareStageHeader button{height:30px;padding:0 12px;border:1px solid #ffffff45;border-radius:8px;background:#ffffff20;color:#fff;font-size:11px;font-weight:800}
 .boardShareStageHeader button:last-child{background:linear-gradient(145deg,#fb7185,#e11d48);border-color:#fb7185}
-.boardShareStage video{display:block;width:100%;height:225px;max-height:34vh;object-fit:contain;background:#060b14}
-.boardShareStage footer{padding:7px 10px;background:#182338;color:#bfcee4;font-size:9px;line-height:1.6}
-.boardShareStage.folded video,.boardShareStage.folded footer{display:none}
-@media(max-width:760px){.boardShareStage{right:8px;bottom:8px;width:min(340px,calc(100% - 68px))}.boardShareStage video{height:170px}.boardShareStage.folded{width:190px}}
+.boardShareStage video{display:block;flex:1 1 auto;width:100%;height:calc(100dvh - 78px);min-height:0;max-height:none;object-fit:contain;background:#02050a}
+.boardShareStage footer{height:30px;min-height:30px;flex:0 0 30px;padding:6px 12px;background:#101b2d;color:#d1def3;font-size:10px;line-height:1.6}
+.boardShareStage.folded video,.boardShareStage.folded footer{display:block}
+@media(max-width:760px){.boardShareStageHeader{height:44px;min-height:44px;flex-basis:44px;padding:0 8px}.boardShareStageHeader button{height:28px;padding:0 9px}.boardShareStage video{height:calc(100dvh - 72px)}.boardShareStage footer{height:28px;min-height:28px;flex-basis:28px}}
 @media(prefers-reduced-motion:reduce){.whiteboardPanel button,.boardPopover,.boardIconGuide,.boardInspector,.boardShareStage,.boardTool{animation:none!important;transition:none!important}}
 
 
@@ -771,6 +771,18 @@
 @keyframes doorExitPromptIn{from{opacity:0;transform:translate(0,-50%) scale(.9)}to{opacity:1;transform:translate(0,-50%) scale(1)}}
 @media(max-width:600px){.boardExitRoomButton{top:7px;left:50%;min-height:31px;padding:0 9px;font-size:10px}.doorExitPrompt{min-height:40px;min-width:84px;font-size:12px}}
 
+
+.teacherBoardPermission{display:flex;align-items:flex-start;gap:9px;margin:8px 0;padding:10px 11px;border:1px solid #b98a4940;border-radius:10px;background:#21170ff0;color:#f4dfba;font-size:11px;line-height:1.8}
+.teacherBoardPermission input{width:16px;height:16px;flex:0 0 16px;margin:2px 0 0;accent-color:#e8b75c}
+.teacherBoardPermissionSave{min-height:36px;padding:8px 13px;border:1px solid #e5bf78;border-radius:9px;background:linear-gradient(140deg,#f5d797,#c18a37);color:#2b1b08;font:900 11px Tahoma;cursor:pointer}
+#mpSocialBar button#mpShareScreenButton{display:grid;place-items:center;width:42px;min-width:42px;height:42px;border:1px solid #a78bfa;border-radius:12px;background:linear-gradient(145deg,#eee7ff,#c4b5fd);color:#342064;font-size:20px}
+#mpSocialBar button#mpShareScreenButton[hidden]{display:none!important}
+#mpSocialBar button#mpShareScreenButton.sharing{background:linear-gradient(145deg,#fecaca,#fb7185);border-color:#f87171;color:#4b1111}
+#mpSocialBar button#mpShareScreenButton:disabled{opacity:.55;cursor:not-allowed}
+.studentBoardShareButton{position:absolute;z-index:2147482500;top:8px;right:12px;min-height:38px;padding:0 13px;border:1px solid #b9a3f6;border-radius:11px;background:linear-gradient(145deg,#ede9fe,#a78bfa);color:#27184b;font:900 11px Tahoma;box-shadow:0 6px 18px #0004}
+.studentBoardShareButton[hidden]{display:none!important}
+.whiteboardModal.teacherLocked .boardPageBar{pointer-events:none!important;opacity:.7}
+
 </style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
@@ -853,6 +865,11 @@
         <button id="teacherOpenMedia" type="button">🎛️ إدارة المايك والكاميرا</button>
         <button class="danger" id="teacherEndMeeting" type="button">إنهاء الفصل للجميع</button>
       </div>
+      <div class="teacherControlTitle" style="margin-top:16px">🖍️ صلاحيات السبورة ومشاركة الشاشة</div>
+      <label class="teacherBoardPermission"><input type="checkbox" id="teacherAllowStudentEdit"> السماح للطلاب بالرسم والتعديل واستخدام أدوات السبورة</label>
+      <label class="teacherBoardPermission"><input type="checkbox" id="teacherAllowStudentShare"> السماح للطلاب بمشاركة شاشاتهم على السبورة</label>
+      <button type="button" class="teacherBoardPermissionSave" id="teacherSaveBoardPermissions">حفظ الصلاحيات</button>
+      <div class="teacherControlStatus" id="teacherBoardPermissionsStatus">الطلاب ممنوعون من التعديل والمشاركة حتى يسمح المدرّس.</div>
       <div class="teacherControlStatus" id="teacherControlStatus">المدرّس يتحكم في السبورة والشات والطلاب.</div>
     </section>
     <section class="teacherControlCard">
@@ -877,6 +894,7 @@
   <button type="button" id="mpCopyRoom" class="mpCopy" aria-label="نسخ رابط دعوة الغرفة" title="نسخ رابط دعوة الغرفة">🔗</button>
   <button type="button" id="mpEmojiToggle" aria-label="إرسال تفاعل" title="الإيموجي">😊</button>
   <button type="button" id="mpChatToggle" aria-label="فتح الشات" title="شات الفصل">💬<span id="mpChatBadge" class="mpChatBadge" hidden>0</span></button>
+  <button type="button" id="mpShareScreenButton" aria-label="مشاركة الشاشة على السبورة" title="مشاركة الشاشة على السبورة" hidden>▣</button>
   <button type="button" id="mpMediaPolicyToggle" aria-label="التحكم في المايك والكاميرا" title="التحكم في المايك والكاميرا" hidden>🎛️</button>
 </div><section class="mpMediaPolicyMenu" id="mpMediaPolicyMenu" hidden aria-label="التحكم في المايك والكاميرا">
 <header class="mpMediaPolicyHead"><div><strong>🎛️ إدارة الصوت والكاميرا</strong><small>اختر من يستطيع تشغيل كل جهاز</small></div><button type="button" id="mpMediaPolicyClose" aria-label="إغلاق القائمة">×</button></header>
@@ -1053,11 +1071,11 @@
         </section>
         <section class="boardShareStage" id="boardShareStage" aria-hidden="true" aria-label="معاينة مشاركة الشاشة">
           <header class="boardShareStageHeader">
-            <span><i></i> مشاركة الشاشة نشطة</span>
-            <div><button id="boardShareHide" type="button" title="إخفاء المعاينة">－</button><button id="boardShareStop" type="button" title="إيقاف المشاركة">إيقاف</button></div>
+            <span><i></i> <b id="boardShareStageTitle">مشاركة الشاشة نشطة</b></span>
+            <div><button id="boardShareHide" type="button" title="طيّ عرض المشاركة">－</button><button id="boardShareStop" type="button" title="إيقاف المشاركة">إيقاف</button></div>
           </header>
           <video id="boardShareVideo" autoplay playsinline muted></video>
-          <footer>المعاينة ظاهرة داخل هذا المتصفح فقط. اختر شاشة أو نافذة من نافذة المتصفح.</footer>
+          <footer id="boardShareStageFooter">يتم عرض الشاشة المشتركة لكل الموجودين في الفصل.</footer>
         </section>
         <div class="boardPageBar">
           <div class="boardPageTabs" id="boardPageTabs" role="tablist" aria-label="صفحات السبورة"></div>
