@@ -1408,7 +1408,7 @@ function mpHandleMessage(event){
     console.error('[ZOOM LIBRARY] room snapshot mismatch',data.room,multiplayerRoom);
     toast('السيرفر أعاد بيانات فصل مختلف. تم إيقاف الاتصال لحماية الفصل الحالي.');
     try{mpDisconnect();}catch(_){}
-    started=false;game.classList.remove('show');home.style.display='flex';
+    started=false;game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();
     return;
   }
   if(data.type==='snapshot'){
@@ -1472,7 +1472,7 @@ function mpHandleMessage(event){
     multiplayerManualClose=true;
     clearTimeout(multiplayerReconnectTimer);
     toast('تم فتح الفصل من جلسة مدرس أخرى. تم إنهاء الجلسة القديمة.');
-    setTimeout(()=>{mpDisconnect();started=false;game.classList.remove('show');home.style.display='flex';},180);
+    setTimeout(()=>{mpDisconnect();started=false;game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();},180);
   }
   else if(data.type==='teacher-media-control'){
     if(multiplayerRole==='student'&&data.enabled===false){
@@ -1484,10 +1484,10 @@ function mpHandleMessage(event){
       mpSendMediaState();mpNegotiateAll();toast(data.message||'تم إيقاف الوسيلة من المدرّس.');
     }
   }
-  else if(data.type==='teacher-kicked'){toast('قام المدرّس بإخراجك من الفصل.');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},650);}
-  else if(data.type==='room-ended'){toast(data.message||'أنهى المدرّس الفصل.');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},650);}
+  else if(data.type==='teacher-kicked'){toast('قام المدرّس بإخراجك من الفصل.');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();},650);}
+  else if(data.type==='room-ended'){toast(data.message||'أنهى المدرّس الفصل.');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();},650);}
   else if(data.type==='reaction'){mpShowReaction(data);}
-  else if(data.type==='room-deleted'){toast(data.message||'تم حذف الفصل');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},700);}
+  else if(data.type==='room-deleted'){toast(data.message||'تم حذف الفصل');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();},700);}
 }
 function mpSetChatUnread(value){
   mpChatUnreadCount=Math.max(0,Math.min(99,Number(value)||0));
@@ -1623,7 +1623,7 @@ function mpConnect(){
     for(const id of [...peerConnections.keys()])mpClosePeer(id);
     mpUpdateCount();
     if(started&&!multiplayerManualClose&&!openedThisSocket&&!multiplayerEverConnected){
-      started=false;game.classList.remove('show');home.style.display='flex';
+      started=false;game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();
       toast('لم يكتمل اتصال الفصل. راجع نشر السيرفر أو جرّب تحديث الصفحة.');
       return;
     }
@@ -2242,7 +2242,7 @@ async function portalVerifyAndEnterRoom(room,role,button){
     clearTimeout(multiplayerReconnectTimer);
     try{begin();}
     catch(error){
-      console.error('[ZOOM LIBRARY] begin room failed',error);started=false;game.classList.remove('show');home.style.display='flex';
+      console.error('[ZOOM LIBRARY] begin room failed',error);started=false;game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();
       throw new Error('تم التحقق من الفصل لكن تعذر فتح المكتبة: '+(error?.message||'خطأ غير معروف'));
     }
   }catch(error){console.error('[ZOOM LIBRARY] room entry failed',error);toast(error?.message||'تعذر دخول الفصل. حاول مرة أخرى.');}
@@ -3500,7 +3500,7 @@ function mpFinishLeaveRoom(){
  // The server leave is sent as soon as the user confirms; the visual door animation can finish locally.
  started=false;
  try{mpDisconnect();}catch(error){console.warn('[ZOOM LIBRARY] leave cleanup:',error);}
- game.classList.remove('show');home.style.display='flex';
+ game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();
  keys.clear();touchDirs.clear();
  const teacherButton=document.getElementById('teacherControlButton');if(teacherButton){teacherButton.hidden=true;teacherButton.classList.remove('on');}
  const overlay=document.getElementById('zoomExitOverlay');if(overlay){overlay.classList.remove('playing');overlay.hidden=true;}
@@ -3547,7 +3547,7 @@ function mpPlayExitAnimation(){
    try{mpDisconnect();}catch(_){}
    started=false;
    game.classList.remove('show');
-   home.style.display='flex';
+   home.style.display='flex';mpEnterHomeLobby();
    overlay.hidden=true;
    mpExitInProgress=false;
   }
@@ -3607,7 +3607,7 @@ function teacherControlsInit(){
  document.getElementById('teacherOpenMedia')?.addEventListener('click',()=>{teacherSetPanel(false);mpToggleMediaPolicyMenu(true);});
  document.getElementById('teacherEndMeeting')?.addEventListener('click',()=>{
   if(!confirm('سيتم إخراج كل الموجودين وإنهاء الاجتماع الحالي. هل تريد المتابعة؟'))return;
-  if(teacherSendCommand('end-meeting')){started=false;multiplayerManualClose=true;teacherSetPanel(false);setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},500);}
+  if(teacherSendCommand('end-meeting')){started=false;multiplayerManualClose=true;teacherSetPanel(false);setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();},500);}
  });
  document.getElementById('teacherStudentList')?.addEventListener('click',event=>{
   const action=event.target.closest('button[data-teacher-action]');if(!action)return;
@@ -3780,7 +3780,7 @@ try{initStudentPasswordModal();}catch(error){console.error('[ZOOM LIBRARY] Stude
       try{mpDisconnect();}catch(_){}
       started=false;
       game.classList.remove('show');
-      home.style.display='flex';
+      home.style.display='flex';mpEnterHomeLobby();
       document.getElementById('teacherControlButton')?.classList.remove('on');
       document.getElementById('teacherControlButton')?.setAttribute('hidden','');
       toast(message);
