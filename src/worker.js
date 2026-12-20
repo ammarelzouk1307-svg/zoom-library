@@ -710,11 +710,8 @@ export class GameRoom extends DurableObject {
         const person = this.sessions.get(socket) || socket.deserializeAttachment();
         if (person?.role !== "teacher") continue;
         try { socket.send(JSON.stringify({ type: "teacher-session-replaced", message: "تم فتح الفصل من جلسة مدرس أخرى." })); } catch (_) {}
-        try { socket.close(4004, "teacher session replaced"); } catch (_) {}
-        this.sessions.delete(socket);
         replacedTeacherSockets.push(socket);
-        try { this.broadcast({ type: "leave", id: person.id }, socket); } catch (_) {}
-        await this._directoryPresence("leave", person, false);
+        await this.removeSocket(socket);
       }
     }
 
@@ -801,7 +798,7 @@ export class GameRoom extends DurableObject {
     const current =
       this.sessions.get(ws) || ws.deserializeAttachment();
 
-    if (!current?.id) return;
+    if (!current?.id || current.left) return;
 
     let data;
 
@@ -815,6 +812,11 @@ export class GameRoom extends DurableObject {
 
       data = JSON.parse(raw);
     } catch {
+      return;
+    }
+
+    if (data?.type === "leave") {
+      await this.removeSocket(ws);
       return;
     }
 
@@ -1116,6 +1118,46 @@ export class GameRoom extends DurableObject {
       return;
     }
 
+    if (data?.type === "board-pointer") {
+      const active = !!data.active;
+      const packet = {
+        type: "board-pointer",
+        id: current.id,
+        name: current.name,
+        active,
+      };
+      if (active) {
+        const x = Number(data.x);
+        const y = Number(data.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        packet.x = Math.max(-100000, Math.min(100000, x));
+        packet.y = Math.max(-100000, Math.min(100000, y));
+      }
+      this.broadcast(packet, ws);
+      return;
+    }
+
+    if (data?.type === "screen-pointer") {
+      const activeShare = await this.ctx.storage.get("screenShareState") || { active: false };
+      if (!activeShare.active || activeShare.ownerId !== current.id) return;
+      const active = !!data.active;
+      const packet = {
+        type: "screen-pointer",
+        id: current.id,
+        name: current.name,
+        active,
+      };
+      if (active) {
+        const x = Number(data.x);
+        const y = Number(data.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        packet.x = Math.max(0, Math.min(1, x));
+        packet.y = Math.max(0, Math.min(1, y));
+      }
+      this.broadcast(packet, ws);
+      return;
+    }
+
     if (data?.type === "screen-share-state") {
       const activeShare = await this.ctx.storage.get("screenShareState") || { active: false };
       const boardPermissions = await this.ctx.storage.get("boardPermissions") || {
@@ -1248,16 +1290,30 @@ export class GameRoom extends DurableObject {
   }
 
   async removeSocket(ws) {
-    const player =
-      this.sessions.get(ws) || ws.deserializeAttachment();
+    const attachment = ws.deserializeAttachment();
+    const player = this.sessions.get(ws) || attachment;
 
+    // WebSocket close can fire after an explicit leave or a session replacement.
+    // Mark the attachment first so the second callback cannot erase a newer session.
+    if (!player?.id || attachment?.left) {
+      this.sessions.delete(ws);
+      try { ws.close(); } catch (_) {}
+      return;
+    }
+
+    try { ws.serializeAttachment({ ...player, left: true }); } catch (_) {}
     this.sessions.delete(ws);
 
-    if (player?.id) {
-      this.broadcast({
-        type: "leave",
-        id: player.id,
-      });
+    const sameIdentityStillOnline = [...this.ctx.getWebSockets()].some((socket) => {
+      if (socket === ws) return false;
+      const other = this.sessions.get(socket) || socket.deserializeAttachment();
+      return other?.id === player.id && !other?.left;
+    });
+
+    if (!sameIdentityStillOnline) {
+      this.broadcast({ type: "leave", id: player.id });
+      this.broadcast({ type: "board-pointer", id: player.id, active: false });
+      this.broadcast({ type: "screen-pointer", id: player.id, active: false });
 
       const activeShare = await this.ctx.storage.get("screenShareState");
       if (activeShare?.active && activeShare.ownerId === player.id) {
@@ -1267,7 +1323,7 @@ export class GameRoom extends DurableObject {
       }
 
       const anotherTeacher = [...this.sessions.values()]
-        .some((p) => p.role === "teacher");
+        .some((p) => p.role === "teacher" && !p.left);
 
       if (player.role === "teacher" && !anotherTeacher) {
         const board = await this.ctx.storage.get("boardState");
@@ -1296,9 +1352,7 @@ export class GameRoom extends DurableObject {
       );
     }
 
-    try {
-      ws.close();
-    } catch (_) {}
+    try { ws.close(); } catch (_) {}
   }
 
   broadcast(payload, except = null) {
