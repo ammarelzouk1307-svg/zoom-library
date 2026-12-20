@@ -1166,10 +1166,17 @@ function begin(){
   multiplayerAvatar=mpAvatarKey(portalProfile?.avatar||'red');
   multiplayerRole=pendingJoin.role==='teacher'?'teacher':'student';
   multiplayerRoom=mpSafeRoom(pendingJoin.code);
+  if(multiplayerRole==='teacher'){boardLoad();}
+  else{
+    boardItems=[];boardPages=[{id:'page-1',name:'صفحة 1',items:[]}];activeBoardPageId='page-1';
+    boardUndoStack=[];boardRedoStack=[];boardSelected=-1;boardMultiSelected.clear();
+    boardRenderPageTabs();boardRender();
+  }
   multiplayerTeacherToken=multiplayerRole==='teacher'?(pendingJoin.ownerToken||''):'';
   multiplayerClassTitle=pendingJoin.title||'فصل زووم';
   multiplayerRoomPassword=multiplayerRole==='student'?String(pendingJoin.password||''):'';
   roomChatEnabled=true;mpSetChatUnread(0);mpUpdateChatState();
+  const chatHost=document.getElementById('mpChatMessages');if(chatHost)chatHost.innerHTML='<div class="mpChatEmpty">ابدأ المحادثة مع الموجودين في هذا الفصل.</div>';document.getElementById('mpChatPanel')?.classList.remove('on');
   multiplayerId=mpMakeId();
   home.style.display='none';game.classList.add('show');started=true;resize();player.x=startPos.x;player.y=startPos.y;
   try{quizOnRoomReady();}catch(error){console.error('[ZOOM LIBRARY] quiz panel init failed',error);toast('دخلت الفصل، لكن لوحة التحدي لم تفتح بشكل كامل.');}
@@ -1530,7 +1537,7 @@ function mpSendBoardState(open,includeData=false){
 function mpApplyBoardState(packet){
   if(!packet)return;
   teacherBoardOpen=!!packet.open;
-  if(packet.data&&multiplayerRole==='student'){
+  if(packet.data&&(multiplayerRole==='student'||(multiplayerRole==='teacher'&&!boardOpen))){
     try{
       applyingRemoteBoard=true;
       if(Array.isArray(packet.data.pages)&&packet.data.pages.length){
@@ -1641,6 +1648,7 @@ let boardStrokeSize=4,boardEraserSize=34;
 const boardPointers=new Map();
 let boardPinch=null;
 const BOARD_STORAGE_KEY='zoom-library-board-pro-v1';
+function boardStorageKey(){return BOARD_STORAGE_KEY+':'+(multiplayerRoom||'default');}
 
 function boardSetStatus(message, saved=false){
   const el=document.getElementById('boardSaveStatus');if(el)el.textContent=message;
@@ -1653,14 +1661,14 @@ function boardPersist(){
   try{
     boardSyncActivePage();
     const documentData={format:'zoom-board-pages-v1',pages:boardPages,activePageId:activeBoardPageId};
-    localStorage.setItem(BOARD_STORAGE_KEY,JSON.stringify(documentData));boardSetStatus('تم الحفظ على هذا الجهاز',true);
+    localStorage.setItem(boardStorageKey(),JSON.stringify(documentData));boardSetStatus('تم الحفظ على هذا الجهاز',true);
     if(!applyingRemoteBoard&&multiplayerRole==='teacher'&&(boardOpen||boardMinimized))mpSendBoardState(true,false);
   }
   catch(err){boardSetStatus('تعذر حفظ كل العناصر — مساحة التخزين ممتلئة');}
 }
 function boardLoad(){
   try{
-    const data=JSON.parse(localStorage.getItem(BOARD_STORAGE_KEY)||'[]');
+    const data=JSON.parse(localStorage.getItem(boardStorageKey())||'[]');
     if(Array.isArray(data)){
       boardItems=data;boardPages=[{id:'page-1',name:'صفحة 1',items:boardItems}];activeBoardPageId='page-1';
     }else if(data&&Array.isArray(data.pages)&&data.pages.length){
@@ -1670,7 +1678,8 @@ function boardLoad(){
     }else{boardPages=[{id:'page-1',name:'صفحة 1',items:[]}];activeBoardPageId='page-1';boardItems=[];}
     boardLoadImages(boardItems);
   }catch(err){boardPages=[{id:'page-1',name:'صفحة 1',items:[]}];activeBoardPageId='page-1';boardItems=[];}
-  boardRenderPageTabs();boardUpdateCount();
+  boardUndoStack=[];boardRedoStack=[];boardSelected=-1;boardMultiSelected.clear();
+  boardRenderPageTabs();boardUpdateCount();boardRender();
 }
 
 function boardRenderPageTabs(){
@@ -2418,7 +2427,7 @@ function teacherControlsInit(){
   document.getElementById('teacherControlClose')?.addEventListener('click',()=>teacherOpenControlPanel(false));
   document.getElementById('teacherSaveRoomPassword')?.addEventListener('click',teacherSaveRoomPassword);
   document.getElementById('teacherOpenBoard')?.addEventListener('click',()=>{teacherOpenControlPanel(false);openWhiteboard(true);});
-  document.getElementById('teacherCloseBoard')?.addEventListener('click',()=>{closeWhiteboard();toast('تم إغلاق السبورة عند جميع الطلاب');});
+  document.getElementById('teacherCloseBoard')?.addEventListener('click',()=>{if(multiplayerRole!=='teacher'){toast('هذا الأمر للمدرّس فقط');return;}teacherBoardOpen=false;boardOpen=false;boardMinimized=false;whiteboardModal.classList.remove('on','teacherLocked');whiteboardModal.setAttribute('aria-hidden','true');document.getElementById('boardMiniDock')?.classList.remove('on');mpSendBoardState(false,false);toast('تم إغلاق السبورة عند جميع الطلاب');});
   document.getElementById('teacherOpenQuiz')?.addEventListener('click',()=>{teacherOpenControlPanel(false);quizOpenTeacherPanel(true);});
   document.getElementById('teacherOpenChat')?.addEventListener('click',()=>{teacherOpenControlPanel(false);mpOpenChatPanel();});
   document.getElementById('teacherToggleChat')?.addEventListener('click',()=>teacherSendControl('chat-toggle',{enabled:!roomChatEnabled}));
