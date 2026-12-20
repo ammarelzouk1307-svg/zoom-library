@@ -2967,8 +2967,13 @@ function mpApplyScreenShareState(packet){
     boardShowScreenShare(boardDisplayStream,multiplayerId,multiplayerName,true);
   }else{
     boardShowScreenShare(null,screenShareState.ownerId,screenShareState.name,false);
-    const remoteStream=remoteScreenShareStreams.get(screenShareState.ownerId);
-    if(remoteStream)boardShowScreenShare(remoteStream,screenShareState.ownerId,screenShareState.name,false);
+    const remoteStream=remoteScreenShareStreams.get(screenShareState.ownerId)||remoteMediaStreams.get(screenShareState.ownerId);
+    const remoteTrack=remoteStream?.getVideoTracks().find(track=>track.readyState==='live');
+    if(remoteTrack){
+      const shareStream=new MediaStream([remoteTrack]);
+      remoteScreenShareStreams.set(screenShareState.ownerId,shareStream);
+      boardShowScreenShare(shareStream,screenShareState.ownerId,screenShareState.name,false);
+    }
     const pc=mpEnsurePeer(screenShareState.ownerId);
     if(multiplayerId.localeCompare(screenShareState.ownerId)<0)mpNegotiatePeer(screenShareState.ownerId);
     window.setTimeout(()=>{if(screenShareState?.active&&screenShareState.ownerId!==multiplayerId)mpNegotiatePeer(screenShareState.ownerId);},450);
