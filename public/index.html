@@ -492,6 +492,15 @@
     <aside class="quizReportsBox"><div class="quizSectionTitle">📊 نتائج الطلاب المباشرة</div><div class="quizReportList" id="quizReportList"><div class="quizReportEmpty">لم تصل نتائج بعد. ستظهر هنا حالة كل طالب ودرجته فور تقدمه أو انتهائه.</div></div></aside>
   </div>
 </section>
+<section class="quizStudentPanel" id="quizStudentPanel" role="dialog" aria-modal="true" aria-label="الأسئلة المتاحة">
+  <header class="quizTeacherHead"><div><strong>📝 أسئلة الفصل</strong><small>المدرّس جهّز تحديًا جديدًا. ابدأه عندما تكون مستعدًا.</small></div><button class="quizClose" id="quizStudentClose" type="button" aria-label="إغلاق">×</button></header>
+  <div class="quizStudentBody">
+    <div class="quizStudentIcon">🎮</div>
+    <h3 id="quizStudentTitle">التحدي جاهز!</h3>
+    <p id="quizStudentInfo">ابدأ التحدي عندما تكون مستعدًا. ستظهر الأسئلة على الشاشة.</p>
+    <button class="quizStartBtn" id="quizStudentStart" type="button">🚀 ابدأ الأسئلة</button>
+  </div>
+</section>
 <section class="teacherControlPanel" id="teacherControlPanel" role="dialog" aria-modal="true" aria-label="لوحة تحكم المدرّس">
   <header class="teacherControlHead">
     <div><strong>👑 مركز تحكم المدرّس</strong><small id="teacherControlRoomName">إدارة الفصل والطلاب والسبورة والشات</small></div>
@@ -539,7 +548,7 @@
   <div class="quizChaseMessage" id="quizChaseMessage"></div><div class="quizScratchFX" id="quizScratchFX">✕ ✕ ✕</div>
   <div class="quizEndCard" id="quizEndCard"><div class="quizEndBox"><div class="quizEndIcon" id="quizEndIcon">🏆</div><div class="quizEndTitle" id="quizEndTitle">وصلت للنهاية!</div><div class="quizEndText" id="quizEndText">أحسنت!</div><div class="quizEndScore" id="quizEndScore">0 / 0</div><button class="quizReturnBtn" id="quizReturnBtn" type="button">العودة إلى الفصل</button></div></div>
 </section>
-<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b><button class="mpCopy" id="mpCopyRoom" type="button" title="نسخ رابط دعوة الغرفة">دعوة</button></div><div class="tools"><button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button><button class="tool" id="quizTeacherButton" title="لوحة الأسئلة" type="button" hidden>🎓</button><button class="tool" id="help" title="طريقة اللعب">؟</button><button class="tool" id="reset" title="إعادة المكان">↺</button><button class="tool" id="full" title="ملء الشاشة">⛶</button><button class="tool" id="homeBtn" title="الرئيسية">⌂</button></div></div>
+<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b><button class="mpCopy" id="mpCopyRoom" type="button" title="نسخ رابط دعوة الغرفة">دعوة</button></div><div class="tools"><button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button><button class="tool" id="quizTeacherButton" title="إدارة الأسئلة والطلاب" type="button" hidden>🎓</button><button class="tool" id="quizStudentButton" title="الأسئلة المتاحة" type="button" hidden>📝</button><button class="tool" id="help" title="طريقة اللعب">؟</button><button class="tool" id="reset" title="إعادة المكان">↺</button><button class="tool" id="full" title="ملء الشاشة">⛶</button><button class="tool" id="homeBtn" title="الرئيسية">⌂</button></div></div>
 <div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span></div><div id="mpParticipantsList"></div></div>
 <div class="mpSocialBar" id="mpSocialBar"><button type="button" id="mpEmojiToggle">😊</button><button type="button" id="mpChatToggle" aria-label="فتح الشات">💬<span id="mpChatBadge" class="mpChatBadge" hidden>0</span></button></div>
 <div class="mpEmojiPicker" id="mpEmojiPicker"><button type="button">😂</button><button type="button">❤️</button><button type="button">👏</button><button type="button">🔥</button><button type="button">👍</button><button type="button">😮</button><button type="button">🎉</button><button type="button">😎</button><button type="button">🤔</button><button type="button">💯</button><button type="button">🥳</button><button type="button">🙌</button></div>
@@ -866,7 +875,7 @@ function mpHandleMessage(event){
   if(data.type==='snapshot'){
     remotePlayers.clear();(Array.isArray(data.players)?data.players:[]).forEach(mpReceivePlayer);mpUpdateCount();
     roomChatEnabled=data.chatEnabled!==false;mpUpdateChatState();
-    if(data.board)mpApplyBoardState(data.board);if(data.quiz&&multiplayerRole==='student')quizStartStudent(data.quiz);if(multiplayerRole==='teacher'&&Array.isArray(data.quizReports))data.quizReports.forEach(quizReceiveReport);
+    if(data.board)mpApplyBoardState(data.board);if(data.quiz&&multiplayerRole==='student')quizShowStudentInvite(data.quiz);if(multiplayerRole==='teacher'&&Array.isArray(data.quizReports))data.quizReports.forEach(quizReceiveReport);
     if(multiplayerRole==='teacher')teacherRenderStudents();
   }else if(data.type==='player'){mpReceivePlayer(data.player);if(multiplayerRole==='teacher')teacherRenderStudents();}
   else if(data.type==='leave'){
@@ -2139,6 +2148,15 @@ function boardExportJSON(){const clean=boardItems.map(({_img,...item})=>item);bo
 function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win=window.open('','_blank');if(!win){alert('اسمح بفتح النوافذ المنبثقة لتنزيل PDF.');return;}win.document.write(`<!doctype html><html lang="ar"><meta charset="utf-8"><title>ZOOM BOARD</title><style>@page{size:landscape;margin:8mm}body{margin:0;display:grid;place-items:center}img{max-width:100%;max-height:95vh;object-fit:contain}
 /* ZOOM LIBRARY live quiz chase */
 #quizTeacherButton{display:none}#quizTeacherButton.on{display:grid}
+#quizStudentButton{display:none}#quizStudentButton.on{display:grid;position:relative}
+.quizStudentPanel{position:absolute;z-index:78;inset:12vh 8vw;max-width:520px;max-height:76vh;margin:auto;display:none;flex-direction:column;overflow:auto;border:1px solid #e6b85f;border-radius:22px;background:linear-gradient(145deg,#21170fF8,#090806FA);box-shadow:0 24px 90px #000d;color:#fff;direction:rtl}
+.quizStudentPanel.on{display:flex;animation:quizPanelIn .25s ease both}
+.quizStudentBody{padding:24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.quizStudentIcon{width:74px;height:74px;display:grid;place-items:center;border-radius:22px;border:1px solid #e8b75c66;background:#e8b75c18;font-size:36px}
+.quizStudentBody h3{margin:0;color:#ffdf9b;font-size:22px}
+.quizStudentBody p{margin:0 0 8px;color:#c9b58f;font-size:12px;line-height:1.9}
+.quizStudentBody .quizStartBtn{width:min(100%,280px);padding:14px;border-radius:12px}
+@media(max-width:760px){.quizStudentPanel{inset:15vh 4vw;max-width:none;max-height:70vh}.quizStudentBody{padding:17px}}
 .quizTeacherPanel{position:absolute;z-index:70;inset:5vh 4vw;display:none;flex-direction:column;max-width:1100px;margin:auto;max-height:90vh;overflow:hidden;border:1px solid #e6b85f;border-radius:22px;background:linear-gradient(145deg,#21170fF5,#090806F8);box-shadow:0 24px 90px #000d,0 0 35px #e8b75c22;color:#fff;direction:rtl}
 .quizTeacherPanel.on{display:flex;animation:quizPanelIn .28s ease both}@keyframes quizPanelIn{from{opacity:0;transform:translateY(15px) scale(.98)}to{opacity:1;transform:none}}
 .quizTeacherHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid #d9a94b44;background:#25190f}
@@ -2297,6 +2315,7 @@ resizeWhiteboard();
 let quizEditorCount=0;
 let quizTeacherReports=new Map();
 let quizStudentState=null;
+let quizPendingForStudent=null;
 let quizRunTimer=0;
 let quizAnswerTimer=0;
 let quizAnswerInterval=0;
@@ -2337,6 +2356,7 @@ function quizReadEditors(){
   return rows.map((row)=>({text:row._quizInputs.text.value.trim(),options:row._quizInputs.inputs.map(input=>input.value.trim()),correct:Number(row._quizInputs.select.value)}));
 }
 function quizOpenTeacherPanel(open=true){
+  if(multiplayerRole!=='teacher'){toast('لوحة الأسئلة مخصصة لمدرّس الغرفة فقط');return;}
   const panel=document.getElementById('quizTeacherPanel');if(!panel)return;
   panel.classList.toggle('on',!!open);
   if(open)quizRenderTeacherReports();
@@ -2366,7 +2386,7 @@ function quizLaunch(){
   const duration=Math.max(5,Math.min(90,Number(document.getElementById('quizDuration').value)||20));
   if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصل بالفصل أولًا قبل بدء التحدي');return;}
   quizTeacherReports.clear();quizRenderTeacherReports();
-  if(quizSend({type:'quiz-start',duration,questions})){toast('تم إرسال التحدي إلى الطلاب');}
+  if(quizSend({type:'quiz-start',duration,questions})){toast('تم تجهيز الأسئلة. سيظهر للطلاب زر لبدء التحدي.');}
 }
 function teacherSendControl(action,extra={}){
   if(multiplayerRole!=='teacher'){toast('هذه الأدوات للمدرّس فقط');return false;}
@@ -2445,14 +2465,21 @@ function quizInit(){
   document.getElementById('quizStop')?.addEventListener('click',()=>{if(multiplayerRole==='teacher'&&confirm('هل تريد إيقاف التحدي عند جميع الطلاب؟'))quizSend({type:'quiz-stop'});});
   document.getElementById('quizTeacherButton')?.addEventListener('click',()=>quizOpenTeacherPanel(true));
   document.getElementById('quizTeacherClose')?.addEventListener('click',()=>quizOpenTeacherPanel(false));
+  document.getElementById('quizStudentButton')?.addEventListener('click',()=>quizOpenStudentPanel(true));
+  document.getElementById('quizStudentClose')?.addEventListener('click',()=>quizOpenStudentPanel(false));
+  document.getElementById('quizStudentStart')?.addEventListener('click',quizStartFromStudentPanel);
   document.getElementById('quizReturnBtn')?.addEventListener('click',()=>{document.getElementById('quizAdventure')?.classList.remove('on');});
   document.getElementById('quizQuestionEditors')?.replaceChildren();quizAddEditor();
 }
 function quizOnRoomReady(){
   const button=document.getElementById('quizTeacherButton');
   if(button){button.hidden=multiplayerRole!=='teacher';button.classList.toggle('on',multiplayerRole==='teacher');}
+  const studentButton=document.getElementById('quizStudentButton');
+  if(studentButton&&multiplayerRole!=='student'){studentButton.hidden=true;studentButton.classList.remove('on');}
   document.getElementById('quizTeacherPanel')?.classList.remove('on');
+  document.getElementById('quizStudentPanel')?.classList.remove('on');
   document.getElementById('quizAdventure')?.classList.remove('on');
+  quizClearStudentInvite();
   if(multiplayerRole==='teacher')quizRenderTeacherReports();
   teacherControlsOnRoomReady();
 }
@@ -2468,9 +2495,40 @@ function quizUpdateHearts(){
   if(!quizStudentState)return;
   const host=document.getElementById('quizHearts');if(host)host.textContent='❤️'.repeat(Math.max(0,quizStudentState.lives))+'🖤'.repeat(3-Math.max(0,quizStudentState.lives));
 }
+function quizShowStudentInvite(quiz){
+  if(multiplayerRole!=='student'||!quiz?.quizId||!Array.isArray(quiz.questions)||!quiz.questions.length)return;
+  if(quizStudentState&&quizStudentState.quizId===quiz.quizId&&quizStudentState.phase!=='ended')return;
+  quizPendingForStudent=quiz;
+  const button=document.getElementById('quizStudentButton');
+  if(button){button.hidden=false;button.classList.add('on');}
+  const title=document.getElementById('quizStudentTitle');
+  const info=document.getElementById('quizStudentInfo');
+  if(title)title.textContent='التحدي جاهز!';
+  if(info)info.textContent='عدد الأسئلة: '+quiz.questions.length+' • وقت السؤال: '+quiz.duration+' ثانية. اضغط «ابدأ الأسئلة» عندما تكون مستعدًا.';
+}
+function quizOpenStudentPanel(open=true){
+  if(multiplayerRole!=='student'||!quizPendingForStudent){toast('لا توجد أسئلة جاهزة الآن');return;}
+  document.getElementById('quizStudentPanel')?.classList.toggle('on',!!open);
+}
+function quizStartFromStudentPanel(){
+  if(multiplayerRole!=='student'||!quizPendingForStudent){toast('لم يرسل المدرّس أسئلة بعد');return;}
+  const quiz=quizPendingForStudent;
+  quizPendingForStudent=null;
+  document.getElementById('quizStudentPanel')?.classList.remove('on');
+  const button=document.getElementById('quizStudentButton');
+  if(button){button.classList.remove('on');button.hidden=true;}
+  quizStartStudent(quiz);
+}
+function quizClearStudentInvite(){
+  quizPendingForStudent=null;
+  document.getElementById('quizStudentPanel')?.classList.remove('on');
+  const button=document.getElementById('quizStudentButton');
+  if(button){button.classList.remove('on');button.hidden=true;}
+}
 function quizStartStudent(quiz){
   if(multiplayerRole!=='student'||!quiz?.quizId||!Array.isArray(quiz.questions)||!quiz.questions.length)return;
   quizClearTimers();
+  quizClearStudentInvite();
   quizStudentState={quizId:quiz.quizId,questions:quiz.questions,duration:Math.max(5,Math.min(90,Number(quiz.duration)||20)),index:0,lives:3,score:0,answers:[],phase:'run'};
   const adventure=document.getElementById('quizAdventure');adventure.classList.add('on');adventure.classList.remove('question-open','scratch');
   document.getElementById('quizEndCard').classList.remove('on');
@@ -2551,14 +2609,16 @@ function quizShowEnd(status){
   document.getElementById('quizEndCard').classList.add('on');
 }
 function quizStopStudent(message){
-  quizClearTimers();if(!quizStudentState)return;
-  document.getElementById('quizAdventure')?.classList.remove('on');quizStudentState=null;
+  quizClearTimers();
+  document.getElementById('quizAdventure')?.classList.remove('on');
+  quizStudentState=null;
   if(message)toast(message);
 }
 function quizHandleEvent(data){
-  if(data.type==='quiz-start'){
-    if(multiplayerRole==='student')quizStartStudent(data.quiz);
+  if(data.type==='quiz-ready'||data.type==='quiz-start'){
+    if(multiplayerRole==='student')quizShowStudentInvite(data.quiz);
   }else if(data.type==='quiz-stop'){
+    quizClearStudentInvite();
     quizStopStudent(data.message||'أوقف المدرّس التحدي.');
   }else if(data.type==='quiz-answer-result'){
     quizApplyAnswerResult(data);
