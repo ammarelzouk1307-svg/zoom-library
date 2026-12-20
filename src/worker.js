@@ -871,6 +871,21 @@ export class GameRoom extends DurableObject {
       return;
     }
 
+    if (data?.type === "hand-raise") {
+      if (current.role !== "student") return;
+      const raised = !!data.raised;
+      const player = { ...current, handRaised: raised, updatedAt: Date.now() };
+      ws.serializeAttachment(player);
+      this.sessions.set(ws, player);
+      this.broadcast({
+        type: "hand-raise",
+        id: player.id,
+        name: player.name,
+        raised,
+      });
+      return;
+    }
+
     if (data?.type === "reaction") {
       const emoji = cleanText(data.emoji, 8);
 
