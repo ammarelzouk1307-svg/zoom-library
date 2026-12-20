@@ -513,6 +513,11 @@
  #teacherControlPanel.on .teacherControlBody{padding:10px!important;gap:10px!important}
 }
 
+
+.teacherStudentActions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.teacherStudentActions button{font-size:10px!important;padding:7px 8px!important;border-radius:8px!important;background:#edf4fc!important;color:#234d79!important;border:1px solid #cbdced!important}
+.teacherStudentActions button.kick{background:#fff0f0!important;color:#b4232b!important;border-color:#f0caca!important}
+#quizTeacherPanel:not(.on),#teacherControlPanel:not(.on){display:none!important}
 </style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
@@ -967,6 +972,16 @@ function mpHandleMessage(event){
   else if(data.type==='chat-settings'){roomChatEnabled=!!data.enabled;mpUpdateChatState();toast(roomChatEnabled?'المدرّس فتح الشات':'المدرّس أوقف الشات');}
   else if(data.type==='chat-clear'){mpClearChatMessages();}
   else if(data.type==='chat-blocked'){toast(data.message||'الشات مغلق من المدرّس');}
+  else if(data.type==='teacher-media-control'){
+    if(multiplayerRole==='student'&&data.enabled===false){
+      const kind=data.kind==='video'?'video':'audio';
+      for(const track of localMediaStream?.getTracks()||[]){if(track.kind===kind){track.stop();localMediaStream.removeTrack(track);}}
+      if(kind==='audio')localAudioOn=false;else localVideoOn=false;
+      if(localMediaStream&&!localMediaStream.getTracks().length)localMediaStream=null;
+      if(localAudioOn||localVideoOn)mpUpdateTile(multiplayerId,localMediaStream,multiplayerName,multiplayerAvatar,true);else mpRemoveTile(multiplayerId);
+      mpSendMediaState();toast(data.message||'تم إيقاف الوسيلة من المدرّس.');
+    }
+  }
   else if(data.type==='teacher-kicked'){toast('قام المدرّس بإخراجك من الفصل.');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},650);}
   else if(data.type==='reaction'){mpShowReaction(data);}
   else if(typeof data.type==='string'&&data.type.startsWith('quiz-')){quizHandleEvent(data);}
@@ -2437,6 +2452,7 @@ function quizReadEditors(){
 }
 function quizOpenTeacherPanel(open=true){
   const panel=document.getElementById('quizTeacherPanel');if(!panel)return;
+  if(open&&multiplayerRole!=='teacher'){panel.classList.remove('on');panel.setAttribute('aria-hidden','true');toast('إعداد الأسئلة والدرجات للمدرّس فقط');return;}
   if(open){
     document.body.appendChild(panel);
     panel.classList.add('on');
@@ -2455,6 +2471,7 @@ function quizOpenTeacherPanel(open=true){
 }
 function quizRenderTeacherReports(){
   const host=document.getElementById('quizReportList');if(!host)return;
+  if(multiplayerRole!=='teacher'){host.textContent='';return;}
   host.textContent='';
   if(!quizTeacherReports.size){const empty=document.createElement('div');empty.className='quizReportEmpty';empty.textContent='لم تصل نتائج بعد. ستظهر هنا حالة كل طالب ودرجته فور تقدمه أو انتهائه.';host.appendChild(empty);return;}
   const reports=[...quizTeacherReports.values()].sort((a,b)=>(b.finishedAt||0)-(a.finishedAt||0));
@@ -2495,13 +2512,16 @@ function teacherRenderStudents(){
   students.forEach(person=>{
     const item=document.createElement('div');item.className='teacherStudentItem';
     const name=document.createElement('span');name.textContent=(person.avatar||'🎒')+' '+(person.name||'طالب');
-    const kick=document.createElement('button');kick.type='button';kick.textContent='إخراج';
-    kick.addEventListener('click',()=>{if(confirm('إخراج '+(person.name||'هذا الطالب')+' من الفصل؟'))teacherSendControl('kick-student',{targetId:person.id});});
-    item.append(name,kick);host.appendChild(item);
+    const actions=document.createElement('div');actions.className='teacherStudentActions';
+    const mic=document.createElement('button');mic.type='button';mic.textContent='🔇 كتم المايك';mic.addEventListener('click',()=>teacherSendControl('media-off',{targetId:person.id,kind:'audio'}));
+    const cam=document.createElement('button');cam.type='button';cam.textContent='📷 إغلاق الكاميرا';cam.addEventListener('click',()=>teacherSendControl('media-off',{targetId:person.id,kind:'video'}));
+    const kick=document.createElement('button');kick.type='button';kick.textContent='إخراج';kick.className='kick';kick.addEventListener('click',()=>{if(confirm('إخراج '+(person.name||'هذا الطالب')+' من الفصل؟'))teacherSendControl('kick-student',{targetId:person.id});});
+    actions.append(mic,cam,kick);item.append(name,actions);host.appendChild(item);
   });
 }
 function teacherOpenControlPanel(open=true){
   const panel=document.getElementById('teacherControlPanel');if(!panel)return;
+  if(open&&multiplayerRole!=='teacher'){panel.classList.remove('on');panel.setAttribute('aria-hidden','true');toast('لوحة التحكم خاصة بمدرّس الفصل فقط');return;}
   if(open){
     document.body.appendChild(panel);
     panel.classList.add('on');
