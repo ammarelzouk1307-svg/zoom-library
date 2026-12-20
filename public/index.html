@@ -3529,6 +3529,9 @@ function mpPlayExitAnimation(){
  const character=document.getElementById('zoomExitCharacter');
  if(!overlay||!confirmCard||!scene){mpFinishLeaveRoom();return;}
  mpExitInProgress=true;
+ // Hide the confirmation immediately on the same click, before disconnect or animation work.
+ confirmCard.hidden=true;
+ confirmCard.setAttribute('aria-hidden','true');
  // Remove the participant from the shared room immediately, not after the 2.3s animation.
  started=false;
  try{mpDisconnect();}catch(error){console.warn('[ZOOM LIBRARY] immediate leave:',error);}
@@ -3541,7 +3544,6 @@ function mpPlayExitAnimation(){
    character.style.backgroundSize=(CHAR_CELL_W*4*scaleX)+'px '+(CHAR_CELL_H*4*scaleY)+'px';
    character.style.backgroundPosition='0 '+(-CHAR_CELL_H*2*scaleY)+'px';
   }
-  confirmCard.hidden=true;
   scene.hidden=false;
   overlay.hidden=false;
   overlay.setAttribute('aria-hidden','false');overlay.classList.remove('playing');
