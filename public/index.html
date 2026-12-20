@@ -787,7 +787,28 @@
 .studentBoardShareButton[hidden]{display:none!important}
 .whiteboardModal.teacherLocked .boardPageBar{pointer-events:none!important;opacity:.7}
 
-</style></head><body>
+</style><style>
+.boardLivePointers{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden}
+.boardLivePointer{position:absolute;left:0;top:0;display:flex;align-items:flex-start;gap:4px;transform:translate(-2px,-2px);white-space:nowrap;filter:drop-shadow(0 2px 2px #0003);will-change:left,top}
+.boardLivePointer:before{content:"";width:0;height:0;border-top:0 solid transparent;border-bottom:13px solid transparent;border-left:10px solid var(--pointer-color);filter:drop-shadow(0 0 1px #fff)}
+.boardLivePointer span{margin:8px 0 0 2px;padding:3px 7px;border-radius:7px;background:var(--pointer-color);color:#fff;font:700 10px Tahoma,Arial,sans-serif;box-shadow:0 2px 8px #0002}
+.boardSharePointerLayer{position:absolute;z-index:7;top:48px;right:0;bottom:30px;left:0;overflow:hidden;pointer-events:none}
+.boardSharePointer{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#f43f5e;box-shadow:0 0 0 5px #f43f5e55,0 4px 12px #0008}
+.boardSharePointer span{position:absolute;top:17px;left:12px;white-space:nowrap;padding:4px 8px;border-radius:7px;background:#f43f5e;color:#fff;font:700 10px Tahoma;box-shadow:0 3px 10px #0005}
+.shareMonitorHud{position:absolute;z-index:8;top:60px;right:14px;display:flex;flex-direction:column;gap:5px;min-width:165px;max-width:min(250px,55vw);padding:10px 12px;border:1px solid #ffffff30;border-radius:13px;background:#081426d9;color:#eaf2ff;box-shadow:0 9px 30px #0007;backdrop-filter:blur(12px);pointer-events:none;font:10px/1.5 Tahoma,Arial,sans-serif}
+.shareMonitorHud strong{color:#fde68a;font-size:11px}
+.shareMonitorHud span{color:#d7e4fa}
+.boardShareStage.folded .boardSharePointerLayer{top:38px;bottom:0}
+.boardShareStage.folded .shareMonitorHud{top:44px;right:7px;min-width:0;padding:5px 7px;gap:2px;font-size:8px}
+.boardShareStage.folded .shareMonitorHud strong{font-size:9px}
+.teacherLiveMonitorCard{grid-column:1/-1}
+.teacherLiveGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.teacherLiveGrid>div{padding:11px 9px;border:1px solid #ffffff1b;border-radius:12px;background:#ffffff09;display:flex;flex-direction:column;gap:5px;min-width:0}
+.teacherLiveGrid small{font-size:10px;color:#c9b58f}
+.teacherLiveGrid strong{font-size:18px;color:#ffe0a2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.teacherLiveGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.shareMonitorHud{right:7px;top:54px;min-width:145px;padding:7px 9px}}
+</style>
+</head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
     <div class="portalHero">
@@ -880,6 +901,20 @@
       <div class="teacherControlTitle">👥 الطلاب الموجودون في الفصل</div>
       <div class="teacherControlStatus" id="teacherStudentCount">0 طالب متصل</div>
       <div class="teacherStudentList" id="teacherStudentList"><div class="teacherStudentEmpty">لا يوجد طلاب متصلون الآن.</div></div>
+    </section>
+    <section class="teacherControlCard teacherLiveMonitorCard">
+      <div class="teacherControlTitle">📡 غرفة المراقبة الحية</div>
+      <div class="teacherLiveGrid">
+        <div><small>الحضور الآن</small><strong id="teacherLivePeople">0</strong></div>
+        <div><small>مؤشرات السبورة</small><strong id="teacherLiveCursors">0</strong></div>
+        <div><small>حالة السبورة</small><strong id="teacherLiveBoard">مغلقة</strong></div>
+        <div><small>مشاركة الشاشة</small><strong id="teacherLiveShare">لا توجد</strong></div>
+      </div>
+      <div class="teacherControlStatus" id="teacherLiveActivity">كل تحركات السبورة والمشاركة تظهر هنا مباشرة.</div>
+      <div class="teacherControlActions">
+        <button id="teacherFocusShare" type="button">عرض الشاشة المشتركة</button>
+        <button id="teacherRefreshMonitor" type="button">تحديث المراقبة</button>
+      </div>
     </section>
   </div>
 </section>
@@ -1079,6 +1114,13 @@
             <div><button id="boardShareHide" type="button" title="طيّ عرض المشاركة">－</button><button id="boardShareStop" type="button" title="إيقاف المشاركة">إيقاف</button></div>
           </header>
           <video id="boardShareVideo" autoplay playsinline muted></video>
+          <div id="boardSharePointerLayer" class="boardSharePointerLayer" aria-hidden="true"></div>
+          <aside id="shareMonitorHud" class="shareMonitorHud" aria-live="polite">
+            <strong>📡 مراقبة الفصل مباشر</strong>
+            <span id="shareMonitorPeople">جارٍ حساب الحضور…</span>
+            <span id="shareMonitorBoard">السبورة: —</span>
+            <span id="shareMonitorCursors">المؤشرات الحية: 0</span>
+          </aside>
           <footer id="boardShareStageFooter">يتم عرض الشاشة المشتركة لكل الموجودين في الفصل.</footer>
         </section>
         <div class="boardPageBar">
@@ -1100,6 +1142,7 @@
         </div>
         <div class="boardViewport" id="boardViewport">
           <canvas id="boardCanvas" aria-label="مساحة السبورة"></canvas>
+          <div id="boardLivePointers" class="boardLivePointers" aria-hidden="true"></div>
           <div class="boardCanvasHint">مساحة لا نهائية　•　أداة اليد أو Space مع السحب لتحريك الخريطة كلها　•　عجلة الماوس للتقريب</div>
           <div class="boardMiniMap" id="boardMiniMap"><canvas id="boardMiniMapCanvas" width="220" height="140"></canvas><span>MAP</span></div>
         </div>
@@ -1536,7 +1579,11 @@ function mpDisconnect(){
   multiplayerManualClose=true;clearTimeout(multiplayerReconnectTimer);
   if(multiplayerRole==='teacher'&&teacherBoardOpen)mpSendBoardState(false,false);
   teacherBoardOpen=false;mpStopAllMedia();
-  if(multiplayerSocket){const ws=multiplayerSocket;multiplayerSocket=null;try{ws.close(1000,'player left');}catch{}}
+  if(multiplayerSocket){
+    const ws=multiplayerSocket;multiplayerSocket=null;
+    try{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'leave'}));}catch{}
+    try{ws.close(1000,'player left');}catch{}
+  }
   for(const id of [...peerConnections.keys()])mpClosePeer(id);
   remotePlayers.clear();multiplayerEverConnected=false;mpSetStatus('غير متصل');mpUpdateCount();
 }
@@ -3040,7 +3087,7 @@ async function boardStartScreenShare(){
     return;
   }
   try{
-    const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:20,max:24}},audio:false});
+    const stream=await navigator.mediaDevices.getDisplayMedia({video:{cursor:'always',frameRate:{ideal:20,max:24}},audio:false});
     boardDisplayStream=stream;
     boardShowScreenShare(stream,multiplayerId,multiplayerName,true);
     const track=stream.getVideoTracks()[0];
@@ -3336,4 +3383,183 @@ try{mpInitExitExperience();}catch(error){console.error('[ZOOM LIBRARY] Exit init
 try{teacherControlsInit();}catch(error){console.error('[ZOOM LIBRARY] Teacher controls init error:',error);}
 try{initStudentPasswordModal();}catch(error){console.error('[ZOOM LIBRARY] Student password init error:',error);}
 
-</script></body></html>
+</script><script>
+(function(){
+  const liveLayer=document.getElementById('boardLivePointers');
+  const shareStage=document.getElementById('boardShareStage');
+  const shareVideo=document.getElementById('boardShareVideo');
+  const sharePointerLayer=document.getElementById('boardSharePointerLayer');
+  const remoteBoardPointers=new Map();
+  const remoteSharePointers=new Map();
+  let lastBoardPointerSent=0;
+  let lastSharePointerSent=0;
+  let lastPointerActivity='';
+
+  function sendPacket(packet){
+    if(multiplayerSocket?.readyState!==WebSocket.OPEN)return false;
+    try{multiplayerSocket.send(JSON.stringify(packet));return true;}catch(_){return false;}
+  }
+  function pointerColor(id){
+    return 'hsl('+((typeof mpHue==='function'?mpHue(String(id)):String(id).length*47)%360)+' 78% 48%)';
+  }
+  function removeBoardPointer(id){
+    const entry=remoteBoardPointers.get(id);
+    if(entry?.el)entry.el.remove();
+    remoteBoardPointers.delete(id);
+    updateLiveMonitor();
+  }
+  function applyBoardPointer(packet){
+    const id=String(packet.id||'');
+    if(!id)return;
+    if(!packet.active){removeBoardPointer(id);return;}
+    if(!Number.isFinite(Number(packet.x))||!Number.isFinite(Number(packet.y)))return;
+    let entry=remoteBoardPointers.get(id);
+    if(!entry){
+      const el=document.createElement('div');
+      el.className='boardLivePointer';
+      const label=document.createElement('span');
+      el.appendChild(label);
+      liveLayer?.appendChild(el);
+      entry={el,label,expires:0};
+      remoteBoardPointers.set(id,entry);
+    }
+    entry.label.textContent=String(packet.name||'مشارك').slice(0,28);
+    entry.el.style.setProperty('--pointer-color',pointerColor(id));
+    entry.x=Number(packet.x);entry.y=Number(packet.y);entry.expires=Date.now()+2600;
+    lastPointerActivity='مؤشر '+String(packet.name||'مشارك');
+    updateLiveMonitor();
+  }
+  function renderBoardPointers(){
+    if(!liveLayer)return;
+    for(const [id,entry] of remoteBoardPointers){
+      if(entry.expires<Date.now()){removeBoardPointer(id);continue;}
+      const rect=boardViewport.getBoundingClientRect();
+      const x=entry.x*boardZoom+boardPanX;
+      const y=entry.y*boardZoom+boardPanY;
+      const visible=x>=-20&&y>=-20&&x<=rect.width+20&&y<=rect.height+20;
+      entry.el.style.display=visible?'flex':'none';
+      entry.el.style.left=x+'px';
+      entry.el.style.top=y+'px';
+    }
+  }
+  function sendBoardPointer(event,active){
+    if(!started||!boardOpen||!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN)return;
+    const now=Date.now();
+    if(active&&now-lastBoardPointerSent<38)return;
+    lastBoardPointerSent=now;
+    if(!active){sendPacket({type:'board-pointer',active:false});return;}
+    const rect=boardViewport.getBoundingClientRect();
+    const x=event.clientX-rect.left,y=event.clientY-rect.top;
+    const world=boardScreenToWorld(x,y);
+    sendPacket({type:'board-pointer',active:true,x:world.x,y:world.y});
+  }
+  if(boardViewport){
+    boardViewport.addEventListener('pointermove',event=>sendBoardPointer(event,true),{passive:true});
+    boardViewport.addEventListener('pointerleave',()=>sendBoardPointer(null,false),{passive:true});
+  }
+
+  function removeSharePointer(id){
+    const entry=remoteSharePointers.get(id);
+    if(entry?.el)entry.el.remove();
+    remoteSharePointers.delete(id);
+  }
+  function applySharePointer(packet){
+    const id=String(packet.id||'');
+    if(!id)return;
+    if(!packet.active){removeSharePointer(id);return;}
+    let entry=remoteSharePointers.get(id);
+    if(!entry){
+      const el=document.createElement('div');
+      el.className='boardSharePointer';
+      const label=document.createElement('span');
+      el.appendChild(label);sharePointerLayer?.appendChild(el);
+      entry={el,label};remoteSharePointers.set(id,entry);
+    }
+    const x=Math.max(0,Math.min(1,Number(packet.x)||0));
+    const y=Math.max(0,Math.min(1,Number(packet.y)||0));
+    entry.el.style.left=(x*100)+'%';entry.el.style.top=(y*100)+'%';
+    entry.label.textContent=String(packet.name||'المؤشر').slice(0,28);
+  }
+  function sendSharePointer(event,active){
+    if(!screenShareState?.active||screenShareState.ownerId!==multiplayerId||!boardDisplayStream)return;
+    const now=Date.now();
+    if(active&&now-lastSharePointerSent<45)return;
+    lastSharePointerSent=now;
+    if(!active){sendPacket({type:'screen-pointer',active:false});return;}
+    const rect=shareVideo.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
+    sendPacket({type:'screen-pointer',active:true,x:(event.clientX-rect.left)/rect.width,y:(event.clientY-rect.top)/rect.height});
+  }
+  shareStage?.addEventListener('pointermove',event=>sendSharePointer(event,true),{passive:true});
+  shareStage?.addEventListener('pointerleave',()=>sendSharePointer(null,false),{passive:true});
+
+  function updateLiveMonitor(){
+    const people=remotePlayers.size+(started?1:0);
+    const boardText=teacherBoardOpen||boardOpen?'مفتوحة':'مغلقة';
+    const shareText=screenShareState?.active?(screenShareState.ownerId===multiplayerId?'أنت تشارك':('مشاركة '+(screenShareState.name||'مشارك'))):'لا توجد';
+    const cursorCount=remoteBoardPointers.size;
+    const values={
+      teacherLivePeople:String(people),
+      teacherLiveCursors:String(cursorCount),
+      teacherLiveBoard:boardText,
+      teacherLiveShare:shareText,
+      shareMonitorPeople:'الحضور: '+people+' متصل',
+      shareMonitorBoard:'السبورة: '+boardText,
+      shareMonitorCursors:'المؤشرات الحية: '+cursorCount
+    };
+    for(const [id,value] of Object.entries(values)){
+      const node=document.getElementById(id);if(node)node.textContent=value;
+    }
+    const activity=document.getElementById('teacherLiveActivity');
+    if(activity)activity.textContent=lastPointerActivity|| (screenShareState?.active?'البث المباشر ظاهر داخل مساحة المشاركة.':'كل تحركات السبورة والمشاركة تظهر هنا مباشرة.');
+    const focus=document.getElementById('teacherFocusShare');
+    if(focus)focus.disabled=!screenShareState?.active;
+  }
+  document.getElementById('teacherFocusShare')?.addEventListener('click',()=>{
+    if(!screenShareState?.active){toast('لا توجد شاشة مشتركة حاليًا.');return;}
+    shareStage?.classList.add('on');shareStage?.classList.remove('folded');
+    shareStage?.setAttribute('aria-hidden','false');
+    shareStage?.scrollIntoView?.({block:'nearest'});
+    updateLiveMonitor();
+  });
+  document.getElementById('teacherRefreshMonitor')?.addEventListener('click',()=>{
+    updateLiveMonitor();renderBoardPointers();toast('تم تحديث بيانات المراقبة الحية.');
+  });
+
+  const previousMessageHandler=mpHandleMessage;
+  mpHandleMessage=function(event){
+    let data=null;try{data=JSON.parse(event.data);}catch(_){}
+    if(data?.type==='teacher-session-replaced'||data?.type==='room-ended'||data?.type==='room-deleted'){
+      const message=data.message||'تم إنهاء اتصال الفصل.';
+      multiplayerManualClose=true;
+      try{mpDisconnect();}catch(_){}
+      started=false;
+      game.classList.remove('show');
+      home.style.display='flex';
+      document.getElementById('teacherControlButton')?.classList.remove('on');
+      document.getElementById('teacherControlButton')?.setAttribute('hidden','');
+      toast(message);
+      return;
+    }
+    previousMessageHandler(event);
+    if(data?.type==='board-pointer')applyBoardPointer(data);
+    if(data?.type==='screen-pointer')applySharePointer(data);
+    if(data?.type==='leave'){
+      removeBoardPointer(String(data.id||''));
+      removeSharePointer(String(data.id||''));
+    }
+    if(data?.type==='snapshot'){
+      for(const id of [...remoteBoardPointers.keys()])removeBoardPointer(id);
+      for(const id of [...remoteSharePointers.keys()])removeSharePointer(id);
+    }
+    if(data?.type==='screen-share-state'&&!data.active){
+      for(const id of [...remoteSharePointers.keys()])removeSharePointer(id);
+    }
+    if(data?.type==='screen-share-state'||data?.type==='board-state'||data?.type==='player'||data?.type==='leave'||data?.type==='hand-raise-result')updateLiveMonitor();
+  };
+  window.setInterval(()=>{renderBoardPointers();updateLiveMonitor();},180);
+  updateLiveMonitor();
+})();
+</script>
+</body></html>
