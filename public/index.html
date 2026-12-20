@@ -1226,7 +1226,7 @@ const startPos={x:800,y:650};
 const keys=new Set(),touchDirs=new Set();
 // Multiplayer state: each room is coordinated by a Cloudflare Durable Object.
 const remotePlayers=new Map();
-let multiplayerSocket=null, multiplayerSocketRoom='', multiplayerRoom='zoom-library', multiplayerName='لاعب', multiplayerId='';
+let multiplayerSocket=null, multiplayerSocketRoom='', multiplayerRoom='zoom-library', multiplayerName='لاعب', multiplayerId='', multiplayerLeaveToken='';
 let multiplayerRole='student', multiplayerAvatar='red', multiplayerTeacherToken='', multiplayerClassTitle='';
 let multiplayerRoomPassword='',roomChatEnabled=true,mpChatUnreadCount=0,studentPasswordResolve=null;
 let multiplayerManualClose=false, multiplayerEverConnected=false, multiplayerReconnectTimer=0, multiplayerReconnectDelay=1800;
@@ -1411,6 +1411,7 @@ function mpHandleMessage(event){
     return;
   }
   if(data.type==='snapshot'){
+    multiplayerLeaveToken=String(data.leaveToken||'');
     remotePlayers.clear();(Array.isArray(data.players)?data.players:[]).forEach(mpReceivePlayer);mpUpdateCount();
     roomChatEnabled=data.chatEnabled!==false;mpUpdateChatState();
     if(data.boardPermissions)mpApplyBoardPermissions(data.boardPermissions);
@@ -1637,6 +1638,31 @@ function mpDisconnect(){
   clearTimeout(multiplayerReconnectTimer);
 
   const ws=multiplayerSocket;
+  const leaveRoom=mpSafeRoom(multiplayerSocketRoom||multiplayerRoom);
+  const leaveId=String(multiplayerId||'');
+  const leaveToken=String(multiplayerLeaveToken||'');
+
+  // Directory leave is sent independently from websocket closure; this makes
+  // the home-page roster update even if a browser drops the close frame.
+  if(leaveRoom&&leaveId&&leaveToken){
+    try{
+      fetch('/api/rooms/leave',{
+        method:'POST',
+        headers:{'content-type':'application/json'},
+        cache:'no-store',
+        keepalive:true,
+        body:JSON.stringify({room:leaveRoom,id:leaveId,sessionToken:leaveToken})
+      }).then(async response=>{
+        let result={};try{result=await response.json();}catch(_){}
+        if(!response.ok||result.ok===false){
+          console.warn('[ZOOM LIBRARY] directory leave was not confirmed',result.error||response.status);
+        }else{
+          console.info('[ZOOM LIBRARY] directory presence cleared',leaveRoom);
+        }
+      }).catch(error=>console.warn('[ZOOM LIBRARY] directory leave request failed',error));
+    }catch(error){console.warn('[ZOOM LIBRARY] directory leave could not start',error);}
+  }
+  multiplayerLeaveToken='';
 
   // Send final room state while the WebSocket is still available.
   try{
@@ -1724,6 +1750,14 @@ function mpDisconnect(){
 function mpTick(){
   mpUpdateCount();mpSendState(false);
 }
+window.addEventListener('pagehide',()=>{
+  const room=mpSafeRoom(multiplayerSocketRoom||multiplayerRoom);
+  if(!room||!multiplayerId||!multiplayerLeaveToken)return;
+  try{
+    const body=JSON.stringify({room,id:multiplayerId,sessionToken:multiplayerLeaveToken});
+    fetch('/api/rooms/leave',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:true}).catch(()=>{});
+  }catch(_){}
+});
 function mpDrawNameBadge(name,footX,footY,color,handRaised=false){
   const label=mpSafeName(name)+(handRaised?' ✋':''),font='bold 11px Tahoma,Arial';
   ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';
@@ -1941,6 +1975,7 @@ function begin(){
   roomChatEnabled=true;localMediaPolicy={audioLocked:false,videoLocked:false};teacherRoomMediaPolicy={audio:{mode:'all',allowedIds:[]},video:{mode:'all',allowedIds:[]}};mpSyncMediaPolicyVisibility();mpToggleMediaPolicyMenu(false);mpSetChatUnread(0);mpUpdateChatState();
   const chatHost=document.getElementById('mpChatMessages');if(chatHost)chatHost.innerHTML='<div class="mpChatEmpty">ابدأ المحادثة مع الموجودين في هذا الفصل.</div>';document.getElementById('mpChatPanel')?.classList.remove('on');
   multiplayerId=mpMakeId();
+  multiplayerLeaveToken='';
   home.style.display='none';game.classList.add('show');started=true;resize();player.x=startPos.x;player.y=startPos.y;
   // Initialize teacher controls independently when the room opens.
   try{teacherControlsOnRoomReady();}catch(error){console.error('[ZOOM LIBRARY] teacher controls init failed',error);}
