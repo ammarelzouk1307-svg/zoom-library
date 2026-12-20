@@ -1013,6 +1013,12 @@ function mpHandleMessage(event){
       if(data.message)toast(data.message);
     }
   }
+  else if(data.type==='teacher-session-replaced'){
+    multiplayerManualClose=true;
+    clearTimeout(multiplayerReconnectTimer);
+    toast('تم فتح الفصل من جلسة مدرس أخرى. تم إنهاء الجلسة القديمة.');
+    setTimeout(()=>{mpDisconnect();started=false;game.classList.remove('show');home.style.display='flex';},180);
+  }
   else if(data.type==='teacher-media-control'){
     if(multiplayerRole==='student'&&data.enabled===false){
       const kind=data.kind==='video'?'video':'audio';
@@ -1325,8 +1331,7 @@ function begin(){
   multiplayerId=mpMakeId();
   home.style.display='none';game.classList.add('show');started=true;resize();player.x=startPos.x;player.y=startPos.y;
   try{quizOnRoomReady();}catch(error){console.error('[ZOOM LIBRARY] quiz panel init failed',error);toast('دخلت الفصل، لكن لوحة التحدي لم تفتح بشكل كامل.');}
-  // Refresh the teacher-only shortcut after the room role and owner token are set.
-  teacherControlsOnRoomReady();
+  // Room controls are initialized by quizOnRoomReady; do not run setup twice.
   scale=Math.max(vw/WORLD.w,vh/WORLD.h)*(vw<700?1.46:1.22);
   camX=clamp(player.x-vw/(2*scale),0,WORLD.w-vw/scale);camY=clamp(player.y-vh/(2*scale),0,WORLD.h-vh/scale);
   teacherBoardOpen=false;boardOpen=false;boardMinimized=false;whiteboardModal.classList.remove('on','teacherLocked');document.getElementById('boardMiniDock')?.classList.remove('on');
