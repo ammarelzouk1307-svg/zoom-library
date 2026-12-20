@@ -975,6 +975,11 @@ function mpHandleMessage(event){
   else if(data.type==='chat-settings'){roomChatEnabled=!!data.enabled;mpUpdateChatState();toast(roomChatEnabled?'المدرّس فتح الشات':'المدرّس أوقف الشات');}
   else if(data.type==='chat-clear'){mpClearChatMessages();}
   else if(data.type==='chat-blocked'){toast(data.message||'الشات مغلق من المدرّس');}
+  else if(data.type==='teacher-control-result'&&multiplayerRole==='teacher'){
+    const status=document.getElementById('teacherControlStatus');
+    if(status)status.textContent=data.message|| (data.ok?'تم تنفيذ الأمر.':'تعذر تنفيذ الأمر.');
+    if(!data.ok)toast(data.message||'تعذر تنفيذ أمر التحكم.');
+  }
   else if(data.type==='teacher-media-policy'){
     if(multiplayerRole==='student'){
       localMediaPolicy={audioLocked:!!data.audioLocked,videoLocked:!!data.videoLocked};
@@ -2603,6 +2608,10 @@ function teacherControlsOnRoomReady(){
   if(multiplayerRole==='teacher'){teacherRenderStudents();mpUpdateChatState();}
 }
 function quizInit(){
+  ['quizTeacherPanel','quizStudentPanel','teacherControlPanel'].forEach(id=>{
+    const panel=document.getElementById(id);
+    if(panel){panel.classList.remove('on');panel.setAttribute('aria-hidden','true');}
+  });
   // Move modal panels outside the game canvas/screen stacking context so they
   // remain visible and clickable on desktop and mobile.
   ['quizTeacherPanel','quizStudentPanel','teacherControlPanel'].forEach(id=>{
