@@ -557,12 +557,115 @@
  .teacherControlHeadActions{gap:5px}
  .teacherHeaderQuizBtn{min-height:32px;padding:0 9px;font-size:10px}
 }
+
+/* ZOOM LIBRARY — redesigned portal and classroom controls */
+.home{background:radial-gradient(ellipse at 78% 18%,#65421f 0,#2a1b11 38%,#090706 100%)}
+.home:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 14% 72%,#e8b75c12,transparent 28%),linear-gradient(135deg,transparent 0 48%,#e8b75c08 48.2% 48.5%,transparent 48.7%)}
+.portalHomeCard{z-index:1;width:min(96vw,1120px);max-height:93dvh;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:stretch;gap:clamp(14px,2.5vw,28px);padding:clamp(15px,2.3vw,28px);text-align:initial;border:1px solid #e4b65b66;border-radius:30px;background:linear-gradient(145deg,#21170feb,#0d0a08f5);box-shadow:0 35px 110px #000c,inset 0 1px 0 #ffffff12;backdrop-filter:blur(18px)}
+.portalHero{position:relative;min-width:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:clamp(22px,3.3vw,38px);border:1px solid #f1c87544;border-radius:24px;background:radial-gradient(circle at 80% 10%,#d79b3b28,transparent 34%),linear-gradient(150deg,#4a3019d9,#1c130df2 62%,#100b08);text-align:right}
+.portalHero:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.42;background:repeating-linear-gradient(135deg,transparent 0 36px,#ffe0a308 37px 38px)}
+.portalHero>*{position:relative}
+.portalHeroTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.portalHero .emblem{width:66px;height:62px;margin:0;border-radius:17px;font-size:33px;box-shadow:0 0 35px #e8b75c24}
+.portalLiveBadge{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #f3ce8055;border-radius:999px;background:#fff1;color:#f5dba8;font-size:10px;font-weight:800}
+.portalLiveBadge i{width:7px;height:7px;border-radius:50%;background:#60d79b;box-shadow:0 0 0 4px #60d79b20}
+.portalHero .logo{font-size:clamp(48px,6vw,76px);text-align:right;letter-spacing:5px}
+.portalHero .sub{margin:0;color:#f3cf8b;font-size:13px;letter-spacing:3px;text-align:right}
+.portalHeroTitle{margin:26px 0 8px;color:#fff0ce;font-size:clamp(21px,3vw,31px);line-height:1.4}
+.portalHero .desc{max-width:470px;margin:0;color:#d7c4a8;font-size:13px;line-height:2;text-align:right}
+.portalFeatureGrid{display:grid;gap:9px;margin-top:24px}
+.portalFeature{display:grid;grid-template-columns:42px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:10px 12px;border:1px solid #e9c47a24;border-radius:14px;background:#ffffff08}
+.portalFeature>span{grid-row:1/3;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#e8b75c1b;font-size:21px}
+.portalFeature b{color:#ffe5b2;font-size:11px}
+.portalFeature small{margin-top:3px;color:#bba787;font-size:9px}
+.portalHeroFoot{display:flex;justify-content:space-between;gap:10px;margin-top:26px;padding-top:13px;border-top:1px solid #e9c47a2b;color:#b89d74;font-size:9px}
+.portalMain{min-width:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(7px,1.5vw,20px);border:1px solid #ffffff12;border-radius:23px;background:linear-gradient(160deg,#ffffff08,#ffffff03)}
+.portalSection{width:100%;max-width:100%}
+.portalTitle{margin:4px 0 18px;color:#ffe0a3;font-size:21px}
+.portalLabel{font-size:12px}
+.portalLabel input,.roomSearchRow input{padding:13px 14px;border-color:#d8a74b55;background:#090807}
+.roleChoice{min-height:48px;transition:transform .18s,box-shadow .18s,border-color .18s}
+.roleChoice:hover,.avatarChoice:hover{transform:translateY(-2px);box-shadow:0 9px 22px #0005}
+.avatarChoice{background:linear-gradient(155deg,#302116,#17100c);border-color:#b78a4c66}
+.portalPrivacy{font-size:10px}
+.portalPrimary{min-height:48px;border-radius:14px;font-size:14px;box-shadow:0 10px 26px #d18e302b}
+.portalWelcome{background:#ffffff08}
+.portalRoomCard{background:linear-gradient(145deg,#2b1d12ed,#110c09f5);box-shadow:0 8px 22px #0003}
+.portalFooterActions{margin-top:auto}
+.portalMain .smallNote{margin:14px 0 0;text-align:center;line-height:1.8;color:#9d8769}
+#mpParticipants{border:1px solid #e8b75c77;border-radius:17px;background:linear-gradient(145deg,#21170ef2,#0c0908f5);box-shadow:0 15px 42px #0009;backdrop-filter:blur(18px)}
+#mpParticipants .mpPanelHead{height:42px;flex-basis:42px;padding:0 13px;background:linear-gradient(120deg,#493019,#25180f);font-size:12px}
+.mpPersonRow{padding:7px;border:1px solid #ffffff0b;border-radius:11px;background:#ffffff08}
+.mpPersonRow.handRaised{border-color:#e8b75c88;background:#e8b75c17;box-shadow:inset 0 0 0 1px #e8b75c18}
+.mpPersonRow.handRaised .mpPersonDetails small{color:#ffd98b;font-weight:900}
+.mpSocialBar{position:fixed!important;z-index:38;top:auto!important;right:auto!important;left:50%!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;transform:translateX(-50%)!important;flex-direction:row!important;align-items:center;gap:8px;padding:8px;border:1px solid #e6bd6e77;border-radius:20px;background:linear-gradient(145deg,#21170ef2,#0d0908f5);box-shadow:0 15px 42px #000b,0 0 28px #dca94b1c;backdrop-filter:blur(18px)}
+.mpSocialBar button{width:48px!important;height:46px!important;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;border:1px solid #d9ad5e66!important;border-radius:14px!important;background:linear-gradient(145deg,#392718,#1a120d)!important;color:#ffe7b8!important;font-size:21px!important;box-shadow:0 5px 16px #0007;transition:transform .16s,background .16s}
+.mpSocialBar button:active{transform:scale(.94)}
+.mpSocialBar button#mpRaiseHandToggle{width:auto!important;min-width:112px!important;font-size:19px!important}
+#mpRaiseHandToggle small{font:800 10px Tahoma,Arial,sans-serif;white-space:nowrap}
+#mpRaiseHandToggle.on{border-color:#f7d68c!important;background:linear-gradient(135deg,#ffdf91,#bd7b2d)!important;color:#261707!important;box-shadow:0 0 0 3px #e8b75c24,0 7px 18px #0007}
+.mpEmojiPicker{position:fixed!important;top:auto!important;right:auto!important;left:50%!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;transform:translateX(-50%)!important;width:min(220px,calc(100vw - 26px))!important;padding:12px!important;border:1px solid #e8b75c99!important;border-radius:18px!important;background:#17100df5!important;box-shadow:0 18px 50px #000c!important;backdrop-filter:blur(16px)}
+.mpChatPanel{position:fixed!important;top:auto!important;right:auto!important;left:50%!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;transform:translateX(-50%)!important;width:min(360px,calc(100vw - 24px))!important;height:min(430px,58dvh)!important;border:1px solid #e8b75c99!important;border-radius:19px!important;background:linear-gradient(150deg,#21170efc,#0d0908fc)!important;box-shadow:0 20px 60px #000c!important;backdrop-filter:blur(18px)}
+.mpChatPanel>header{height:48px;background:linear-gradient(120deg,#493019,#25180f);font-size:13px}
+.mpChatMessages{padding:12px}
+#mpChatForm{padding:10px}
+#mpChatInput{padding:11px;font-size:12px}
+#mpChatForm button{min-width:62px}
+.topbar{z-index:14}
+.brand{border-color:#e8b75c66;box-shadow:0 8px 25px #0006;backdrop-filter:blur(14px)}
+.tool{border-color:#e8b75c77;box-shadow:0 7px 20px #0007;backdrop-filter:blur(14px)}
+@media(max-width:760px){
+ .portalHomeCard{grid-template-columns:1fr;gap:11px;max-height:96dvh;padding:11px;border-radius:22px}
+ .portalHero{padding:18px;border-radius:17px}
+ .portalHeroTop{margin-bottom:5px}
+ .portalHero .emblem{width:48px;height:46px;font-size:26px}
+ .portalHero .logo{font-size:48px}
+ .portalHeroTitle{margin:12px 0 5px;font-size:20px}
+ .portalHero .desc{font-size:11px;line-height:1.75}
+ .portalFeatureGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:12px}
+ .portalFeature{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px}
+ .portalFeature>span{width:29px;height:29px;font-size:16px}
+ .portalFeature b{font-size:9px}
+ .portalFeature small{font-size:8px;line-height:1.5}
+ .portalHeroFoot{margin-top:12px;padding-top:8px;font-size:8px}
+ .portalMain{padding:13px;border-radius:17px}
+ .portalTitle{font-size:17px;margin-bottom:11px}
+ .avatarChoices{gap:5px}
+ .avatarChoice{height:83px}
+ .avatarPreview{width:38px;height:68px;background-size:38px 295px}
+ #mpMediaDock{bottom:88px!important}
+ .mpSocialBar{width:max-content;max-width:calc(100vw - 16px);gap:6px;padding:6px}
+ .mpSocialBar button{width:43px!important;height:43px!important;padding:0 9px}
+ .mpSocialBar button#mpRaiseHandToggle{min-width:102px!important}
+ .mpSocialBar button#mpRaiseHandToggle small{font-size:9px}
+ .mpChatPanel{width:calc(100vw - 22px)!important;max-height:55dvh!important}
+ .mpEmojiPicker{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
+}
+@media(max-width:390px){
+ .portalFeatureGrid{grid-template-columns:1fr}
+ .portalFeature{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto}
+ .portalFeature>span{grid-row:1/3}
+ .portalHeroFoot{display:none}
+ .mpSocialBar button#mpRaiseHandToggle{min-width:90px!important}
+}
+
 </style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
-    <div class="emblem">📚</div><div class="logo">ZOOM</div><div class="sub">LIBRARY CLASSROOM</div>
-    <p class="desc">فصل افتراضي داخل مكتبة زووم. سجّل باسم مستعار، واختر شخصيتك، ثم أنشئ فصلًا كمدرّس أو ادخل فصلًا كطالب.</p>
-
+    <div class="portalHero">
+      <div class="portalHeroTop"><div class="emblem">📚</div><span class="portalLiveBadge"><i></i> مساحة تعليمية تفاعلية</span></div>
+      <div class="logo">ZOOM</div>
+      <div class="sub">LIBRARY CLASSROOM</div>
+      <h1 class="portalHeroTitle">فصلك الدراسي… بشكل جديد</h1>
+      <p class="desc">ادخل إلى مكتبة زووم، قابل زملاءك، تحرّك داخل الفصل، وتواصل بالصوت والشات والسبورة في مساحة واحدة.</p>
+      <div class="portalFeatureGrid">
+        <div class="portalFeature"><span>🧑‍🏫</span><b>تحكم للمدرّس</b><small>إدارة الطلاب وأدوات الفصل</small></div>
+        <div class="portalFeature"><span>🗣️</span><b>تفاعل مباشر</b><small>شات وإيموجي ورفع اليد</small></div>
+        <div class="portalFeature"><span>📝</span><b>سبورة مشتركة</b><small>شرح ورسم ومشاركة الأفكار</small></div>
+      </div>
+      <div class="portalHeroFoot"><span>✦ تجربة فصل افتراضي</span><span>آمنة • بسيطة • تفاعلية</span></div>
+    </div>
+    <div class="portalMain">
     <div id="profileSetup" class="portalSection" dir="rtl">
       <h2 class="portalTitle">بيانات الدخول</h2>
       <label class="portalLabel">اسمك داخل الفصل<input id="profileName" maxlength="16" autocomplete="nickname" placeholder="اكتب اسمًا مستعارًا"></label>
@@ -600,6 +703,7 @@
       <div class="portalFooterActions"><button type="button" id="editProfile">تعديل بياناتي</button><button type="button" id="logoutProfile">تسجيل الخروج</button></div>
     </div>
     <div class="smallNote">استخدم WASD أو الأسهم للتحرك • على الهاتف استخدم أزرار الاتجاهات</div>
+    </div>
   </div>
 </section>
 <section class="screen game" id="game"><canvas id="world"></canvas>
@@ -642,7 +746,11 @@
 </div>
 <div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b><button class="mpCopy" id="mpCopyRoom" type="button" title="نسخ رابط دعوة الغرفة">دعوة</button></div><div class="tools"><button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button><button class="tool" id="help" title="طريقة اللعب">؟</button><button class="tool" id="reset" title="إعادة المكان">↺</button><button class="tool" id="full" title="ملء الشاشة">⛶</button><button class="tool" id="homeBtn" title="الرئيسية">⌂</button></div></div>
 <div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span></div><div id="mpParticipantsList"></div></div>
-<div class="mpSocialBar" id="mpSocialBar"><button type="button" id="mpEmojiToggle">😊</button><button type="button" id="mpChatToggle" aria-label="فتح الشات">💬<span id="mpChatBadge" class="mpChatBadge" hidden>0</span></button></div>
+<div class="mpSocialBar" id="mpSocialBar" aria-label="أدوات التفاعل">
+  <button type="button" id="mpEmojiToggle" aria-label="إرسال تفاعل" title="الإيموجي">😊</button>
+  <button type="button" id="mpChatToggle" aria-label="فتح الشات" title="شات الفصل">💬<span id="mpChatBadge" class="mpChatBadge" hidden>0</span></button>
+  <button type="button" id="mpRaiseHandToggle" aria-label="رفع اليد" aria-pressed="false" title="اطلب التحدث"><span>✋</span><small>رفع اليد</small></button>
+</div>
 <div class="mpEmojiPicker" id="mpEmojiPicker"><button type="button">😂</button><button type="button">❤️</button><button type="button">👏</button><button type="button">🔥</button><button type="button">👍</button><button type="button">😮</button><button type="button">🎉</button><button type="button">😎</button><button type="button">🤔</button><button type="button">💯</button><button type="button">🥳</button><button type="button">🙌</button></div>
 <div class="mpReactionLayer" id="mpReactionLayer" aria-hidden="true"></div>
 <button type="button" id="mpChatEdgeNotice" class="mpChatEdgeNotice" aria-label="فتح الرسائل"><span class="mpChatEdgeDot"></span><strong>الرسائل</strong><b id="mpChatUnreadCount">0</b></button>
@@ -912,16 +1020,37 @@ function mpUpdateCount(){
   mpRenderParticipants();
 }
 let mpParticipantsSignature='';
+let localHandRaised=false;
+function mpUpdateHandButton(){
+  const button=document.getElementById('mpRaiseHandToggle');
+  if(!button)return;
+  button.classList.toggle('on',localHandRaised);
+  button.setAttribute('aria-pressed',String(localHandRaised));
+  const label=button.querySelector('small');
+  if(label)label.textContent=localHandRaised?'إلغاء اليد':'رفع اليد';
+  button.title=localHandRaised?'إلغاء طلب التحدث':'اطلب التحدث';
+}
+function mpToggleHandRaise(){
+  if(multiplayerRole!=='student'){toast('رفع اليد متاح للطلاب داخل الفصل');return;}
+  if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصل بالفصل أولًا');return;}
+  const next=!localHandRaised;
+  try{
+    multiplayerSocket.send(JSON.stringify({type:'hand-raise',raised:next}));
+    localHandRaised=next;
+    mpUpdateHandButton();
+    mpRenderParticipants();
+  }catch{toast('تعذر إرسال طلب التحدث');}
+}
 function mpRenderParticipants(){
   const host=document.getElementById('mpParticipantsList');if(!host)return;
   const people=[];
-  if(multiplayerId)people.push({id:multiplayerId,name:multiplayerName,role:multiplayerRole,avatar:multiplayerAvatar,video:localVideoOn,me:true});
+  if(multiplayerId)people.push({id:multiplayerId,name:multiplayerName,role:multiplayerRole,avatar:multiplayerAvatar,video:localVideoOn,handRaised:localHandRaised,me:true});
   for(const person of remotePlayers.values())people.push(person);
   people.sort((a,b)=>(a.role==='teacher'?-1:1)-(b.role==='teacher'?-1:1));
   const signature=people.map(person=>{
     const stream=person.me?localMediaStream:remoteMediaStreams.get(person.id);
     const track=stream?.getVideoTracks().find(t=>t.readyState==='live'&&t.enabled);
-    return [person.id,person.name,person.role,mpAvatarKey(person.avatar),person.video?1:0,stream?.id||'',track?.id||'',track?.muted?1:0].join(':');
+    return [person.id,person.name,person.role,mpAvatarKey(person.avatar),person.video?1:0,person.handRaised?1:0,stream?.id||'',track?.id||'',track?.muted?1:0].join(':');
   }).join('|');
   if(signature===mpParticipantsSignature)return;
   mpParticipantsSignature=signature;
@@ -932,7 +1061,8 @@ function mpRenderParticipants(){
     const avatar=document.createElement('span');avatar.className='mpPersonAvatar';mpSetCharacterPreview(avatar,person.avatar);
     const details=document.createElement('span');details.className='mpPersonDetails';
     const name=document.createElement('b');name.textContent=(person.name||'لاعب')+(person.me?' (أنت)':'');
-    const role=document.createElement('small');role.textContent=person.role==='teacher'?'مدرّس':'طالب';
+    const role=document.createElement('small');role.textContent=(person.role==='teacher'?'مدرّس':'طالب')+(person.handRaised?' • ✋ يطلب التحدث':'');
+    if(person.handRaised)row.classList.add('handRaised');
     details.append(name,role);
     const dot=document.createElement('i');dot.className='mpPersonDot';
     row.append(avatar,details,dot);
@@ -957,7 +1087,7 @@ function mpReceivePlayer(raw){
   if(!raw||!raw.id||raw.id===multiplayerId)return;
   const x=Number(raw.x),y=Number(raw.y);if(!Number.isFinite(x)||!Number.isFinite(y))return;
   const now=performance.now();let p=remotePlayers.get(String(raw.id));
-  const data={id:String(raw.id),name:mpSafeName(raw.name),role:raw.role==='teacher'?'teacher':'student',avatar:mpAvatarKey(raw.avatar),audio:!!raw.audio,video:!!raw.video,audioLocked:!!raw.audioLocked,videoLocked:!!raw.videoLocked,targetX:Math.max(0,Math.min(WORLD.w,x)),targetY:Math.max(0,Math.min(WORLD.h,y)),dir:Math.max(0,Math.min(3,Number(raw.dir)||0)),walk:Number(raw.walk)||0,moving:!!raw.moving,lastSeen:now};
+  const data={id:String(raw.id),name:mpSafeName(raw.name),role:raw.role==='teacher'?'teacher':'student',avatar:mpAvatarKey(raw.avatar),audio:!!raw.audio,video:!!raw.video,audioLocked:!!raw.audioLocked,videoLocked:!!raw.videoLocked,handRaised:!!raw.handRaised,targetX:Math.max(0,Math.min(WORLD.w,x)),targetY:Math.max(0,Math.min(WORLD.h,y)),dir:Math.max(0,Math.min(3,Number(raw.dir)||0)),walk:Number(raw.walk)||0,moving:!!raw.moving,lastSeen:now};
   if(p){Object.assign(p,data);}else{p={...data,x:data.targetX,y:data.targetY,hue:mpHue(data.id)};remotePlayers.set(data.id,p);}
   if(p.audio||p.video||localAudioOn||localVideoOn){mpEnsurePeer(p.id);if(multiplayerId.localeCompare(p.id)<0)mpNegotiatePeer(p.id);}
   mpUpdateCount();
@@ -1018,6 +1148,11 @@ function mpHandleMessage(event){
     }
   }
   else if(data.type==='teacher-kicked'){toast('قام المدرّس بإخراجك من الفصل.');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},650);}
+  else if(data.type==='hand-raise'){
+    const person=remotePlayers.get(String(data.id));
+    if(person){person.handRaised=!!data.raised;mpRenderParticipants();}
+    if(data.raised&&multiplayerRole==='teacher')toast((data.name||'طالب')+' رفع يده ليتحدث ✋');
+  }
   else if(data.type==='reaction'){mpShowReaction(data);}
   else if(data.type==='room-deleted'){toast(data.message||'تم حذف الفصل');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';},700);}
 }
@@ -1073,6 +1208,7 @@ function mpSendReaction(emoji){
 (()=>{
   const picker=document.getElementById('mpEmojiPicker');
   document.getElementById('mpEmojiToggle')?.addEventListener('click',()=>picker?.classList.toggle('on'));
+  document.getElementById('mpRaiseHandToggle')?.addEventListener('click',mpToggleHandRaise);
   picker?.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{mpSendReaction(button.textContent);picker.classList.remove('on');}));
   document.getElementById('mpChatToggle')?.addEventListener('click',()=>{if(document.getElementById('mpChatPanel')?.classList.contains('on'))document.getElementById('mpChatPanel')?.classList.remove('on');else mpOpenChatPanel();});
   document.getElementById('mpChatEdgeNotice')?.addEventListener('click',mpOpenChatPanel);
@@ -1313,7 +1449,7 @@ function begin(){
   multiplayerTeacherToken=multiplayerRole==='teacher'?(pendingJoin.ownerToken||''):'';
   multiplayerClassTitle=pendingJoin.title||'فصل زووم';
   multiplayerRoomPassword=multiplayerRole==='student'?String(pendingJoin.password||''):'';
-  roomChatEnabled=true;mpSetChatUnread(0);mpUpdateChatState();
+  roomChatEnabled=true;localHandRaised=false;mpUpdateHandButton();mpSetChatUnread(0);mpUpdateChatState();
   const chatHost=document.getElementById('mpChatMessages');if(chatHost)chatHost.innerHTML='<div class="mpChatEmpty">ابدأ المحادثة مع الموجودين في هذا الفصل.</div>';document.getElementById('mpChatPanel')?.classList.remove('on');
   multiplayerId=mpMakeId();
   home.style.display='none';game.classList.add('show');started=true;resize();player.x=startPos.x;player.y=startPos.y;
