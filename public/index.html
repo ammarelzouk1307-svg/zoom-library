@@ -1346,7 +1346,11 @@ function mpReceivePlayer(raw){
   const now=performance.now();let p=remotePlayers.get(String(raw.id));
   const data={id:String(raw.id),name:mpSafeName(raw.name),role:raw.role==='teacher'?'teacher':'student',avatar:mpAvatarKey(raw.avatar),audio:!!raw.audio,video:!!raw.video,audioLocked:!!raw.audioLocked,videoLocked:!!raw.videoLocked,handRaised:!!raw.handRaised,targetX:Math.max(0,Math.min(WORLD.w,x)),targetY:Math.max(0,Math.min(WORLD.h,y)),dir:Math.max(0,Math.min(3,Number(raw.dir)||0)),walk:Number(raw.walk)||0,moving:!!raw.moving,lastSeen:now};
   if(p){Object.assign(p,data);}else{p={...data,x:data.targetX,y:data.targetY,hue:mpHue(data.id)};remotePlayers.set(data.id,p);}
-  if(p.audio||p.video||localAudioOn||localVideoOn){mpEnsurePeer(p.id);if(multiplayerId.localeCompare(p.id)<0)mpNegotiatePeer(p.id);}
+  if(p.audio||p.video||localAudioOn||localVideoOn||boardDisplayStream||(screenShareState?.active&&(screenShareState.ownerId===p.id||screenShareState.ownerId===multiplayerId))){
+    mpEnsurePeer(p.id);
+    if(multiplayerId.localeCompare(p.id)<0)mpNegotiatePeer(p.id);
+    if(screenShareState?.active&&screenShareState.ownerId===multiplayerId)window.setTimeout(()=>mpNegotiatePeer(p.id),350);
+  }
   mpUpdateCount();
 }
 function mpHue(id){let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;return h%360;}
@@ -1730,7 +1734,10 @@ function begin(){
   multiplayerName=mpSafeName(portalProfile?.name||'لاعب');
   multiplayerAvatar=mpAvatarKey(portalProfile?.avatar||'red');
   multiplayerRole=pendingJoin.role==='teacher'?'teacher':'student';
+  boardPermissions={allowStudentEdit:false,allowStudentShare:false};
+  screenShareState=null;remoteScreenShareStreams.clear();
   localHandRaised=false;
+  mpApplyBoardPermissions(boardPermissions);
   mpSyncMediaPolicyVisibility();
   multiplayerRoom=mpSafeRoom(pendingJoin.code);
   if(multiplayerRole==='teacher'){boardLoad();}
@@ -2099,7 +2106,15 @@ async function mpHandleSignal(from,payload){
   }catch(error){console.warn('WebRTC signal failed',error);}
 }
 function mpClosePeer(id){const pc=peerConnections.get(id);if(pc){try{pc.close();}catch{}peerConnections.delete(id);}remoteIceQueues.delete(id);remoteMediaStreams.delete(id);remoteScreenShareStreams.delete(id);mpRemoveTile(id);}
-function mpStopAllMedia(){if(boardDisplayStream)boardStopScreenShare('انتهت مشاركة الشاشة عند الخروج');for(const id of [...peerConnections.keys()])mpClosePeer(id);for(const track of localMediaStream?.getTracks()||[])track.stop();localMediaStream=null;localAudioOn=false;localVideoOn=false;mpRemoveTile(multiplayerId);mpSendMediaState();}
+function mpStopAllMedia(){
+  if(boardDisplayStream)boardStopScreenShare('انتهت مشاركة الشاشة عند الخروج');
+  screenShareState=null;remoteScreenShareStreams.clear();
+  if(!boardDisplayStream)boardHideScreenShare('تم إغلاق مشاركة الشاشة');
+  for(const id of [...peerConnections.keys()])mpClosePeer(id);
+  for(const track of localMediaStream?.getTracks()||[])track.stop();
+  localMediaStream=null;localAudioOn=false;localVideoOn=false;
+  mpRemoveTile(multiplayerId);mpSendMediaState();
+}
 document.getElementById('mpMicButton').addEventListener('click',()=>mpToggleMedia('audio'));
 document.getElementById('mpCamButton').addEventListener('click',()=>mpToggleMedia('video'));
 mpUpdateMediaButtons();
