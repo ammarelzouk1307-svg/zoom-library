@@ -2046,12 +2046,12 @@ function mpApplyBoardState(packet){
 
 document.getElementById('mpCopyRoom')?.addEventListener('click',mpCopyInvite);
 
-document.getElementById('homeBtn').onclick=mpLeaveRoom;
-document.getElementById('reset').onclick=()=>{player.x=startPos.x;player.y=startPos.y;toast('رجعت إلى نقطة البداية');};
-document.getElementById('help').onclick=()=>document.getElementById('modal').classList.add('on');
-document.getElementById('closeHelp').onclick=()=>document.getElementById('modal').classList.remove('on');
-document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')e.currentTarget.classList.remove('on');});
-document.getElementById('full').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();};
+// The old home/help/reset toolbar buttons were removed. Never bind handlers to deleted elements.
+document.getElementById('reset')?.addEventListener('click',()=>{player.x=startPos.x;player.y=startPos.y;toast('رجعت إلى نقطة البداية');});
+document.getElementById('help')?.addEventListener('click',()=>document.getElementById('modal')?.classList.add('on'));
+document.getElementById('closeHelp')?.addEventListener('click',()=>document.getElementById('modal')?.classList.remove('on'));
+document.getElementById('modal')?.addEventListener('click',e=>{if(e.target.id==='modal')e.currentTarget.classList.remove('on');});
+document.getElementById('full')?.addEventListener('click',()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();});
 addEventListener('keydown',e=>{
   if(boardOpen&&multiplayerRole==='student'&&teacherBoardOpen){if(e.key==='Escape'){e.preventDefault();toast('المدرّس هو من يتحكم في إغلاق السبورة');}return;}
   if(boardOpen){
