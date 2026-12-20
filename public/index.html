@@ -1015,6 +1015,7 @@ let portalProfile=null, portalSelectedRole='student', portalSelectedAvatar='red'
 let teacherBoardOpen=false, applyingRemoteBoard=false, boardSyncTimer=0;
 let localMediaStream=null, localAudioOn=false, localVideoOn=false;
 let localMediaPolicy={audioLocked:false,videoLocked:false};
+let localHandRaised=false;
 let teacherRoomMediaPolicy={audio:{mode:'all',allowedIds:[]},video:{mode:'all',allowedIds:[]}};
 const peerConnections=new Map(), remoteMediaStreams=new Map(), remoteIceQueues=new Map();
 const MP_MAX_MEDIA_PEERS=32;let mpMediaLimitNoticeShown=false;
@@ -1033,7 +1034,36 @@ function mpNormalizeRoomMediaPolicy(raw){
  const result={};for(const kind of ['audio','video']){const entry=raw&&raw[kind]||{};const mode=['all','closed','selected'].includes(entry.mode)?entry.mode:'all';const allowedIds=Array.isArray(entry.allowedIds)?[...new Set(entry.allowedIds.map(x=>String(x).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80)).filter(Boolean))]:[];result[kind]={mode,allowedIds};}return result;
 }
 function mpSyncMediaPolicyVisibility(){
- const button=document.getElementById('mpMediaPolicyToggle'),menu=document.getElementById('mpMediaPolicyMenu'),isTeacher=multiplayerRole==='teacher';if(button)button.hidden=!isTeacher;if(!isTeacher&&menu)menu.hidden=true;
+ const button=document.getElementById('mpMediaPolicyToggle');
+ const menu=document.getElementById('mpMediaPolicyMenu');
+ const isTeacher=multiplayerRole==='teacher';
+ const isStudent=multiplayerRole==='student';
+ if(button){
+  button.hidden=!(isTeacher||isStudent);
+  if(isTeacher){
+   button.innerHTML='🎛️ <small>الصوت والكاميرا</small>';
+   button.setAttribute('aria-label','التحكم في المايك والكاميرا');
+   button.title='التحكم في المايك والكاميرا';
+  }else if(isStudent){
+   button.innerHTML=(localHandRaised?'✋ <small>إلغاء رفع اليد</small>':'✋ <small>رفع اليد</small>');
+   button.setAttribute('aria-label',localHandRaised?'إلغاء رفع اليد':'رفع اليد');
+   button.title=localHandRaised?'إلغاء طلب التحدث':'اطلب التحدث';
+   button.setAttribute('aria-pressed',String(localHandRaised));
+  }
+ }
+ if(!isTeacher&&menu)menu.hidden=true;
+}
+function mpToggleHandRaise(){
+ if(multiplayerRole!=='student'){toast('رفع اليد متاح للطلاب فقط');return;}
+ if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصل بالفصل أولًا');return;}
+ const next=!localHandRaised;
+ try{
+  multiplayerSocket.send(JSON.stringify({type:'hand-raise',raised:next}));
+  localHandRaised=next;
+  mpSyncMediaPolicyVisibility();
+  mpRenderParticipants();
+  toast(next?'تم رفع يدك، المدرّس هيشوف طلبك.':'تم إلغاء رفع اليد.');
+ }catch{toast('تعذر إرسال طلب التحدث');}
 }
 function mpToggleMediaPolicyMenu(force){
  if(multiplayerRole!=='teacher'){toast('التحكم في المايك والكاميرا للمدرّس فقط');return;}const menu=document.getElementById('mpMediaPolicyMenu');if(!menu)return;const open=typeof force==='boolean'?force:menu.hidden;menu.hidden=!open;if(open)mpRenderMediaPolicyMenu();
@@ -1058,7 +1088,10 @@ function mpSendRoomMediaPolicy(kind,mode,allowedIds=[]){
 }
 function mpInstallMediaPolicyMenu(){
  const menu=document.getElementById('mpMediaPolicyMenu'),toggle=document.getElementById('mpMediaPolicyToggle');if(!menu||menu.dataset.bound==='1')return;menu.dataset.bound='1';
- toggle?.addEventListener('click',()=>mpToggleMediaPolicyMenu());document.getElementById('mpMediaPolicyClose')?.addEventListener('click',()=>mpToggleMediaPolicyMenu(false));
+ toggle?.addEventListener('click',()=>{
+  if(multiplayerRole==='student')mpToggleHandRaise();
+  else if(multiplayerRole==='teacher')mpToggleMediaPolicyMenu();
+ });document.getElementById('mpMediaPolicyClose')?.addEventListener('click',()=>mpToggleMediaPolicyMenu(false));
  menu.addEventListener('click',event=>{
   const all=event.target.closest('button[data-media-global]');if(all){mpSendRoomMediaPolicy(all.dataset.mediaGlobal,all.dataset.mode,[]);return;}
   const apply=event.target.closest('button[data-media-apply]');if(apply){const kind=apply.dataset.mediaApply;const allowed=[...menu.querySelectorAll('input[data-media-select="'+kind+'"]:checked')].map(input=>input.value);mpSendRoomMediaPolicy(kind,'selected',allowed);}
@@ -1074,13 +1107,13 @@ let mpParticipantsSignature='';
 function mpRenderParticipants(){
   const host=document.getElementById('mpParticipantsList');if(!host)return;
   const people=[];
-  if(multiplayerId)people.push({id:multiplayerId,name:multiplayerName,role:multiplayerRole,avatar:multiplayerAvatar,video:localVideoOn,me:true});
+  if(multiplayerId)people.push({id:multiplayerId,name:multiplayerName,role:multiplayerRole,avatar:multiplayerAvatar,video:localVideoOn,handRaised:localHandRaised,me:true});
   for(const person of remotePlayers.values())people.push(person);
   people.sort((a,b)=>(a.role==='teacher'?-1:1)-(b.role==='teacher'?-1:1));
   const signature=people.map(person=>{
     const stream=person.me?localMediaStream:remoteMediaStreams.get(person.id);
     const track=stream?.getVideoTracks().find(t=>t.readyState==='live'&&t.enabled);
-    return [person.id,person.name,person.role,mpAvatarKey(person.avatar),person.video?1:0,stream?.id||'',track?.id||'',track?.muted?1:0].join(':');
+    return [person.id,person.name,person.role,mpAvatarKey(person.avatar),person.video?1:0,person.handRaised?1:0,stream?.id||'',track?.id||'',track?.muted?1:0].join(':');
   }).join('|');
   if(signature===mpParticipantsSignature)return;
   mpParticipantsSignature=signature;
@@ -1091,6 +1124,7 @@ function mpRenderParticipants(){
     const avatar=document.createElement('span');avatar.className='mpPersonAvatar';mpSetCharacterPreview(avatar,person.avatar);
     const details=document.createElement('span');details.className='mpPersonDetails';
     const name=document.createElement('b');name.textContent=(person.name||'لاعب')+(person.me?' (أنت)':'');
+    if(person.handRaised){const hand=document.createElement('span');hand.className='mpHandRaisedBadge';hand.textContent=' ✋';hand.title='طلب التحدث';name.appendChild(hand);}
     const role=document.createElement('small');role.textContent=person.role==='teacher'?'مدرّس':'طالب';
     details.append(name,role);
     const dot=document.createElement('i');dot.className='mpPersonDot';
@@ -1116,7 +1150,7 @@ function mpReceivePlayer(raw){
   if(!raw||!raw.id||raw.id===multiplayerId)return;
   const x=Number(raw.x),y=Number(raw.y);if(!Number.isFinite(x)||!Number.isFinite(y))return;
   const now=performance.now();let p=remotePlayers.get(String(raw.id));
-  const data={id:String(raw.id),name:mpSafeName(raw.name),role:raw.role==='teacher'?'teacher':'student',avatar:mpAvatarKey(raw.avatar),audio:!!raw.audio,video:!!raw.video,audioLocked:!!raw.audioLocked,videoLocked:!!raw.videoLocked,targetX:Math.max(0,Math.min(WORLD.w,x)),targetY:Math.max(0,Math.min(WORLD.h,y)),dir:Math.max(0,Math.min(3,Number(raw.dir)||0)),walk:Number(raw.walk)||0,moving:!!raw.moving,lastSeen:now};
+  const data={id:String(raw.id),name:mpSafeName(raw.name),role:raw.role==='teacher'?'teacher':'student',avatar:mpAvatarKey(raw.avatar),audio:!!raw.audio,video:!!raw.video,audioLocked:!!raw.audioLocked,videoLocked:!!raw.videoLocked,handRaised:!!raw.handRaised,targetX:Math.max(0,Math.min(WORLD.w,x)),targetY:Math.max(0,Math.min(WORLD.h,y)),dir:Math.max(0,Math.min(3,Number(raw.dir)||0)),walk:Number(raw.walk)||0,moving:!!raw.moving,lastSeen:now};
   if(p){Object.assign(p,data);}else{p={...data,x:data.targetX,y:data.targetY,hue:mpHue(data.id)};remotePlayers.set(data.id,p);}
   if(p.audio||p.video||localAudioOn||localVideoOn){mpEnsurePeer(p.id);if(multiplayerId.localeCompare(p.id)<0)mpNegotiatePeer(p.id);}
   mpUpdateCount();
@@ -1143,6 +1177,9 @@ function mpHandleMessage(event){
   else if(data.type==='chat-settings'){roomChatEnabled=!!data.enabled;mpUpdateChatState();toast(roomChatEnabled?'المدرّس فتح الشات':'المدرّس أوقف الشات');}
   else if(data.type==='chat-clear'){mpClearChatMessages();}
   else if(data.type==='chat-blocked'){toast(data.message||'الشات مغلق من المدرّس');}
+  else if(data.type==='hand-raise-result'&&multiplayerRole==='student'){
+    localHandRaised=!!data.raised;mpSyncMediaPolicyVisibility();mpRenderParticipants();
+  }
   else if(data.type==='media-policy-state'&&multiplayerRole==='teacher'){
     teacherRoomMediaPolicy=mpNormalizeRoomMediaPolicy(data.policy);mpRenderMediaPolicyMenu();toast('تم تحديث إعدادات المايك والكاميرا');
   }
@@ -1293,8 +1330,8 @@ function mpDisconnect(){
 function mpTick(){
   mpUpdateCount();mpSendState(false);
 }
-function mpDrawNameBadge(name,footX,footY,color){
-  const label=mpSafeName(name),font='bold 11px Tahoma,Arial';
+function mpDrawNameBadge(name,footX,footY,color,handRaised=false){
+  const label=mpSafeName(name)+(handRaised?' ✋':''),font='bold 11px Tahoma,Arial';
   ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';
   const tw=ctx.measureText(label).width,bw=Math.max(46,Math.min(190,tw+18)),by=footY-115;
   ctx.fillStyle='#101827ef';ctx.beginPath();ctx.roundRect(footX-bw/2,by,bw,19,7);ctx.fill();
@@ -1313,7 +1350,7 @@ function mpDrawRemotePlayers(dt){
     ctx.strokeStyle=ring;ctx.globalAlpha=.8;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(footX,footY-1,16,6,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
     if(sprite?.complete&&sprite.naturalWidth){ctx.imageSmoothingEnabled=true;ctx.drawImage(sprite,0,sy,CHAR_CELL_W,CHAR_CELL_H,footX-24,footY-93+bob,48,93);}
     else{ctx.fillStyle=ring;ctx.beginPath();ctx.arc(footX,footY-35,9,0,Math.PI*2);ctx.fill();}
-    mpDrawNameBadge(p.name,footX,footY,ring);
+    mpDrawNameBadge(p.name,footX,footY,ring,!!p.handRaised);
     ctx.restore();
   }
 }
@@ -1453,7 +1490,7 @@ function drawPlayer(){
     ctx.fillStyle='#b52d22';ctx.beginPath();ctx.roundRect(footX-8,footY-35,16,23,5);ctx.fill();
     ctx.fillStyle='#f0bd8a';ctx.beginPath();ctx.arc(footX,footY-40,8,0,Math.PI*2);ctx.fill();
   }
-  mpDrawNameBadge(multiplayerName,footX,footY,'#e8b75c');
+  mpDrawNameBadge(multiplayerName,footX,footY,'#e8b75c',localHandRaised);
   ctx.restore();
 }
 function render(t){if(!started)return;const dt=Math.min((t-last)/1000||0,.04);last=t;input(dt);updateBoardProximity();
@@ -1472,6 +1509,8 @@ function begin(){
   multiplayerName=mpSafeName(portalProfile?.name||'لاعب');
   multiplayerAvatar=mpAvatarKey(portalProfile?.avatar||'red');
   multiplayerRole=pendingJoin.role==='teacher'?'teacher':'student';
+  localHandRaised=false;
+  mpSyncMediaPolicyVisibility();
   multiplayerRoom=mpSafeRoom(pendingJoin.code);
   if(multiplayerRole==='teacher'){boardLoad();}
   else{
@@ -2502,6 +2541,7 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 @media(max-width:700px){.quizTeacherPanel{inset:2vh 2vw;max-height:96vh}.quizTeacherBody{grid-template-columns:1fr;padding:10px;gap:10px}.quizReportList{max-height:23vh}.quizOptionsGrid{grid-template-columns:1fr}.quizHero{left:50%;transform:scale(.86);transform-origin:bottom center}.quizMonster{left:9%;transform:scale(.84);transform-origin:bottom left}.quizQuestionCard{top:75px;padding:12px}.quizHUDPill{padding:7px 9px}.quizScratchFX{left:42%;bottom:17%}.quizAnswerBtn{min-height:43px}}
 
 
+.mpHandRaisedBadge{display:inline-block;margin-inline-start:3px;color:#ffe08c;font-size:13px;vertical-align:middle;filter:drop-shadow(0 0 5px #e8b75c55)}
 #mpMediaPolicyToggle[hidden]{display:none!important}
 .mpSocialBar button#mpMediaPolicyToggle{width:auto!important;min-width:132px!important;gap:7px;font-size:12px!important;font-weight:900}
 .mpSocialBar button#mpMediaPolicyToggle small{font:900 10px Tahoma,Arial,sans-serif;white-space:nowrap}
