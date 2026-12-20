@@ -816,7 +816,10 @@ export class GameRoom extends DurableObject {
     }
 
     if (data?.type === "leave") {
-      await this.removeSocket(ws);
+      await this.removeSocket(ws, {
+        forceIdentity: true,
+        requestId: cleanText(data.requestId, 80),
+      });
       return;
     }
 
@@ -1289,41 +1292,92 @@ export class GameRoom extends DurableObject {
     await this.removeSocket(ws);
   }
 
-  async removeSocket(ws) {
+  async removeSocket(ws, options = {}) {
+    const requestId = cleanText(options?.requestId, 80);
+    const acknowledge = () => {
+      if (!requestId) return;
+      try {
+        ws.send(JSON.stringify({ type: "leave-ack", requestId, ok: true }));
+      } catch (_) {}
+    };
+
     const attachment = ws.deserializeAttachment();
     const player = this.sessions.get(ws) || attachment;
 
-    // WebSocket close can fire after an explicit leave or a session replacement.
-    // Mark the attachment first so the second callback cannot erase a newer session.
-    if (!player?.id || attachment?.left) {
+    // Explicit leave is idempotent. A close event may arrive after the leave
+    // packet has already removed this socket.
+    if (!player?.id || (attachment?.left && !this.sessions.has(ws))) {
       this.sessions.delete(ws);
-      try { ws.close(); } catch (_) {}
+      acknowledge();
+      try { ws.close(1000, "player left"); } catch (_) {}
       return;
     }
 
-    try { ws.serializeAttachment({ ...player, left: true }); } catch (_) {}
-    this.sessions.delete(ws);
+    // An explicit leave removes every live socket carrying this player's ID,
+    // not just the socket that happened to send the leave packet.
+    const targetSockets = options.forceIdentity
+      ? [...this.ctx.getWebSockets()].filter((socket) => {
+          const person = this.sessions.get(socket) || socket.deserializeAttachment();
+          return person?.id === player.id && !person?.left;
+        })
+      : [ws];
+
+    if (!targetSockets.includes(ws)) targetSockets.push(ws);
+
+    for (const socket of targetSockets) {
+      const person = this.sessions.get(socket) || socket.deserializeAttachment();
+      if (person?.id !== player.id) continue;
+
+      try {
+        socket.serializeAttachment({
+          ...person,
+          left: true,
+          audio: false,
+          video: false,
+          moving: false,
+        });
+      } catch (_) {}
+      this.sessions.delete(socket);
+    }
 
     const sameIdentityStillOnline = [...this.ctx.getWebSockets()].some((socket) => {
-      if (socket === ws) return false;
       const other = this.sessions.get(socket) || socket.deserializeAttachment();
       return other?.id === player.id && !other?.left;
     });
 
     if (!sameIdentityStillOnline) {
+      // Remove every visible trace of this participant from the room.
       this.broadcast({ type: "leave", id: player.id });
       this.broadcast({ type: "board-pointer", id: player.id, active: false });
       this.broadcast({ type: "screen-pointer", id: player.id, active: false });
 
       const activeShare = await this.ctx.storage.get("screenShareState");
       if (activeShare?.active && activeShare.ownerId === player.id) {
-        const stopped = { active: false, ownerId: player.id, name: activeShare.name || "", updatedAt: Date.now() };
+        const stopped = {
+          active: false,
+          ownerId: player.id,
+          name: activeShare.name || "",
+          updatedAt: Date.now(),
+        };
         await this.ctx.storage.put("screenShareState", stopped);
-        this.broadcast({ type: "screen-share-state", ...stopped, message: "انتهت مشاركة الشاشة بعد خروج صاحبها." });
+        this.broadcast({
+          type: "screen-share-state",
+          ...stopped,
+          message: "انتهت مشاركة الشاشة بعد خروج صاحبها.",
+        });
       }
 
-      const anotherTeacher = [...this.sessions.values()]
-        .some((p) => p.role === "teacher" && !p.left);
+      const mediaLocks = await this.ctx.storage.get("mediaLocks") || {};
+      if (Object.prototype.hasOwnProperty.call(mediaLocks, player.id)) {
+        delete mediaLocks[player.id];
+        await this.ctx.storage.put("mediaLocks", mediaLocks);
+      }
+
+      const anotherTeacher = [...this.ctx.getWebSockets()].some((socket) => {
+        if (targetSockets.includes(socket)) return false;
+        const person = this.sessions.get(socket) || socket.deserializeAttachment();
+        return person?.role === "teacher" && !person?.left;
+      });
 
       if (player.role === "teacher" && !anotherTeacher) {
         const board = await this.ctx.storage.get("boardState");
@@ -1331,9 +1385,7 @@ export class GameRoom extends DurableObject {
         if (board?.open) {
           board.open = false;
           board.updatedAt = Date.now();
-
           await this.ctx.storage.put("boardState", board);
-
           this.broadcast({
             type: "board-state",
             open: false,
@@ -1346,13 +1398,16 @@ export class GameRoom extends DurableObject {
       await this._directoryPresence(
         "leave",
         player,
-        player.role === "teacher" && !anotherTeacher
-          ? false
-          : undefined
+        player.role === "teacher" && !anotherTeacher ? false : undefined
       );
     }
 
-    try { ws.close(); } catch (_) {}
+    // Confirm only after room state and directory presence have been updated.
+    acknowledge();
+
+    for (const socket of targetSockets) {
+      try { socket.close(1000, "player left"); } catch (_) {}
+    }
   }
 
   broadcast(payload, except = null) {
