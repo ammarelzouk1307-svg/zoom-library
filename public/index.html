@@ -2466,6 +2466,8 @@ let quizAnswerTimer=0;
 let quizAnswerInterval=0;
 let quizMessageTimer=0;
 let quizAnswerPending=false;
+let quizJoinPending=false;
+let quizLaunchPending=false;
 
 function quizSend(payload){
   if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('الاتصال بالفصل غير جاهز');return false;}
@@ -2538,14 +2540,20 @@ function quizRenderTeacherReports(){
   });
 }
 function quizReceiveReport(report){if(!report?.studentId)return;quizTeacherReports.set(report.studentId,report);quizRenderTeacherReports();}
+function quizSetLaunchPending(pending){
+  quizLaunchPending=!!pending;
+  const button=document.getElementById('quizLaunch');
+  if(button){button.disabled=quizLaunchPending;button.textContent=quizLaunchPending?'⏳ جارٍ إرسال الأسئلة...':'🚀 ابدأ التحدي للطلاب';}
+}
 function quizLaunch(){
-  if(multiplayerRole!=='teacher')return;
+  if(multiplayerRole!=='teacher'||quizLaunchPending)return;
   const questions=quizReadEditors();
-  if(!questions.length||questions.some(q=>!q.text||q.options.some(x=>!x))){toast('اكتب السؤال واملأ الاختيارات الأربعة لكل سؤال');return;}
+  if(!questions.length||questions.length>30||questions.some(q=>!q.text||q.options.some(x=>!x))){toast('اكتب السؤال واملأ الاختيارات الأربعة لكل سؤال (بحد أقصى 30 سؤالًا)');return;}
   const duration=Math.max(5,Math.min(90,Number(document.getElementById('quizDuration').value)||20));
   if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصل بالفصل أولًا قبل بدء التحدي');return;}
   quizTeacherReports.clear();quizRenderTeacherReports();
-  if(quizSend({type:'quiz-start',duration,questions})){toast('تم تجهيز الأسئلة. سيظهر للطلاب زر لبدء التحدي.');}
+  quizSetLaunchPending(true);
+  if(!quizSend({type:'quiz-start',duration,questions}))quizSetLaunchPending(false);
 }
 function teacherSendControl(action,extra={}){
   if(multiplayerRole!=='teacher'){toast('هذه الأدوات للمدرّس فقط');return false;}
@@ -2706,25 +2714,32 @@ function quizOpenStudentPanel(open=true){
   document.getElementById('quizStudentPanel')?.classList.toggle('on',!!open);
 }
 function quizStartFromStudentPanel(){
-  if(multiplayerRole!=='student'||!quizPendingForStudent){toast('لم يرسل المدرّس أسئلة بعد');return;}
+  if(multiplayerRole!=='student'||!quizPendingForStudent||quizJoinPending)return;
   const quiz=quizPendingForStudent;
-  quizPendingForStudent=null;
+  if(!quizSend({type:'quiz-join',quizId:quiz.quizId}))return;
+  quizJoinPending=true;
+  const start=document.getElementById('quizStudentStart');
+  if(start){start.disabled=true;start.textContent='⏳ جارٍ بدء الأسئلة...';}
   document.getElementById('quizStudentPanel')?.classList.remove('on');
-  const button=document.getElementById('quizStudentButton');
-  if(button){button.classList.remove('on');button.hidden=true;}
-  quizStartStudent(quiz);
+  toast('جارٍ تأكيد دخولك إلى التحدي...');
 }
 function quizClearStudentInvite(){
   quizPendingForStudent=null;
+  quizJoinPending=false;
   document.getElementById('quizStudentPanel')?.classList.remove('on');
   const button=document.getElementById('quizStudentButton');
   if(button){button.classList.remove('on');button.hidden=true;}
+  const start=document.getElementById('quizStudentStart');
+  if(start){start.disabled=false;start.textContent='🚀 ابدأ الأسئلة';}
 }
-function quizStartStudent(quiz){
+function quizStartStudent(quiz,progress={}){
   if(multiplayerRole!=='student'||!quiz?.quizId||!Array.isArray(quiz.questions)||!quiz.questions.length)return;
   quizClearTimers();
   quizClearStudentInvite();
-  quizStudentState={quizId:quiz.quizId,questions:quiz.questions,duration:Math.max(5,Math.min(90,Number(quiz.duration)||20)),index:0,lives:3,score:0,answers:[],phase:'run'};
+  const startIndex=Math.max(0,Math.min(quiz.questions.length-1,Number(progress.nextIndex)||0));
+  const lives=Math.max(0,Math.min(3,Number.isFinite(Number(progress.lives))?Number(progress.lives):3));
+  const score=Math.max(0,Number(progress.score)||0);
+  quizStudentState={quizId:quiz.quizId,questions:quiz.questions,duration:Math.max(5,Math.min(90,Number(quiz.duration)||20)),index:startIndex,lives,score,answers:[],phase:'run'};
   const adventure=document.getElementById('quizAdventure');adventure.classList.add('on');adventure.classList.remove('question-open','scratch');
   document.getElementById('quizEndCard').classList.remove('on');
   document.getElementById('quizQuestionCard').classList.remove('on');
@@ -2735,7 +2750,7 @@ function quizStartStudent(quiz){
   document.getElementById('quizQuestionCounter').textContent='استعد للمطاردة';
   document.getElementById('quizSceneLabel').textContent='اهرب في الشارع! الوحش يقترب…';
   quizSetMessage('🏃 ابدأ الجري! أول سؤال بعد 3 ثوانٍ');
-  let intro=3;quizAnswerInterval=setInterval(()=>{intro-=1;document.getElementById('quizTimerNum').textContent=String(Math.max(0,intro));if(intro<=0){clearInterval(quizAnswerInterval);quizAnswerInterval=0;quizShowQuestion(0);}},1000);
+  let intro=3;quizAnswerInterval=setInterval(()=>{intro-=1;document.getElementById('quizTimerNum').textContent=String(Math.max(0,intro));if(intro<=0){clearInterval(quizAnswerInterval);quizAnswerInterval=0;quizShowQuestion(quizStudentState.index);}},1000);
 }
 function quizShowQuestion(index){
   if(!quizStudentState)return;
@@ -2812,7 +2827,30 @@ function quizStopStudent(message){
 function quizHandleEvent(data){
   if(data.type==='quiz-ready'||data.type==='quiz-start'){
     if(multiplayerRole==='student')quizShowStudentInvite(data.quiz);
+  }else if(data.type==='quiz-started'){
+    if(multiplayerRole==='teacher'){
+      quizSetLaunchPending(false);
+      const status=document.getElementById('quizReportList');
+      if(status){status.textContent='تم إرسال '+(data.questionCount||0)+' سؤال بنجاح. الطلاب يمكنهم بدء الحل الآن.';}
+      toast('السيرفر أكد إرسال الأسئلة إلى الطلاب ✅');
+    }
+  }else if(data.type==='quiz-joined'){
+    if(multiplayerRole==='student'){
+      const quiz=data.quiz||quizPendingForStudent;
+      quizJoinPending=false;
+      if(quiz){quizPendingForStudent=null;quizStartStudent(quiz,data.progress||{});}
+      else toast('تم قبول دخولك، لكن بيانات التحدي غير مكتملة. افتح زر الأسئلة مرة أخرى.');
+    }
+  }else if(data.type==='quiz-join-rejected'){
+    if(multiplayerRole==='student'){
+      quizJoinPending=false;
+      const start=document.getElementById('quizStudentStart');
+      if(start){start.disabled=false;start.textContent='🚀 ابدأ الأسئلة';}
+      if(data.clearInvite)quizClearStudentInvite();
+      toast(data.message||'تعذر دخول التحدي');
+    }
   }else if(data.type==='quiz-stop'){
+    quizSetLaunchPending(false);
     quizClearStudentInvite();
     quizStopStudent(data.message||'أوقف المدرّس التحدي.');
   }else if(data.type==='quiz-answer-result'){
@@ -2826,6 +2864,12 @@ function quizHandleEvent(data){
       toast((data.report?.name||'طالب')+' '+status+' • '+(data.report?.score||0)+' نقطة');
     }
   }else if(data.type==='quiz-error'){
+    quizSetLaunchPending(false);
+    if(multiplayerRole==='student'&&quizJoinPending){
+      quizJoinPending=false;
+      const start=document.getElementById('quizStudentStart');
+      if(start){start.disabled=false;start.textContent='🚀 ابدأ الأسئلة';}
+    }
     toast(data.message||'تعذر إعداد التحدي');
   }
 }
