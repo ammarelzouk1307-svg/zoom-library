@@ -720,7 +720,8 @@
 #teacherControlButton.on::before{content:none!important}
 #teacherControlButton[hidden]{display:none!important}
 .mpSocialBar button#mpCopyRoom{display:grid!important;place-items:center!important;width:42px!important;min-width:42px!important;height:42px!important;padding:0!important;border:1px solid #e8b75c99!important;border-radius:12px!important;background:#1c140ff0!important;color:#ffe5b1!important;font-size:20px!important}
-#zoomExitOverlay[hidden]{display:none!important}
+#zoomExitOverlay[hidden]{display:none!important;pointer-events:none!important}
+#zoomExitOverlay:not([hidden]){display:grid!important;pointer-events:auto!important}
 #zoomExitOverlay{position:fixed!important;inset:0!important;z-index:2147483600!important;display:grid;place-items:center;overflow:hidden;background:transparent!important;direction:rtl;color:#fff0d5;font-family:Tahoma,Arial,sans-serif}
 .zoomExitVignette{display:none!important}
 .zoomExitConfirm{position:relative;z-index:5;width:min(430px,calc(100vw - 32px));padding:30px 26px 24px;border:1px solid #d8ad69;border-radius:25px;background:linear-gradient(155deg,#2d2117f5,#100c09f7);box-shadow:0 28px 100px #000c,0 0 35px #e8b75c22;text-align:center;animation:zoomExitCardIn .25s ease both}
@@ -926,7 +927,7 @@
     <div class="studentPasswordActions"><button type="button" id="studentPasswordCancel">إلغاء</button><button class="primary" type="submit">دخول الفصل</button></div>
   </form>
 </div>
-<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b></div><div class="tools"><button class="tool" id="full" type="button" title="تكبير الشاشة" aria-label="تكبير الشاشة">⛶</button><button class="tool exitTool" id="exitRoomButton" type="button" title="الخروج من الفصل" aria-label="الخروج من الفصل" onclick="(function(){if(typeof mpShowExitConfirm==='function'){mpShowExitConfirm();}else{var o=document.getElementById('zoomExitOverlay'),c=document.getElementById('zoomExitConfirm'),sc=document.getElementById('zoomExitScene');if(o&&c&&sc){c.hidden=false;sc.hidden=true;o.hidden=false;o.style.display='grid';o.style.pointerEvents='auto';o.setAttribute('aria-hidden','false');o.classList.remove('playing');}}return false;})();return false;">🚪</button></div></div>
+<div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b></div><div class="tools"><button class="tool" id="full" type="button" title="تكبير الشاشة" aria-label="تكبير الشاشة">⛶</button><button class="tool exitTool" id="exitRoomButton" type="button" title="الخروج من الفصل" aria-label="الخروج من الفصل">🚪</button></div></div>
 <div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span></div><div id="mpParticipantsList"></div></div>
 <div class="mpSocialBar" id="mpSocialBar" aria-label="أدوات التفاعل">
   <button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button>
@@ -957,10 +958,10 @@
 
 <div id="mpMediaDock"><div id="mpMediaTiles"></div><div class="mpMediaControls"><button id="mpMicButton" type="button">🎙️ تشغيل المايك</button><button id="mpCamButton" type="button">📷 تشغيل الكاميرا</button></div></div>
 <div class="hint">مكتبة ZOOM LIBRARY　•　W A S D / الأسهم　•　اقترب من اللافتة واضغط E للسبورة</div><div class="pad" id="pad"><button class="up" data-dir="up">▲</button><button class="down" data-dir="down">▼</button><button class="left" data-dir="left">◀</button><button class="right" data-dir="right">▶</button></div><div class="toast" id="toast">مرحبًا بك في مكتبة زووم!</div>
-<button type="button" id="doorExitPrompt" class="doorExitPrompt" hidden aria-label="الخروج من الفصل" onclick="(function(){if(typeof mpShowExitConfirm==='function'){mpShowExitConfirm();}else{var o=document.getElementById('zoomExitOverlay'),c=document.getElementById('zoomExitConfirm'),sc=document.getElementById('zoomExitScene');if(o&&c&&sc){c.hidden=false;sc.hidden=true;o.hidden=false;o.style.display='grid';o.style.pointerEvents='auto';o.setAttribute('aria-hidden','false');o.classList.remove('playing');}}return false;})();return false;">🚪 <span>خروج</span></button>
+<button type="button" id="doorExitPrompt" class="doorExitPrompt" hidden aria-label="الخروج من الفصل">🚪 <span>خروج</span></button>
 <div class="interactPrompt" id="interactPrompt"><span class="keycap">E</span><span>اضغط للتفاعل مع لوحة المكتبة</span><button id="interactButton" type="button">افتح اللوحة</button></div>
 <div class="whiteboardModal" id="whiteboardModal" aria-hidden="true">
-  <button type="button" id="boardExitRoomButton" class="boardExitRoomButton" aria-label="الخروج من الفصل" title="الخروج من الفصل" onclick="(function(){if(typeof mpShowExitConfirm==='function'){mpShowExitConfirm();}else{var o=document.getElementById('zoomExitOverlay'),c=document.getElementById('zoomExitConfirm'),sc=document.getElementById('zoomExitScene');if(o&&c&&sc){c.hidden=false;sc.hidden=true;o.hidden=false;o.style.display='grid';o.style.pointerEvents='auto';o.setAttribute('aria-hidden','false');o.classList.remove('playing');}}return false;})();return false;">🚪 خروج</button>
+  <button type="button" id="boardExitRoomButton" class="boardExitRoomButton" aria-label="الخروج من الفصل" title="الخروج من الفصل">🚪 خروج</button>
   <section class="whiteboardPanel" role="dialog" aria-modal="true" aria-label="سبورة زووم المتقدمة">
     <header class="boardHeader">
       <div class="boardBrand"><div class="boardBrandIcon">✦</div><div><strong>ZOOM BOARD</strong><small>مساحة عمل لا نهائية • محفوظة تلقائيًا</small></div></div>
@@ -1172,8 +1173,8 @@
   <h2 id="zoomExitTitle">مغادرة الفصل؟</h2>
   <p>هل أنت متأكد أنك تريد الخروج من الفصل والعودة إلى الصفحة الرئيسية؟</p>
   <div class="zoomExitActions">
-   <button type="button" id="zoomExitCancel" onclick="if(typeof mpHideExitOverlay==='function'){mpHideExitOverlay();}else{var o=document.getElementById('zoomExitOverlay');if(o){o.hidden=true;o.style.display='none';o.style.pointerEvents='none';}}return false;">لا، ابقَ في الفصل</button>
-   <button type="button" id="zoomExitYes" onclick="(function(){var o=document.getElementById('zoomExitOverlay'),c=document.getElementById('zoomExitConfirm'),s=document.getElementById('zoomExitScene');if(typeof mpPlayExitAnimation==='function'){try{mpPlayExitAnimation();return;}catch(e){console.error('Exit fallback',e);}}if(o&&c&&s){c.hidden=true;s.hidden=false;o.hidden=false;o.classList.add('playing');}window.setTimeout(function(){window.location.reload();},2300);})();return false;">نعم، اخرج</button>
+   <button type="button" id="zoomExitCancel">لا، ابقَ في الفصل</button>
+   <button type="button" id="zoomExitYes">نعم، اخرج</button>
   </div>
  </div>
  <div class="zoomExitScene" id="zoomExitScene" hidden aria-label="مشهد الخروج من الفصل">
@@ -3495,17 +3496,14 @@ function mpHideExitOverlay(){
   overlay.classList.remove('playing');
   overlay.hidden=true;
   overlay.setAttribute('aria-hidden','true');
-  overlay.style.display='none';
-  overlay.style.pointerEvents='none';
  }
 }
 function mpShowExitConfirm(){
  if(mpExitInProgress)return;
  const overlay=document.getElementById('zoomExitOverlay'),confirmCard=document.getElementById('zoomExitConfirm'),scene=document.getElementById('zoomExitScene');
  if(!overlay||!confirmCard||!scene){toast('تعذر فتح نافذة الخروج. حدّث الصفحة وجرب مرة أخرى.');return;}
- if(!started&&!game.classList.contains('show')){toast('أنت لست داخل فصل حاليًا.');return;}
  confirmCard.hidden=false;scene.hidden=true;
- overlay.hidden=false;overlay.style.display='grid';overlay.style.pointerEvents='auto';
+ overlay.hidden=false;
  overlay.setAttribute('aria-hidden','false');overlay.classList.remove('playing');
  document.getElementById('zoomExitCancel')?.focus();
 }
@@ -3545,7 +3543,7 @@ function mpPlayExitAnimation(){
   }
   confirmCard.hidden=true;
   scene.hidden=false;
-  overlay.hidden=false;overlay.style.display='grid';overlay.style.pointerEvents='auto';
+  overlay.hidden=false;
   overlay.setAttribute('aria-hidden','false');overlay.classList.remove('playing');
   void scene.offsetWidth;
   overlay.classList.add('playing');
@@ -3578,11 +3576,18 @@ function mpInitExitExperience(){
  // Publish the handlers before any other optional UI initializer runs.
  window.mpLeaveRoom=mpLeaveRoom;
  window.mpShowExitConfirm=mpShowExitConfirm;
+ window.mpHideExitOverlay=mpHideExitOverlay;
  window.mpPlayExitAnimation=mpPlayExitAnimation;
- document.getElementById('exitRoomButton')?.addEventListener('click',mpShowExitConfirm);
- document.getElementById('zoomExitCancel')?.addEventListener('click',()=>{if(!mpExitInProgress)mpHideExitOverlay();});
+ const openExit=(event)=>{event.preventDefault();event.stopPropagation();if(!mpExitInProgress)mpShowExitConfirm();};
+ ['exitRoomButton','doorExitPrompt','boardExitRoomButton'].forEach(id=>{
+  document.getElementById(id)?.addEventListener('click',openExit);
+ });
+ document.getElementById('zoomExitCancel')?.addEventListener('click',event=>{
+  event.preventDefault();event.stopPropagation();
+  if(!mpExitInProgress)mpHideExitOverlay();
+ });
  document.getElementById('zoomExitYes')?.addEventListener('click',event=>{
-  event.preventDefault();
+  event.preventDefault();event.stopPropagation();
   mpPlayExitAnimation();
  });
  overlay.addEventListener('click',event=>{if(event.target===overlay&&!mpExitInProgress)mpHideExitOverlay();});
