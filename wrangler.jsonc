@@ -7,11 +7,7 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": [
-      "/ws*",
-      "/api/*",
-      "/health"
-    ]
+    "run_worker_first": true
   },
   "durable_objects": {
     "bindings": [
