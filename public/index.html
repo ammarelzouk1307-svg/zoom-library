@@ -2504,9 +2504,9 @@ function quizReadEditors(){
 }
 function quizOpenTeacherPanel(open=true){
   const panel=document.getElementById('quizTeacherPanel');if(!panel)return;
-  if(open&&multiplayerRole!=='teacher'){panel.classList.remove('on');panel.setAttribute('aria-hidden','true');toast('إعداد الأسئلة والدرجات للمدرّس فقط');return;}
+  if(open&&multiplayerRole!=='teacher'){panel.classList.remove('on');panel.setAttribute('aria-hidden','true');toast('إدارة الأسئلة والدرجات للمدرّس صاحب الفصل فقط');return;}
   if(open){
-    document.body.appendChild(panel);
+    if(panel.parentElement!==document.body)document.body.appendChild(panel);
     panel.classList.add('on');
     panel.style.setProperty('display','flex','important');
     panel.style.setProperty('visibility','visible','important');
@@ -2514,10 +2514,10 @@ function quizOpenTeacherPanel(open=true){
     panel.style.setProperty('pointer-events','auto','important');
     panel.setAttribute('aria-hidden','false');
     quizRenderTeacherReports();
-    if(multiplayerRole!=='teacher')toast('اللوحة فتحت، لكن صلاحية المدرّس غير مؤكدة. أنشئ الفصل أو ادخل برابط المدرّس لإرسال الأسئلة.');
+    document.getElementById('quizAddQuestion')?.focus({preventScroll:true});
   }else{
     panel.classList.remove('on');
-    panel.style.removeProperty('display');panel.style.removeProperty('visibility');panel.style.removeProperty('opacity');panel.style.removeProperty('pointer-events');
+    panel.style.setProperty('display','none','important');
     panel.setAttribute('aria-hidden','true');
   }
 }
@@ -2671,14 +2671,58 @@ function quizInit(){
   bind('quizStudentClose',()=>quizOpenStudentPanel(false));
   bind('quizStudentStart',quizStartFromStudentPanel);
   bind('quizReturnBtn',()=>{document.getElementById('quizAdventure')?.classList.remove('on');});
+
+  // One reliable click bridge for all quiz entry and action buttons.
+  // Capture phase prevents an older/inert handler from swallowing a click.
+  if(!document.documentElement.dataset.zoomQuizClickBridge){
+    document.documentElement.dataset.zoomQuizClickBridge='1';
+    document.addEventListener('click',event=>{
+      const target=event.target;
+      const button=target&&target.closest?target.closest(
+        '#quizTeacherButton,#teacherOpenQuiz,#quizStudentButton,#quizTeacherClose,#quizStudentClose,#quizStudentStart,#quizAddQuestion,#quizLaunch,#quizStop,#quizReturnBtn'
+      ):null;
+      if(!button)return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      switch(button.id){
+        case 'quizTeacherButton':
+        case 'teacherOpenQuiz':
+          if(multiplayerRole!=='teacher'){toast('إدارة الأسئلة للمدرّس صاحب الفصل فقط');return;}
+          if(button.id==='teacherOpenQuiz')teacherOpenControlPanel(false);
+          quizOpenTeacherPanel(true);
+          break;
+        case 'quizTeacherClose': quizOpenTeacherPanel(false); break;
+        case 'quizStudentButton': quizOpenStudentPanel(true); break;
+        case 'quizStudentClose': quizOpenStudentPanel(false); break;
+        case 'quizStudentStart': quizStartFromStudentPanel(); break;
+        case 'quizAddQuestion': if(multiplayerRole==='teacher')quizAddEditor(); break;
+        case 'quizLaunch': quizLaunch(); break;
+        case 'quizStop':
+          if(multiplayerRole==='teacher'&&confirm('هل تريد إيقاف التحدي عند جميع الطلاب؟'))quizSend({type:'quiz-stop'});
+          break;
+        case 'quizReturnBtn': document.getElementById('quizAdventure')?.classList.remove('on'); break;
+      }
+    },true);
+  }
+
   const editors=document.getElementById('quizQuestionEditors');
   if(editors){editors.replaceChildren();quizAddEditor();}
 }
 function quizOnRoomReady(){
+  const isTeacher=multiplayerRole==='teacher'&&!!multiplayerTeacherToken;
   const button=document.getElementById('quizTeacherButton');
-  if(button){button.hidden=multiplayerRole!=='teacher';button.classList.toggle('on',multiplayerRole==='teacher');}
+  if(button){
+    button.hidden=!isTeacher;button.classList.toggle('on',isTeacher);
+    button.style.setProperty('display',isTeacher?'grid':'none','important');
+    button.style.setProperty('visibility',isTeacher?'visible':'hidden','important');
+    button.style.setProperty('pointer-events',isTeacher?'auto':'none','important');
+    button.title='إدارة الأسئلة والنتائج';
+  }
   const studentButton=document.getElementById('quizStudentButton');
-  if(studentButton&&multiplayerRole!=='student'){studentButton.hidden=true;studentButton.classList.remove('on');}
+  if(studentButton&&multiplayerRole!=='student'){
+    studentButton.hidden=true;studentButton.classList.remove('on');
+    studentButton.style.setProperty('display','none','important');
+  }
   document.getElementById('quizTeacherPanel')?.classList.remove('on');
   document.getElementById('quizStudentPanel')?.classList.remove('on');
   document.getElementById('quizAdventure')?.classList.remove('on');
@@ -2703,15 +2747,33 @@ function quizShowStudentInvite(quiz){
   if(quizStudentState&&quizStudentState.quizId===quiz.quizId&&quizStudentState.phase!=='ended')return;
   quizPendingForStudent=quiz;
   const button=document.getElementById('quizStudentButton');
-  if(button){button.hidden=false;button.classList.add('on');}
+  if(button){
+    button.hidden=false;button.classList.add('on');
+    button.style.setProperty('display','grid','important');
+    button.style.setProperty('visibility','visible','important');
+    button.style.setProperty('pointer-events','auto','important');
+    button.setAttribute('aria-label','فتح أسئلة الفصل');
+    button.title='اضغط لبدء أسئلة الفصل';
+  }
   const title=document.getElementById('quizStudentTitle');
   const info=document.getElementById('quizStudentInfo');
   if(title)title.textContent='التحدي جاهز!';
   if(info)info.textContent='عدد الأسئلة: '+quiz.questions.length+' • وقت السؤال: '+quiz.duration+' ثانية. اضغط «ابدأ الأسئلة» عندما تكون مستعدًا.';
 }
 function quizOpenStudentPanel(open=true){
-  if(multiplayerRole!=='student'||!quizPendingForStudent){toast('لا توجد أسئلة جاهزة الآن');return;}
-  document.getElementById('quizStudentPanel')?.classList.toggle('on',!!open);
+  if(multiplayerRole!=='student'){toast('زر الأسئلة متاح للطلاب فقط');return;}
+  if(open&&!quizPendingForStudent){toast('لم تصل أسئلة من المدرّس حتى الآن');return;}
+  const panel=document.getElementById('quizStudentPanel');if(!panel)return;
+  if(panel.parentElement!==document.body)document.body.appendChild(panel);
+  panel.classList.toggle('on',!!open);
+  panel.setAttribute('aria-hidden',String(!open));
+  if(open){
+    panel.style.setProperty('display','flex','important');
+    panel.style.setProperty('visibility','visible','important');
+    panel.style.setProperty('pointer-events','auto','important');
+  }else{
+    panel.style.setProperty('display','none','important');
+  }
 }
 function quizStartFromStudentPanel(){
   if(multiplayerRole!=='student'||!quizPendingForStudent||quizJoinPending)return;
@@ -2728,7 +2790,7 @@ function quizClearStudentInvite(){
   quizJoinPending=false;
   document.getElementById('quizStudentPanel')?.classList.remove('on');
   const button=document.getElementById('quizStudentButton');
-  if(button){button.classList.remove('on');button.hidden=true;}
+  if(button){button.classList.remove('on');button.hidden=true;button.style.setProperty('display','none','important');button.style.setProperty('pointer-events','none','important');}
   const start=document.getElementById('quizStudentStart');
   if(start){start.disabled=false;start.textContent='🚀 ابدأ الأسئلة';}
 }
