@@ -1219,6 +1219,7 @@ export class GameRoom extends DurableObject {
       const next = {
         open,
         data: boardData,
+        updatedBy: current.id,
         updatedAt: Date.now(),
       };
 
@@ -1228,6 +1229,7 @@ export class GameRoom extends DurableObject {
         type: "board-state",
         open,
         data: boardData,
+        updatedBy: current.id,
         updatedAt: next.updatedAt,
       });
 
