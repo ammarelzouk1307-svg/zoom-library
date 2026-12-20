@@ -889,7 +889,10 @@ export class GameRoom extends DurableObject {
     }
 
     if (data?.type === "quiz-start") {
-      if (current.role !== "teacher") return;
+      if (current.role !== "teacher") {
+        try { ws.send(JSON.stringify({ type: "quiz-error", message: "إنشاء الأسئلة متاح لمدرّس الفصل فقط." })); } catch (_) {}
+        return;
+      }
 
       const questions = [];
       const sourceQuestions = Array.isArray(data.questions)
@@ -946,7 +949,81 @@ export class GameRoom extends DurableObject {
         type: "quiz-ready",
         quiz: publicQuizState(quizState),
       });
+      try {
+        ws.send(JSON.stringify({
+          type: "quiz-started",
+          quizId: quizState.quizId,
+          questionCount: questions.length,
+        }));
+      } catch (_) {}
 
+      return;
+    }
+
+    if (data?.type === "quiz-join") {
+      if (current.role !== "student") {
+        try { ws.send(JSON.stringify({ type: "quiz-join-rejected", message: "دخول التحدي متاح للطلاب فقط." })); } catch (_) {}
+        return;
+      }
+
+      const quizState = await this.ctx.storage.get("quizState");
+      if (!quizState?.active || data.quizId !== quizState.quizId) {
+        try { ws.send(JSON.stringify({ type: "quiz-join-rejected", message: "التحدي لم يعد متاحًا. اطلب من المدرّس إرساله من جديد.", clearInvite: true })); } catch (_) {}
+        return;
+      }
+
+      quizState.students ||= {};
+      let student = quizState.students[current.id];
+      if (student && student.status !== "playing") {
+        try { ws.send(JSON.stringify({ type: "quiz-join-rejected", message: "لقد أنهيت هذا التحدي بالفعل. انتظر تحديًا جديدًا من المدرّس.", clearInvite: true })); } catch (_) {}
+        return;
+      }
+
+      if (!student) {
+        student = {
+          id: current.id,
+          quizId: quizState.quizId,
+          name: current.name,
+          avatar: current.avatar,
+          nextIndex: 0,
+          lives: 3,
+          score: 0,
+          status: "playing",
+          results: [],
+          deadline: 0,
+          joinedAt: Date.now(),
+        };
+      } else {
+        student.name = current.name;
+        student.avatar = current.avatar;
+        student.quizId = quizState.quizId;
+      }
+
+      quizState.students[current.id] = student;
+      await this.ctx.storage.put("quizState", quizState);
+
+      try {
+        ws.send(JSON.stringify({
+          type: "quiz-joined",
+          quiz: publicQuizState(quizState),
+          progress: {
+            nextIndex: student.nextIndex || 0,
+            lives: student.lives ?? 3,
+            score: student.score || 0,
+          },
+        }));
+      } catch (_) {}
+
+      const progress = {
+        type: "quiz-progress",
+        report: quizStudentReport(student, quizState.questions.length),
+      };
+      for (const socket of this.ctx.getWebSockets()) {
+        const person = this.sessions.get(socket) || socket.deserializeAttachment();
+        if (person?.role === "teacher") {
+          try { socket.send(JSON.stringify(progress)); } catch (_) {}
+        }
+      }
       return;
     }
 
@@ -1008,9 +1085,11 @@ export class GameRoom extends DurableObject {
 
       if (
         student.status !== "playing" ||
+        (student.quizId && student.quizId !== quizState.quizId) ||
         questionIndex !== student.nextIndex
       ) return;
 
+      student.quizId = quizState.quizId;
       student.name = current.name;
       student.avatar = current.avatar;
       student.deadline =
@@ -1059,6 +1138,7 @@ export class GameRoom extends DurableObject {
       if (
         !student ||
         student.status !== "playing" ||
+        (student.quizId && student.quizId !== quizState.quizId) ||
         questionIndex !== student.nextIndex ||
         !student.deadline
       ) return;
