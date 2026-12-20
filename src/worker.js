@@ -96,6 +96,25 @@ function clampNumber(value, min, max, fallback = 0) {
     : fallback;
 }
 
+function normalizeRoomMediaPolicy(value) {
+  const result = {};
+  for (const kind of ["audio", "video"]) {
+    const entry = value?.[kind] || {};
+    const mode = ["all", "closed", "selected"].includes(entry.mode) ? entry.mode : "all";
+    const allowedIds = Array.isArray(entry.allowedIds)
+      ? [...new Set(entry.allowedIds.map((id) => String(id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80)).filter(Boolean))]
+      : [];
+    result[kind] = { mode, allowedIds };
+  }
+  return result;
+}
+function isRoomMediaLocked(id, kind, mediaLocks, roomPolicy) {
+  const policy = roomPolicy?.[kind] || { mode: "all", allowedIds: [] };
+  if (policy.mode === "closed") return true;
+  if (policy.mode === "selected") return !policy.allowedIds.includes(id);
+  return !!mediaLocks?.[id]?.[kind];
+}
+
 async function directoryRequest(env, path, body, method = "POST") {
   const id = env.GAME_ROOMS.idFromName(DIRECTORY_ID);
   const init = {
@@ -702,7 +721,9 @@ export class GameRoom extends DurableObject {
 
     const requestedPlayerId = cleanId(url.searchParams.get("id"));
     const roomMediaLocks = await this.ctx.storage.get("mediaLocks") || {};
-    const playerLocks = role === "student" ? (roomMediaLocks[requestedPlayerId] || {}) : {};
+    const roomMediaPolicy = normalizeRoomMediaPolicy(await this.ctx.storage.get("roomMediaPolicy"));
+    const audioLocked = role === "student" && isRoomMediaLocked(requestedPlayerId, "audio", roomMediaLocks, roomMediaPolicy);
+    const videoLocked = role === "student" && isRoomMediaLocked(requestedPlayerId, "video", roomMediaLocks, roomMediaPolicy);
     const player = {
       id: requestedPlayerId,
       name: cleanName(url.searchParams.get("name")),
@@ -716,8 +737,8 @@ export class GameRoom extends DurableObject {
       moving: false,
       audio: false,
       video: false,
-      audioLocked: !!playerLocks.audio,
-      videoLocked: !!playerLocks.video,
+      audioLocked,
+      videoLocked,
       updatedAt: Date.now(),
     };
 
@@ -744,6 +765,7 @@ export class GameRoom extends DurableObject {
         players,
         board: boardState,
         chatEnabled,
+        mediaPolicy: roomMediaPolicy,
       }));
     } catch (_) {}
 
@@ -795,6 +817,67 @@ export class GameRoom extends DurableObject {
         this.broadcast({ type: "chat-clear" });
         return;
       }
+      if (action === "media-policy") {
+        const kind = data.kind === "video" ? "video" : data.kind === "audio" ? "audio" : null;
+        const mode = ["all", "closed", "selected"].includes(data.mode) ? data.mode : null;
+        if (!kind || !mode) {
+          try { ws.send(JSON.stringify({ type: "teacher-control-result", ok: false, message: "إعدادات المايك أو الكاميرا غير صحيحة." })); } catch (_) {}
+          return;
+        }
+        const students = [...this.ctx.getWebSockets()].map((socket) => ({
+          socket, person: this.sessions.get(socket) || socket.deserializeAttachment(),
+        })).filter(({ person }) => person?.role === "student" && person.id);
+        const connectedIds = new Set(students.map(({ person }) => person.id));
+        const requestedIds = Array.isArray(data.allowedIds)
+          ? [...new Set(data.allowedIds.map((id) => String(id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80)).filter(Boolean))]
+          : [];
+        const allowedIds = mode === "selected" ? requestedIds.filter((id) => connectedIds.has(id)) : [];
+        const roomPolicy = normalizeRoomMediaPolicy(await this.ctx.storage.get("roomMediaPolicy"));
+        roomPolicy[kind] = { mode, allowedIds };
+        const locks = await this.ctx.storage.get("mediaLocks") || {};
+        if (mode === "all") {
+          for (const id of Object.keys(locks)) if (locks[id]) locks[id][kind] = false;
+          await this.ctx.storage.put("mediaLocks", locks);
+        }
+        await this.ctx.storage.put("roomMediaPolicy", roomPolicy);
+        for (const { socket, person } of students) {
+          const locked = isRoomMediaLocked(person.id, kind, locks, roomPolicy);
+          const updated = {
+            ...person,
+            audioLocked: kind === "audio" ? locked : !!person.audioLocked,
+            videoLocked: kind === "video" ? locked : !!person.videoLocked,
+            updatedAt: Date.now(),
+          };
+          if (kind === "audio" && locked) updated.audio = false;
+          if (kind === "video" && locked) updated.video = false;
+          socket.serializeAttachment(updated);
+          this.sessions.set(socket, updated);
+          try {
+            socket.send(JSON.stringify({
+              type: "teacher-media-policy",
+              audioLocked: updated.audioLocked,
+              videoLocked: updated.videoLocked,
+              message: locked
+                ? (kind === "audio" ? "المدرّس أغلق المايك في هذا الفصل." : "المدرّس أغلق الكاميرا في هذا الفصل.")
+                : (kind === "audio" ? "المدرّس سمح لك بتشغيل المايك بنفسك." : "المدرّس سمح لك بتشغيل الكاميرا بنفسك."),
+            }));
+          } catch (_) {}
+          this.broadcast({ type: "player", player: updated });
+          await this._directoryPresence("update", updated);
+        }
+        try {
+          ws.send(JSON.stringify({ type: "media-policy-state", policy: roomPolicy }));
+          ws.send(JSON.stringify({
+            type: "teacher-control-result", ok: true,
+            message: mode === "closed"
+              ? (kind === "audio" ? "تم قفل المايك عن كل الطلاب." : "تم قفل الكاميرا عن كل الطلاب.")
+              : mode === "all"
+                ? (kind === "audio" ? "تم السماح لكل الطلاب بتشغيل المايك." : "تم السماح لكل الطلاب بتشغيل الكاميرا.")
+                : (kind === "audio" ? "تم السماح للطلاب المحددين بتشغيل المايك فقط." : "تم السماح للطلاب المحددين بتشغيل الكاميرا فقط."),
+          }));
+        } catch (_) {}
+        return;
+      }
       if (action === "media-lock") {
         const targetId = String(data.targetId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
         const kind = data.kind === "video" ? "video" : "audio";
@@ -811,9 +894,14 @@ export class GameRoom extends DurableObject {
         locks[targetId] = { ...(locks[targetId] || {}), [kind]: locked };
         await this.ctx.storage.put("mediaLocks", locks);
         const person = this.sessions.get(target) || target.deserializeAttachment();
-        const updated = { ...person, audioLocked: !!locks[targetId].audio, videoLocked: !!locks[targetId].video };
-        if (kind === "audio" && locked) updated.audio = false;
-        if (kind === "video" && locked) updated.video = false;
+        const roomPolicy = normalizeRoomMediaPolicy(await this.ctx.storage.get("roomMediaPolicy"));
+        const updated = {
+          ...person,
+          audioLocked: isRoomMediaLocked(targetId, "audio", locks, roomPolicy),
+          videoLocked: isRoomMediaLocked(targetId, "video", locks, roomPolicy),
+        };
+        if (kind === "audio" && updated.audioLocked) updated.audio = false;
+        if (kind === "video" && updated.videoLocked) updated.video = false;
         target.serializeAttachment(updated);
         this.sessions.set(target, updated);
         try { target.send(JSON.stringify({ type: "teacher-media-policy", audioLocked: updated.audioLocked, videoLocked: updated.videoLocked, message: locked ? (kind === "audio" ? "منع المدرّس تشغيل المايك." : "منع المدرّس تشغيل الكاميرا.") : (kind === "audio" ? "سمح المدرّس بتشغيل المايك." : "سمح المدرّس بتشغيل الكاميرا.") })); } catch (_) {}
@@ -871,21 +959,6 @@ export class GameRoom extends DurableObject {
       return;
     }
 
-    if (data?.type === "hand-raise") {
-      if (current.role !== "student") return;
-      const raised = !!data.raised;
-      const player = { ...current, handRaised: raised, updatedAt: Date.now() };
-      ws.serializeAttachment(player);
-      this.sessions.set(ws, player);
-      this.broadcast({
-        type: "hand-raise",
-        id: player.id,
-        name: player.name,
-        raised,
-      });
-      return;
-    }
-
     if (data?.type === "reaction") {
       const emoji = cleanText(data.emoji, 8);
 
@@ -928,17 +1001,19 @@ export class GameRoom extends DurableObject {
 
     if (data?.type === "media-state") {
       const mediaLocks = await this.ctx.storage.get("mediaLocks") || {};
-      const locks = current.role === "student" ? (mediaLocks[current.id] || {}) : {};
+      const roomPolicy = normalizeRoomMediaPolicy(await this.ctx.storage.get("roomMediaPolicy"));
+      const audioLocked = current.role === "student" && isRoomMediaLocked(current.id, "audio", mediaLocks, roomPolicy);
+      const videoLocked = current.role === "student" && isRoomMediaLocked(current.id, "video", mediaLocks, roomPolicy);
       const player = {
         ...current,
-        audio: !!data.audio && !locks.audio,
-        video: !!data.video && !locks.video,
-        audioLocked: !!locks.audio,
-        videoLocked: !!locks.video,
+        audio: !!data.audio && !audioLocked,
+        video: !!data.video && !videoLocked,
+        audioLocked,
+        videoLocked,
         updatedAt: Date.now(),
       };
-      if ((!!data.audio && locks.audio) || (!!data.video && locks.video)) {
-        try { ws.send(JSON.stringify({ type: "teacher-media-policy", audioLocked: !!locks.audio, videoLocked: !!locks.video, message: "المدرّس منع تشغيل هذه الوسيلة." })); } catch (_) {}
+      if ((!!data.audio && audioLocked) || (!!data.video && videoLocked)) {
+        try { ws.send(JSON.stringify({ type: "teacher-media-policy", audioLocked, videoLocked, message: "المدرّس منع تشغيل هذه الوسيلة." })); } catch (_) {}
       }
 
       ws.serializeAttachment(player);
