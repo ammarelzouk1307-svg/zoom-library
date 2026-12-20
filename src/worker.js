@@ -80,6 +80,15 @@ function json(data, status = 200) {
   });
 }
 
+async function hashRoomPassword(room, password) {
+  const value = String(password || "");
+  const bytes = new TextEncoder().encode(String(room) + "|" + value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 function clampNumber(value, min, max, fallback = 0) {
   const n = Number(value);
   return Number.isFinite(n)
@@ -196,6 +205,24 @@ export default {
       });
     }
 
+    if (path === "/api/rooms/settings" && request.method === "GET") {
+      const room = cleanRoom(url.searchParams.get("room") || url.searchParams.get("code"));
+      const ownerToken = url.searchParams.get("ownerToken") || "";
+      if (!room) return json({ error: "كود الفصل غير صالح." }, 400);
+      const query = "/settings?room=" + encodeURIComponent(room) +
+        "&ownerToken=" + encodeURIComponent(ownerToken);
+      const response = await directoryRequest(env, query, undefined, "GET");
+      return new Response(response.body, { status: response.status, headers: response.headers });
+    }
+
+    if (path === "/api/rooms/settings" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); }
+      catch { return json({ error: "إعدادات الفصل غير صالحة." }, 400); }
+      const response = await directoryRequest(env, "/settings", body);
+      return new Response(response.body, { status: response.status, headers: response.headers });
+    }
+
     if (path === "/api/rooms/delete" && request.method === "POST") {
       let body;
 
@@ -247,6 +274,7 @@ export default {
           body.teacherToken ||
           body.token ||
           "",
+        password: String(body.password || ""),
       });
 
       const result = await response.json();
@@ -278,6 +306,7 @@ export default {
           room,
           role,
           ownerToken: ownerTokenFromURL(url),
+          password: firstParam(url, ["password"]),
         });
 
         auth = await authResponse.json();
@@ -346,6 +375,7 @@ export class GameRoom extends DurableObject {
           teacherOnline: !!room.teacherOnline,
           activeCount: Object.keys(room.activePlayers || {}).length,
           boardOpen: !!room.boardOpen,
+          passwordRequired: !!room.passwordHash,
         }))
         .sort((a, b) => b.createdAt - a.createdAt);
 
@@ -414,6 +444,38 @@ export class GameRoom extends DurableObject {
           activeCount: 0,
         },
       }, 201);
+    }
+
+    if (url.pathname === "/directory/settings" && request.method === "GET") {
+      const code = cleanRoom(url.searchParams.get("room"));
+      const ownerToken = url.searchParams.get("ownerToken") || "";
+      const room = await this.ctx.storage.get("room:" + code);
+      if (!room) return json({ error: "الفصل غير موجود." }, 404);
+      if (!ownerToken || ownerToken !== room.ownerToken) {
+        return json({ error: "لا تملك صلاحية إدارة هذا الفصل." }, 403);
+      }
+      return json({ ok: true, passwordRequired: !!room.passwordHash });
+    }
+
+    if (url.pathname === "/directory/settings" && request.method === "POST") {
+      let data;
+      try { data = await request.json(); }
+      catch { return json({ error: "إعدادات الفصل غير صالحة." }, 400); }
+      const code = cleanRoom(data.room || data.code);
+      const room = await this.ctx.storage.get("room:" + code);
+      if (!room) return json({ error: "الفصل غير موجود." }, 404);
+      if (!data.ownerToken || String(data.ownerToken) !== room.ownerToken) {
+        return json({ error: "لا تملك صلاحية إدارة هذا الفصل." }, 403);
+      }
+      const password = String(data.password || "").trim();
+      if (password && (password.length < 4 || password.length > 48)) {
+        return json({ error: "كلمة المرور يجب أن تكون بين 4 و48 حرفًا." }, 400);
+      }
+      if (password) room.passwordHash = await hashRoomPassword(code, password);
+      else delete room.passwordHash;
+      room.updatedAt = Date.now();
+      await this.ctx.storage.put("room:" + code, room);
+      return json({ ok: true, passwordRequired: !!room.passwordHash });
     }
 
     if (
@@ -486,6 +548,25 @@ export class GameRoom extends DurableObject {
         return json({
           error: "الفصل غير موجود. اطلب من المدرّس إنشاءه أولًا.",
         }, 404);
+      }
+
+      if (role === "student" && room.passwordHash) {
+        const password = String(data.password || "");
+        if (!password) {
+          return json({
+            ok: false,
+            code: "PASSWORD_REQUIRED",
+            error: "هذا الفصل محمي بكلمة مرور. اكتب كلمة مرور الفصل.",
+          }, 403);
+        }
+        const suppliedHash = await hashRoomPassword(code, password);
+        if (suppliedHash !== room.passwordHash) {
+          return json({
+            ok: false,
+            code: "PASSWORD_INVALID",
+            error: "كلمة المرور غير صحيحة. تأكد من المدرّس وجرب مرة أخرى.",
+          }, 403);
+        }
       }
 
       if (
@@ -658,6 +739,7 @@ export class GameRoom extends DurableObject {
     };
 
     const quizState = await this.ctx.storage.get("quizState");
+    const chatEnabled = (await this.ctx.storage.get("chatEnabled")) !== false;
 
     const players = [...this.sessions.values()]
       .map((p) => ({ ...p }));
@@ -678,6 +760,7 @@ export class GameRoom extends DurableObject {
         board: boardState,
         quiz: publicQuizState(quizState),
         quizReports,
+        chatEnabled,
       }));
     } catch (_) {}
 
@@ -709,6 +792,34 @@ export class GameRoom extends DurableObject {
 
       data = JSON.parse(raw);
     } catch {
+      return;
+    }
+
+    if (data?.type === "teacher-control") {
+      if (current.role !== "teacher") return;
+      const action = String(data.action || "");
+      if (action === "chat-toggle") {
+        const enabled = !!data.enabled;
+        await this.ctx.storage.put("chatEnabled", enabled);
+        this.broadcast({ type: "chat-settings", enabled });
+        return;
+      }
+      if (action === "clear-chat") {
+        this.broadcast({ type: "chat-clear" });
+        return;
+      }
+      if (action === "kick-student") {
+        const targetId = String(data.targetId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
+        const target = [...this.ctx.getWebSockets()].find((socket) => {
+          const person = this.sessions.get(socket) || socket.deserializeAttachment();
+          return person?.id === targetId && person?.role === "student";
+        });
+        if (target) {
+          try { target.send(JSON.stringify({ type: "teacher-kicked", message: "قام المدرّس بإخراجك من الفصل." })); } catch (_) {}
+          try { target.close(4003, "removed by teacher"); } catch (_) {}
+        }
+        return;
+      }
       return;
     }
 
@@ -961,6 +1072,11 @@ export class GameRoom extends DurableObject {
       const messageText = cleanText(data.message, 280);
 
       if (!messageText) return;
+      const chatEnabled = (await this.ctx.storage.get("chatEnabled")) !== false;
+      if (current.role === "student" && !chatEnabled) {
+        try { ws.send(JSON.stringify({ type: "chat-blocked", message: "الشات مغلق من المدرّس." })); } catch (_) {}
+        return;
+      }
 
       this.broadcast({
         type: "chat",
