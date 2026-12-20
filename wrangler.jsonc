@@ -9,6 +9,7 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/ws*",
+      "/api/*",
       "/health"
     ]
   },
