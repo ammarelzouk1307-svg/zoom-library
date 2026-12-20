@@ -134,13 +134,35 @@ export default {
     const path = normalizedPath(url.pathname);
 
     if (path === "/health") {
-      return json({
-        ok: true,
-        service: "ZOOM LIBRARY classroom",
-        transport: "websocket",
-        rooms: true,
-        media: "webrtc-signalling",
-      });
+      try {
+        const directoryResponse = await directoryRequest(env, "/list", undefined, "GET");
+        const directory = await directoryResponse.json();
+        if (!directoryResponse.ok || !directory.ok) {
+          return json({
+            ok: false,
+            service: "ZOOM LIBRARY classroom",
+            build: "room-entry-repair-2026-12-20",
+            error: directory.error || "تعذر الوصول إلى قاعدة بيانات الفصول.",
+          }, 503);
+        }
+        return json({
+          ok: true,
+          service: "ZOOM LIBRARY classroom",
+          build: "room-entry-repair-2026-12-20",
+          transport: "websocket",
+          durableObjects: true,
+          directory: true,
+          roomCount: Array.isArray(directory.rooms) ? directory.rooms.length : 0,
+          media: "webrtc-signalling",
+        });
+      } catch (error) {
+        return json({
+          ok: false,
+          service: "ZOOM LIBRARY classroom",
+          build: "room-entry-repair-2026-12-20",
+          error: "تعذر تشغيل قاعدة بيانات الفصول: " + String(error?.message || error),
+        }, 503);
+      }
     }
 
     if (
