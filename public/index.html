@@ -2973,9 +2973,10 @@ function mpInitExitExperience(){
  overlay.addEventListener('click',event=>{if(event.target===overlay&&!mpExitInProgress)overlay.hidden=true;});
  document.addEventListener('keydown',event=>{
   if(overlay.hidden)return;
-  if(event.key==='Escape'&&!mpExitInProgress){event.preventDefault();overlay.hidden=true;}
+  if(mpExitInProgress){event.preventDefault();event.stopPropagation();return;}
+  if(event.key==='Escape'){event.preventDefault();overlay.hidden=true;}
   if(event.key==='Enter'&&!document.getElementById('zoomExitConfirm')?.hidden){event.preventDefault();mpPlayExitAnimation();}
- });
+ },true);
 }
 function teacherControlsInit(){
  const button=document.getElementById('teacherControlButton');
