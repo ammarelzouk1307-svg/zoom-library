@@ -749,7 +749,7 @@
 <div class="mpSocialBar" id="mpSocialBar" aria-label="أدوات التفاعل">
   <button type="button" id="mpEmojiToggle" aria-label="إرسال تفاعل" title="الإيموجي">😊</button>
   <button type="button" id="mpChatToggle" aria-label="فتح الشات" title="شات الفصل">💬<span id="mpChatBadge" class="mpChatBadge" hidden>0</span></button>
-  <button type="button" id="mpMediaPolicyToggle" aria-label="التحكم في المايك والكاميرا" title="التحكم في المايك والكاميرا" hidden>🎛️ <small>الصوت والكاميرا</small></button>
+  <button type="button" id="mpMediaPolicyToggle" aria-label="التحكم في المايك والكاميرا" title="التحكم في المايك والكاميرا" hidden>🎛️</button>
 </div><section class="mpMediaPolicyMenu" id="mpMediaPolicyMenu" hidden aria-label="التحكم في المايك والكاميرا">
 <header class="mpMediaPolicyHead"><div><strong>🎛️ إدارة الصوت والكاميرا</strong><small>اختر من يستطيع تشغيل كل جهاز</small></div><button type="button" id="mpMediaPolicyClose" aria-label="إغلاق القائمة">×</button></header>
 <div class="mpMediaPolicySections">
@@ -1041,11 +1041,11 @@ function mpSyncMediaPolicyVisibility(){
  if(button){
   button.hidden=!(isTeacher||isStudent);
   if(isTeacher){
-   button.innerHTML='🎛️ <small>الصوت والكاميرا</small>';
+   button.innerHTML='🎛️';
    button.setAttribute('aria-label','التحكم في المايك والكاميرا');
    button.title='التحكم في المايك والكاميرا';
   }else if(isStudent){
-   button.innerHTML=(localHandRaised?'✋ <small>إلغاء رفع اليد</small>':'✋ <small>رفع اليد</small>');
+   button.innerHTML='✋';
    button.setAttribute('aria-label',localHandRaised?'إلغاء رفع اليد':'رفع اليد');
    button.title=localHandRaised?'إلغاء طلب التحدث':'اطلب التحدث';
    button.setAttribute('aria-pressed',String(localHandRaised));
@@ -2543,7 +2543,7 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 
 .mpHandRaisedBadge{display:inline-block;margin-inline-start:3px;color:#ffe08c;font-size:13px;vertical-align:middle;filter:drop-shadow(0 0 5px #e8b75c55)}
 #mpMediaPolicyToggle[hidden]{display:none!important}
-.mpSocialBar button#mpMediaPolicyToggle{width:auto!important;min-width:132px!important;gap:7px;font-size:12px!important;font-weight:900}
+ .mpSocialBar button#mpMediaPolicyToggle{width:44px!important;min-width:44px!important;height:44px!important;padding:0!important;display:grid;place-items:center;font-size:20px!important;font-weight:900}
 .mpSocialBar button#mpMediaPolicyToggle small{font:900 10px Tahoma,Arial,sans-serif;white-space:nowrap}
 .mpMediaPolicyMenu{position:fixed;z-index:2147483000;left:50%;bottom:calc(82px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(510px,calc(100vw - 20px));max-height:min(72dvh,720px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #e5bd70;border-radius:20px;background:linear-gradient(150deg,#21170efc,#0d0908fc);box-shadow:0 22px 70px #000d,0 0 25px #e8b75c18;backdrop-filter:blur(18px);color:#ffe9c6;direction:rtl}
 .mpMediaPolicyMenu[hidden]{display:none!important}
@@ -2563,7 +2563,7 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 .mpPolicyEmpty{padding:13px 6px;border:1px dashed #e2b96a33;border-radius:9px;color:#bca987;text-align:center;font-size:9px;line-height:1.7}
 .mpPolicyApply{width:100%;margin-top:8px;background:linear-gradient(135deg,#f2ce83,#bb7d2d);border-color:#f5d89a;color:#2b1b08}
 .mpPolicyPrivacy{margin:0;padding:0 14px 12px;color:#bba789;font-size:9px;line-height:1.7;text-align:center}
-@media(max-width:760px){.mpSocialBar button#mpMediaPolicyToggle{min-width:112px!important;padding:0 8px!important;font-size:11px!important}.mpSocialBar button#mpMediaPolicyToggle small{font-size:9px}.mpMediaPolicyMenu{bottom:calc(76px + env(safe-area-inset-bottom,0px));max-height:70dvh;border-radius:17px}.mpMediaPolicySections{grid-template-columns:1fr;gap:8px;padding:9px}.mpPolicySection{padding:9px}.mpPolicyStudentList{max-height:105px}}
+@media(max-width:760px){.mpSocialBar button#mpMediaPolicyToggle{width:42px!important;min-width:42px!important;height:42px!important;padding:0!important;font-size:19px!important}.mpMediaPolicyMenu{bottom:calc(76px + env(safe-area-inset-bottom,0px));max-height:70dvh;border-radius:17px}.mpMediaPolicySections{grid-template-columns:1fr;gap:8px;padding:9px}.mpPolicySection{padding:9px}.mpPolicyStudentList{max-height:105px}}
 
 </style><img src="${png}" onload="window.print()"></html>`);win.document.close();}
 
