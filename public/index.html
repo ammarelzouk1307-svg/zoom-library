@@ -2688,7 +2688,6 @@ function teacherControlsOnRoomReady(){
     Object.entries(styles).forEach(([key,value])=>button.style.setProperty(
       key.replace(/[A-Z]/g,letter=>'-'+letter.toLowerCase()),value,'important'
     ));
-    button.onclick=()=>teacherOpenControlPanel(true);
   }
   const panel=document.getElementById('teacherControlPanel');
   if(panel)panel.classList.remove('on');
@@ -2792,7 +2791,6 @@ function quizOnRoomReady(){
   document.getElementById('quizAdventure')?.classList.remove('on');
   quizClearStudentInvite();
   if(multiplayerRole==='teacher')quizRenderTeacherReports();
-  teacherControlsOnRoomReady();
 }
 function quizClearTimers(){
   clearTimeout(quizRunTimer);quizRunTimer=0;clearTimeout(quizAnswerTimer);quizAnswerTimer=0;
