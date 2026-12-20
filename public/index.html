@@ -454,6 +454,65 @@
  #teacherControlPanel.on .teacherControlBody{grid-template-columns:1fr!important}
  .quizTeacherPanel.on .quizTeacherBody{grid-template-columns:1fr!important}
 }
+
+/* ZOOM LIBRARY — clean teacher quiz dashboard */
+.quizTeacherPanel.on{
+ width:min(1100px,94vw)!important;height:min(850px,90dvh)!important;
+ background:#f5f7fb!important;color:#172033!important;border:1px solid #dbe2ec!important;
+ border-radius:24px!important;box-shadow:0 28px 90px #000b,0 0 0 100vmax #000a!important;
+ direction:rtl!important;display:flex!important;flex-direction:column!important;
+}
+.quizTeacherHead{
+ flex:0 0 auto!important;display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:15px!important;padding:20px 25px!important;background:linear-gradient(120deg,#172b49,#254d78)!important;
+ border-bottom:0!important;color:white!important;
+}
+.quizTeacherHead strong{display:block!important;font-size:clamp(17px,2vw,23px)!important;color:#fff!important;font-weight:900!important}
+.quizTeacherHead small{display:block!important;margin-top:6px!important;color:#d5e5f7!important;font-size:12px!important;line-height:1.7!important}
+.quizClose{flex:0 0 40px!important;width:40px!important;height:40px!important;border-radius:12px!important;background:#ffffff20!important;border:1px solid #ffffff38!important;color:#fff!important;font-size:25px!important;display:grid!important;place-items:center!important}
+.quizTeacherBody{flex:1!important;min-height:0!important;display:grid!important;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr)!important;gap:18px!important;padding:20px!important;overflow:auto!important;background:#f5f7fb!important;align-items:start!important}
+.quizBuilder,.quizReportsBox{min-width:0!important;padding:19px!important;background:#fff!important;border:1px solid #e1e7f0!important;border-radius:18px!important;box-shadow:0 5px 18px #23334b0a!important;color:#172033!important}
+.quizSectionTitle{font-size:16px!important;font-weight:900!important;color:#203c5d!important;margin:0 0 16px!important;padding-bottom:12px!important;border-bottom:1px solid #edf0f5!important}
+.quizConfigRow{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important;margin-bottom:15px!important}
+.quizConfigRow label{display:flex!important;flex-direction:column!important;gap:8px!important;padding:12px!important;border:1px solid #e6ebf2!important;border-radius:12px!important;background:#f8fafc!important;color:#566579!important;font-size:12px!important}
+.quizConfigRow input,.quizField{width:100%!important;min-width:0!important;padding:11px 12px!important;border:1px solid #d5deea!important;border-radius:10px!important;background:#fff!important;color:#172033!important;font:14px Tahoma!important;outline:none!important}
+.quizConfigRow input:focus,.quizField:focus{border-color:#4c8bd1!important;box-shadow:0 0 0 3px #4c8bd11c!important}
+.quizQuestionEditor{padding:15px!important;margin:12px 0!important;border:1px solid #e1e8f1!important;border-radius:14px!important;background:#fbfcfe!important}
+.quizQuestionEditor input,.quizQuestionEditor textarea,.quizQuestionEditor select{width:100%!important;min-width:0!important;padding:10px 12px!important;margin:5px 0!important;border:1px solid #d9e1ec!important;border-radius:9px!important;background:#fff!important;color:#172033!important;font:13px Tahoma!important}
+.quizTeacherActions{display:flex!important;gap:9px!important;flex-wrap:wrap!important;margin-top:16px!important}
+.quizTeacherActions button,.quizStartBtn,.quizAddBtn,.quizStopBtn{min-height:42px!important;padding:10px 15px!important;border-radius:11px!important;font:800 12px Tahoma!important;transition:.15s!important}
+.quizAddBtn{background:#eef4fb!important;color:#244c76!important;border:1px solid #cbdced!important}
+.quizStartBtn{background:linear-gradient(135deg,#3479bb,#1e5489)!important;color:#fff!important;border:1px solid #28649d!important;box-shadow:0 5px 14px #28649d25!important}
+.quizStopBtn{background:#fff1f1!important;color:#b4232b!important;border:1px solid #f1caca!important}
+.quizTeacherActions button:hover,.quizStartBtn:hover{transform:translateY(-1px)!important}
+.quizReportsBox{position:sticky!important;top:0!important}
+.quizReportList{display:flex!important;flex-direction:column!important;gap:9px!important}
+.quizReportEmpty{padding:20px 12px!important;text-align:center!important;border:1px dashed #cbd5e1!important;border-radius:12px!important;color:#718096!important;background:#f8fafc!important;font-size:12px!important;line-height:1.8!important}
+.quizBuilder>p{color:#718096!important;font-size:11px!important;line-height:1.8!important;background:#f8fafc!important;padding:11px!important;border-radius:10px!important}
+#teacherControlPanel.on{width:min(1000px,94vw)!important;height:min(760px,88dvh)!important;background:#f5f7fb!important;color:#172033!important;border:1px solid #dbe2ec!important;border-radius:24px!important}
+#teacherControlPanel.on .teacherControlHead{background:linear-gradient(120deg,#172b49,#254d78)!important;padding:20px 25px!important}
+#teacherControlPanel.on .teacherControlHead strong{color:#fff!important;font-size:21px!important}
+#teacherControlPanel.on .teacherControlHead small{color:#d5e5f7!important}
+#teacherControlPanel.on .teacherControlBody{background:#f5f7fb!important;padding:20px!important;gap:16px!important}
+#teacherControlPanel.on .teacherControlCard{background:#fff!important;color:#172033!important;border:1px solid #e1e7f0!important;border-radius:17px!important;padding:18px!important;box-shadow:0 5px 18px #23334b0a!important}
+#teacherControlPanel.on .teacherControlTitle{color:#244c76!important;font-size:15px!important}
+#teacherControlPanel.on .teacherControlActions button,#teacherControlPanel.on .teacherControlCard>button{background:#eef4fb!important;border:1px solid #cbdced!important;color:#244c76!important;border-radius:10px!important;font-size:12px!important}
+#teacherControlPanel.on .teacherControlActions button.primary{background:#28649d!important;color:white!important}
+#teacherControlPanel.on .teacherControlActions button.danger{background:#fff1f1!important;color:#b4232b!important;border-color:#f1caca!important}
+#teacherControlPanel.on .teacherPasswordRow input{background:#fff!important;color:#172033!important;border-color:#d5deea!important}
+#teacherControlPanel.on .teacherControlStatus,#teacherControlPanel.on .teacherSettingHint{color:#718096!important;font-size:12px!important}
+#teacherControlPanel.on .teacherStudentItem{background:#f8fafc!important;border-color:#e1e7f0!important;color:#26374d!important;padding:11px!important;border-radius:11px!important}
+@media(max-width:760px){
+ .quizTeacherPanel.on{width:96vw!important;height:93dvh!important;border-radius:17px!important}
+ .quizTeacherHead{padding:14px!important}.quizTeacherHead small{font-size:10px!important}
+ .quizTeacherBody{grid-template-columns:1fr!important;padding:10px!important;gap:10px!important}
+ .quizBuilder,.quizReportsBox{padding:13px!important;border-radius:13px!important}
+ .quizConfigRow{grid-template-columns:1fr!important}
+ .quizReportsBox{position:static!important}
+ #teacherControlPanel.on{width:96vw!important;height:93dvh!important;border-radius:17px!important}
+ #teacherControlPanel.on .teacherControlBody{padding:10px!important;gap:10px!important}
+}
+
 </style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
