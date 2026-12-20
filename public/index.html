@@ -2866,47 +2866,188 @@ const boardInspectorToggle=document.getElementById('boardInspectorToggle');
 function boardToggleInspector(force){const show=force===undefined?!boardInspector.classList.contains('on'):!!force;boardInspector.classList.toggle('on',show);boardInspector.setAttribute('aria-hidden',String(!show));if(show)boardRenderLayers();}
 boardInspectorToggle.addEventListener('click',()=>boardToggleInspector());document.getElementById('boardInspectorClose').addEventListener('click',()=>boardToggleInspector(false));
 
-// مشاركة الشاشة: طلب إذن المتصفح وعرض بث الشاشة محليًا داخل مساحة السبورة.
+// Shared screen capture is announced by the Durable Object and sent to every participant over WebRTC.
 const boardShareButton=document.getElementById('boardShareScreen');
 const boardShareStage=document.getElementById('boardShareStage');
 const boardShareVideo=document.getElementById('boardShareVideo');
 let boardDisplayStream=null;
-function boardStopScreenShare(message='تم إيقاف مشاركة الشاشة'){
-  if(boardDisplayStream){boardDisplayStream.getTracks().forEach(track=>{try{track.stop()}catch(_){}});boardDisplayStream=null;}
+
+function mpUpdateScreenShareButton(){
+  const toolbarButton=document.getElementById('mpShareScreenButton');
+  const canShare=multiplayerRole==='teacher'||!!boardPermissions.allowStudentShare;
+  const active=!!screenShareState?.active;
+  const isOwner=active&&screenShareState.ownerId===multiplayerId;
+  const canStopRemote=multiplayerRole==='teacher'&&active&&!isOwner;
+  if(toolbarButton){
+    toolbarButton.hidden=!canShare;
+    toolbarButton.disabled=active&&!isOwner&&!canStopRemote;
+    toolbarButton.classList.toggle('sharing',!!boardDisplayStream);
+    toolbarButton.textContent=boardDisplayStream?'■':'▣';
+    toolbarButton.title=boardDisplayStream?'إيقاف مشاركة شاشتك':(canStopRemote?'إيقاف مشاركة الشاشة الحالية':'مشاركة الشاشة على السبورة');
+  }
+  if(boardShareButton){
+    boardShareButton.disabled=multiplayerRole==='student'&&!boardPermissions.allowStudentShare;
+    boardShareButton.classList.toggle('sharing',!!boardDisplayStream);
+    boardShareButton.setAttribute('aria-pressed',String(!!boardDisplayStream));
+    boardShareButton.title=boardDisplayStream?'إيقاف مشاركة الشاشة':'مشاركة الشاشة على السبورة';
+  }
+  const stopButton=document.getElementById('boardShareStop');
+  if(stopButton)stopButton.hidden=active&&!isOwner&&!canStopRemote;
+}
+
+function boardShowScreenShare(stream,ownerId,name,isLocal=false){
+  if(!boardShareStage||!boardShareVideo)return;
+  if(stream&&boardShareVideo.srcObject!==stream)boardShareVideo.srcObject=stream;
+  boardShareVideo.muted=true;
+  boardShareStage.classList.add('on');
+  boardShareStage.classList.remove('folded');
+  boardShareStage.setAttribute('aria-hidden','false');
+  const title=document.getElementById('boardShareStageTitle');
+  const footer=document.getElementById('boardShareStageFooter');
+  if(title)title.textContent=isLocal?'أنت تشارك الشاشة الآن':'مشاركة شاشة '+(name||'أحد المشاركين')+' للجميع';
+  if(footer)footer.textContent=stream?'الشاشة ظاهرة الآن داخل مساحة السبورة عند كل الموجودين.':'جارٍ توصيل بث الشاشة إلى بقية الفصل…';
+  if(isLocal)boardSetStatus('شاشتك معروضة الآن على السبورة لكل الموجودين');
+  boardShareVideo.play?.().catch(()=>{});
+  mpUpdateScreenShareButton();
+}
+function boardHideScreenShare(message='تم إيقاف مشاركة الشاشة'){
   if(boardShareVideo)boardShareVideo.srcObject=null;
   boardShareStage?.classList.remove('on','folded');
   boardShareStage?.setAttribute('aria-hidden','true');
-  if(boardShareButton){boardShareButton.classList.remove('sharing');boardShareButton.setAttribute('aria-pressed','false');boardShareButton.title='مشاركة شاشة الكمبيوتر داخل السبورة';}
+  if(boardShareButton){boardShareButton.classList.remove('sharing');boardShareButton.setAttribute('aria-pressed','false');}
   if(typeof boardSetStatus==='function')boardSetStatus(message);
+  mpUpdateScreenShareButton();
+}
+function mpShowRemoteScreenShare(ownerId,track){
+  if(!screenShareState?.active||screenShareState.ownerId!==ownerId||!track||track.readyState!=='live')return;
+  let stream=remoteScreenShareStreams.get(ownerId);
+  if(!stream||!stream.getTracks().includes(track)){
+    stream=new MediaStream([track]);
+    remoteScreenShareStreams.set(ownerId,stream);
+  }
+  const person=remotePlayers.get(ownerId);
+  boardShowScreenShare(stream,ownerId,person?.name||screenShareState.name||'مشارك',false);
+}
+function mpApplyScreenShareState(packet){
+  if(!packet)return;
+  if(!packet.active){
+    const previous=screenShareState;
+    screenShareState=null;
+    if(previous?.ownerId===multiplayerId&&boardDisplayStream){
+      for(const track of boardDisplayStream.getTracks()){try{track.stop();}catch(_){}}
+      boardDisplayStream=null;
+      if(boardShareButton){boardShareButton.classList.remove('sharing');boardShareButton.setAttribute('aria-pressed','false');}
+    }
+    remoteScreenShareStreams.clear();
+    boardHideScreenShare(packet.message||'تم إيقاف مشاركة الشاشة');
+    return;
+  }
+  screenShareState={
+    active:true,
+    ownerId:String(packet.ownerId||''),
+    name:String(packet.name||'مشارك'),
+    streamId:String(packet.streamId||'')
+  };
+  if(screenShareState.ownerId===multiplayerId&&boardDisplayStream){
+    boardShowScreenShare(boardDisplayStream,multiplayerId,multiplayerName,true);
+  }else{
+    boardShowScreenShare(null,screenShareState.ownerId,screenShareState.name,false);
+    const remoteStream=remoteScreenShareStreams.get(screenShareState.ownerId);
+    if(remoteStream)boardShowScreenShare(remoteStream,screenShareState.ownerId,screenShareState.name,false);
+    const pc=mpEnsurePeer(screenShareState.ownerId);
+    if(multiplayerId.localeCompare(screenShareState.ownerId)<0)mpNegotiatePeer(screenShareState.ownerId);
+    window.setTimeout(()=>{if(screenShareState?.active&&screenShareState.ownerId!==multiplayerId)mpNegotiatePeer(screenShareState.ownerId);},450);
+  }
+  mpUpdateScreenShareButton();
+}
+function mpRequestScreenShareState(active,streamId=''){
+  return new Promise(resolve=>{
+    if(multiplayerSocket?.readyState!==WebSocket.OPEN){resolve(false);return;}
+    clearTimeout(pendingScreenShareTimer);
+    if(pendingScreenShareResolve)pendingScreenShareResolve(false);
+    pendingScreenShareResolve=resolve;
+    try{multiplayerSocket.send(JSON.stringify({type:'screen-share-state',active:!!active,streamId}));}
+    catch{pendingScreenShareResolve=null;resolve(false);return;}
+    if(active){
+      pendingScreenShareTimer=window.setTimeout(()=>{
+        if(pendingScreenShareResolve===resolve){pendingScreenShareResolve=null;resolve(false);}
+      },7000);
+    }else{
+      pendingScreenShareResolve=null;
+      resolve(true);
+    }
+  });
+}
+function boardStopScreenShare(message='تم إيقاف مشاركة الشاشة'){
+  const state=screenShareState;
+  if(boardDisplayStream){
+    const stream=boardDisplayStream;
+    boardDisplayStream=null;
+    if(multiplayerSocket?.readyState===WebSocket.OPEN)multiplayerSocket.send(JSON.stringify({type:'screen-share-state',active:false}));
+    for(const track of stream.getTracks()){try{track.stop();}catch(_){}}
+    screenShareState=null;
+    remoteScreenShareStreams.clear();
+    boardHideScreenShare(message);
+    if(boardShareButton){boardShareButton.classList.remove('sharing');boardShareButton.setAttribute('aria-pressed','false');}
+    for(const id of remotePlayers.keys())mpEnsurePeer(id);
+    mpNegotiateAll();
+    return;
+  }
+  if(state?.active&&multiplayerRole==='teacher'&&state.ownerId!==multiplayerId){
+    if(multiplayerSocket?.readyState===WebSocket.OPEN)multiplayerSocket.send(JSON.stringify({type:'screen-share-state',active:false}));
+    return;
+  }
+  if(state?.active&&state.ownerId!==multiplayerId){toast('يمكنك إيقاف مشاركة شاشتك فقط.');return;}
+  boardHideScreenShare(message);
 }
 async function boardStartScreenShare(){
   if(boardDisplayStream){boardStopScreenShare();return;}
+  if(screenShareState?.active){
+    if(multiplayerRole==='teacher'&&screenShareState.ownerId!==multiplayerId){boardStopScreenShare();return;}
+    toast('هناك شخص يشارك الشاشة حاليًا. انتظر انتهاء المشاركة.');return;
+  }
+  if(multiplayerRole==='student'&&!boardPermissions.allowStudentShare){
+    toast('المدرّس لم يسمح للطلاب بمشاركة الشاشة.');return;
+  }
+  if(multiplayerSocket?.readyState!==WebSocket.OPEN){toast('اتصال الفصل غير جاهز لمشاركة الشاشة.');return;}
   if(!navigator.mediaDevices||typeof navigator.mediaDevices.getDisplayMedia!=='function'){
-    const msg='مشاركة الشاشة تحتاج إلى فتح اللعبة عبر HTTPS في متصفح يدعم مشاركة الشاشة.';
+    const msg='مشاركة الشاشة تحتاج إلى HTTPS ومتصفح يدعم مشاركة الشاشة.';
     if(typeof boardSetStatus==='function')boardSetStatus(msg);else alert(msg);
     return;
   }
   try{
-    const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:24,max:30}},audio:false});
+    const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:20,max:24}},audio:false});
     boardDisplayStream=stream;
-    boardShareVideo.srcObject=stream;
-    boardShareStage.classList.add('on');boardShareStage.classList.remove('folded');
-    boardShareStage.setAttribute('aria-hidden','false');
-    boardShareButton.classList.add('sharing');boardShareButton.setAttribute('aria-pressed','true');
-    boardShareButton.title='إيقاف مشاركة الشاشة';
+    boardShowScreenShare(stream,multiplayerId,multiplayerName,true);
     const track=stream.getVideoTracks()[0];
     if(track)track.addEventListener('ended',()=>{if(boardDisplayStream===stream)boardStopScreenShare('انتهت مشاركة الشاشة من المتصفح');},{once:true});
-    await boardShareVideo.play().catch(()=>{});
-    boardSetStatus('مشاركة الشاشة نشطة — المعاينة محلية داخل هذه النافذة');
+    const accepted=await mpRequestScreenShareState(true,stream.id);
+    if(!accepted){
+      if(boardDisplayStream===stream){
+        for(const mediaTrack of stream.getTracks()){try{mediaTrack.stop();}catch(_){}}
+        boardDisplayStream=null;
+        screenShareState=null;
+        boardHideScreenShare('لم يسمح السيرفر بمشاركة الشاشة.');
+      }
+      return;
+    }
+    for(const id of remotePlayers.keys())mpEnsurePeer(id);
+    mpNegotiateAll();
+    window.setTimeout(mpNegotiateAll,450);
+    boardSetStatus('مشاركة الشاشة نشطة عند كل الموجودين',true);
   }catch(err){
+    if(boardDisplayStream){for(const track of boardDisplayStream.getTracks()){try{track.stop();}catch(_){}}boardDisplayStream=null;}
     if(err&&err.name==='NotAllowedError')boardSetStatus('لم يتم منح إذن مشاركة الشاشة');
     else if(err&&err.name==='NotFoundError')boardSetStatus('لم يتم العثور على شاشة للمشاركة');
     else if(err&&err.name!=='AbortError')boardSetStatus('تعذرت مشاركة الشاشة في هذا المتصفح');
+    boardHideScreenShare('لم تبدأ مشاركة الشاشة');
   }
 }
-boardShareButton.addEventListener('click',boardStartScreenShare);
-document.getElementById('boardShareStop').addEventListener('click',()=>boardStopScreenShare());
-document.getElementById('boardShareHide').addEventListener('click',()=>boardShareStage.classList.toggle('folded'));
+boardShareButton?.addEventListener('click',boardStartScreenShare);
+document.getElementById('mpShareScreenButton')?.addEventListener('click',boardStartScreenShare);
+document.getElementById('boardShareStop')?.addEventListener('click',()=>boardStopScreenShare());
+document.getElementById('boardShareHide')?.addEventListener('click',()=>boardShareStage?.classList.toggle('folded'));
+mpUpdateScreenShareButton();
 
 // Pro action buttons.
 document.getElementById('boardAddTable').addEventListener('click',()=>boardOpenText('table',boardViewportCenter()));
@@ -3030,7 +3171,7 @@ function teacherControlsOnRoomReady(){
  if(!isTeacher){panel?.classList.remove('on');if(panel)panel.setAttribute('aria-hidden','true');return;}
  const roomName=document.getElementById('teacherControlRoomName');
  if(roomName)roomName.textContent='إدارة '+(multiplayerClassTitle||'الفصل')+' • الطلاب والسبورة والصوت والكاميرا';
- teacherRenderStudents();teacherLoadRoomPassword();
+ teacherRenderStudents();teacherLoadRoomPassword();mpApplyBoardPermissions(boardPermissions);
 }
 let mpExitInProgress=false;
 function mpShowExitConfirm(){
