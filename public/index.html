@@ -1335,11 +1335,22 @@ async function portalVerifyAndEnterRoom(room,role,button){
   };
   try{
     let roomPassword='';
+    let checked;
     if(role==='student'&&room.passwordRequired){
       roomPassword=await askStudentForRoomPassword(room);
       if(roomPassword===null)return;
     }
-    let checked=await postJson('/api/rooms/join',{room:code,role,ownerToken,password:roomPassword});
+    for(let attempt=0;attempt<3;attempt++){
+      checked=await postJson('/api/rooms/join',{room:code,role,ownerToken,password:roomPassword});
+      const passwordError=checked.data?.code==='PASSWORD_REQUIRED'||checked.data?.code==='PASSWORD_INVALID';
+      if(role==='student'&&passwordError&&attempt<2){
+        if(checked.data.code==='PASSWORD_INVALID')toast('كلمة المرور غير صحيحة. حاول مرة أخرى.');
+        roomPassword=await askStudentForRoomPassword(room);
+        if(roomPassword===null)return;
+        continue;
+      }
+      break;
+    }
     if(role==='teacher'&&checked.response.status===404){
       const created=await postJson('/api/rooms',{
         code,title:String(room?.title||'فصل زووم').slice(0,48),
