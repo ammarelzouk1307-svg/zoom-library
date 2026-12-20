@@ -1576,16 +1576,92 @@ function mpConnect(){
   });
 }
 function mpDisconnect(){
-  multiplayerManualClose=true;clearTimeout(multiplayerReconnectTimer);
-  if(multiplayerRole==='teacher'&&teacherBoardOpen)mpSendBoardState(false,false);
-  teacherBoardOpen=false;mpStopAllMedia();
-  if(multiplayerSocket){
-    const ws=multiplayerSocket;multiplayerSocket=null;
-    try{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'leave'}));}catch{}
-    try{ws.close(1000,'player left');}catch{}
+  multiplayerManualClose=true;
+  clearTimeout(multiplayerReconnectTimer);
+
+  const ws=multiplayerSocket;
+
+  // Send final room state while the WebSocket is still available.
+  try{
+    if(multiplayerRole==='teacher'&&teacherBoardOpen)mpSendBoardState(false,false);
+  }catch(error){console.warn('[ZOOM LIBRARY] board leave:',error);}
+  teacherBoardOpen=false;
+
+  // Every local cleanup step is isolated so one media error cannot prevent leave.
+  try{mpStopAllMedia();}catch(error){console.warn('[ZOOM LIBRARY] media leave:',error);}
+  try{
+    for(const track of boardDisplayStream?.getTracks?.()||[])track.stop();
+  }catch(_){}
+  boardDisplayStream=null;
+  try{
+    for(const track of localMediaStream?.getTracks?.()||[])track.stop();
+  }catch(_){}
+  localMediaStream=null;
+  localAudioOn=false;
+  localVideoOn=false;
+  screenShareState=null;
+  try{remoteScreenShareStreams.clear();}catch(_){}
+  for(const id of [...peerConnections.keys()]){
+    try{mpClosePeer(id);}catch(_){}
   }
-  for(const id of [...peerConnections.keys()])mpClosePeer(id);
-  remotePlayers.clear();multiplayerEverConnected=false;mpSetStatus('غير متصل');mpUpdateCount();
+  remotePlayers.clear();
+  localHandRaised=false;
+  multiplayerEverConnected=false;
+
+  // Detach first: no late close event can schedule an automatic reconnect.
+  multiplayerSocket=null;
+
+  if(ws){
+    const closeSocket=()=>{
+      try{
+        if(ws.readyState===WebSocket.OPEN||ws.readyState===WebSocket.CONNECTING)
+          ws.close(1000,'player left');
+      }catch(_){}
+    };
+
+    const sendLeaveAndWait=()=>{
+      if(ws.readyState!==WebSocket.OPEN){closeSocket();return;}
+      const requestId='leave-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+      let settled=false;
+      let fallbackTimer=0;
+      const finish=()=>{
+        if(settled)return;
+        settled=true;
+        clearTimeout(fallbackTimer);
+        ws.removeEventListener('message',onAck);
+        closeSocket();
+      };
+      const onAck=(event)=>{
+        try{
+          const packet=JSON.parse(event.data);
+          if(packet?.type==='leave-ack'&&packet.requestId===requestId)finish();
+        }catch(_){}
+      };
+      ws.addEventListener('message',onAck);
+      fallbackTimer=window.setTimeout(finish,1600);
+      try{ws.send(JSON.stringify({type:'leave',requestId}));}
+      catch(_){finish();}
+    };
+
+    if(ws.readyState===WebSocket.OPEN){
+      sendLeaveAndWait();
+    }else if(ws.readyState===WebSocket.CONNECTING){
+      const onOpen=()=>{ws.removeEventListener('error',onError);sendLeaveAndWait();};
+      const onError=()=>{ws.removeEventListener('open',onOpen);closeSocket();};
+      ws.addEventListener('open',onOpen,{once:true});
+      ws.addEventListener('error',onError,{once:true});
+      window.setTimeout(()=>{
+        ws.removeEventListener('open',onOpen);
+        ws.removeEventListener('error',onError);
+        closeSocket();
+      },1600);
+    }else{
+      closeSocket();
+    }
+  }
+
+  try{boardHideScreenShare('تم الخروج من الفصل');}catch(_){}
+  try{mpSetStatus('غير متصل');mpUpdateCount();}catch(_){}
 }
 function mpTick(){
   mpUpdateCount();mpSendState(false);
@@ -3257,7 +3333,7 @@ function mpFinishLeaveRoom(){
  try{teacherSetPanel(false);}catch(_){}
  try{mpToggleMediaPolicyMenu(false);}catch(_){}
  document.getElementById('mpChatPanel')?.classList.remove('on');
- // Stop the game loop and disconnect only after the exit animation has played.
+ // The server leave is sent as soon as the user confirms; the visual door animation can finish locally.
  started=false;
  try{mpDisconnect();}catch(error){console.warn('[ZOOM LIBRARY] leave cleanup:',error);}
  game.classList.remove('show');home.style.display='flex';
@@ -3277,6 +3353,9 @@ function mpPlayExitAnimation(){
  const character=document.getElementById('zoomExitCharacter');
  if(!overlay||!confirmCard||!scene){mpFinishLeaveRoom();return;}
  mpExitInProgress=true;
+ // Remove the participant from the shared room immediately, not after the 2.3s animation.
+ started=false;
+ try{mpDisconnect();}catch(error){console.warn('[ZOOM LIBRARY] immediate leave:',error);}
  try{
   keys.clear();touchDirs.clear();
   const sprite=mpGetCharacterImage(multiplayerAvatar);
