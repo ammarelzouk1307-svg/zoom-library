@@ -2447,10 +2447,10 @@ function begin(){
   multiplayerName=mpSafeName(portalProfile?.name||'لاعب');
   multiplayerAvatar=mpAvatarKey(portalProfile?.avatar||'red');
   multiplayerRole=pendingJoin.role==='teacher'?'teacher':'student';
-  boardPermissions={allowStudentEdit:false,allowStudentShare:false};
+  boardPermissions={allowStudentEdit:false,allowedEditorIds:[],allowStudentShare:false};
   screenShareState=null;remoteScreenShareStreams.clear();
   localHandRaised=false;
-  mpApplyBoardPermissions(boardPermissions);
+  // Permission UI setup is intentionally deferred until the room identity exists.
   mpSyncMediaPolicyVisibility();
   multiplayerRoom=mpSafeRoom(pendingJoin.code);
   if(multiplayerRole==='teacher'){boardLoad();}
@@ -2466,6 +2466,9 @@ function begin(){
   const chatHost=document.getElementById('mpChatMessages');if(chatHost)chatHost.innerHTML='<div class="mpChatEmpty">ابدأ المحادثة مع الموجودين في هذا الفصل.</div>';document.getElementById('mpChatPanel')?.classList.remove('on');
   multiplayerId=mpMakeId();
   multiplayerLeaveToken='';
+  // Permission UI is optional and must never stop entering the classroom.
+  try{mpApplyBoardPermissions(boardPermissions);}
+  catch(error){console.warn('[ZOOM LIBRARY] board permission UI initialization failed:',error);}
   home.style.removeProperty('z-index');home.style.removeProperty('pointer-events');home.style.removeProperty('visibility');
   game.style.removeProperty('pointer-events');game.removeAttribute('aria-hidden');
   home.style.display='none';game.classList.add('show');game.style.pointerEvents='auto';started=true;resize();player.x=startPos.x;player.y=startPos.y;
