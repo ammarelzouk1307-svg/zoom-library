@@ -963,14 +963,31 @@ export class GameRoom extends DurableObject {
           try { ws.send(JSON.stringify({ type: "teacher-control-result", ok: false, message: "مشهد الفصل غير صالح." })); } catch (_) {}
           return;
         }
-        const classroomScene = { mode, updatedAt: Date.now(), updatedBy: current.id };
+        const now = Date.now();
+        const requestedMinutes = Number(data.durationMinutes);
+        const durationMinutes = mode === "break"
+          ? Math.max(1, Math.min(180, Number.isFinite(requestedMinutes) && requestedMinutes > 0 ? Math.floor(requestedMinutes) : 5))
+          : 0;
+        const classroomScene = {
+          mode,
+          updatedAt: now,
+          updatedBy: current.id,
+          ...(mode === "break" ? { durationMinutes, endsAt: now + durationMinutes * 60_000 } : {}),
+        };
         await this.ctx.storage.put("classroomScene", classroomScene);
+        if (mode === "break") {
+          await this.ctx.storage.setAlarm(classroomScene.endsAt);
+        } else {
+          try { await this.ctx.storage.deleteAlarm(); } catch (_) {}
+        }
         this.broadcast({ type: "classroom-scene", ...classroomScene });
         try {
           ws.send(JSON.stringify({
             type: "teacher-control-result",
             ok: true,
-            message: mode === "break" ? "تم عرض شاشة الاستراحة على الفصل." : "تم تطبيق المشهد على كل الموجودين.",
+            message: mode === "break"
+              ? "بدأت الاستراحة لمدة " + durationMinutes + " دقيقة."
+              : "تم تطبيق المشهد على كل الموجودين.",
           }));
         } catch (_) {}
         return;
@@ -1527,6 +1544,26 @@ export class GameRoom extends DurableObject {
 
       return;
     }
+  }
+
+  async alarm() {
+    const scene = await this.ctx.storage.get("classroomScene");
+    if (scene?.mode !== "break" || !Number.isFinite(Number(scene.endsAt))) return;
+
+    const endsAt = Number(scene.endsAt);
+    if (endsAt > Date.now()) {
+      await this.ctx.storage.setAlarm(endsAt);
+      return;
+    }
+
+    const nextScene = {
+      mode: "explain",
+      updatedAt: Date.now(),
+      updatedBy: "system",
+      breakEnded: true,
+    };
+    await this.ctx.storage.put("classroomScene", nextScene);
+    this.broadcast({ type: "classroom-scene", ...nextScene });
   }
 
   async webSocketClose(ws) {
