@@ -1346,6 +1346,7 @@ export class GameRoom extends DurableObject {
         id: current.id,
         name: current.name,
         active,
+        laser: current.role === "teacher" && !!data.laser,
       };
       if (active) {
         const x = Number(data.x);
