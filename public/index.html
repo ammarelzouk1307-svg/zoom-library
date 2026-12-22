@@ -4836,6 +4836,46 @@ function resizeWhiteboard(){
 }
 resizeWhiteboard();
 
+// Expose a safe scene-control bridge from inside the classroom runtime scope.
+window.zoomClassroomControl={
+ updateTiles(){
+  document.querySelectorAll('#mpMediaTiles .mpMediaTile').forEach(tile=>{
+   const id=String(tile.id||'').replace(/^mpTile-/,'');
+   const role=id===multiplayerId?multiplayerRole:remotePlayers.get(id)?.role;
+   tile.classList.toggle('mpSceneTeacherTile',role==='teacher');
+  });
+ },
+ apply(mode){
+  const allowed=new Set(['explain','board','screen','discussion','break']);
+  if(!allowed.has(mode)){toast('وضع الفصل غير معروف.');return false;}
+  if(multiplayerRole!=='teacher'){toast('اختيار الأوضاع متاح لمدرّس الفصل فقط.');return false;}
+  if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصال الفصل غير جاهز؛ لم يتم تغيير الوضع.');return false;}
+  try{
+   if(mode!=='screen'&&screenShareState?.active)boardStopScreenShare('تم إيقاف مشاركة الشاشة لتغيير وضع الفصل.');
+   if(mode!=='board'&&(teacherBoardOpen||boardOpen||boardMinimized))closeWhiteboard(false);
+   if(mode==='board'&&(!teacherBoardOpen||!boardOpen)){
+    teacherBoardOpen=true;
+    boardLoad();
+    openWhiteboard(true,false);
+   }
+   multiplayerSocket.send(JSON.stringify({type:'teacher-control',action:'scene-mode',mode}));
+   window.mpApplyClassroomScene?.({mode,updatedAt:Date.now()});
+   mpToggleMediaPolicyMenu(false);
+   toast('تم التبديل فورًا إلى '+({explain:'وضع الشرح',board:'وضع السبورة',screen:'وضع الشاشة',discussion:'وضع النقاش',break:'وضع الاستراحة'}[mode])+'.');
+   return true;
+  }catch(error){
+   console.error('[ZOOM LIBRARY] Scene switch failed:',error);
+   toast('حصل خطأ أثناء تغيير الوضع. جرّب مرة أخرى.');
+   return false;
+  }
+ }
+};
+window.mpSetClassroomScene=(mode,publish=true)=>{
+ if(!window.zoomClassroomControl)return false;
+ if(publish)return window.zoomClassroomControl.apply(mode);
+ window.mpApplyClassroomScene?.({mode,updatedAt:Date.now()});
+ return true;
+};
 })();
 
 
@@ -5567,8 +5607,14 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
 <script id="zoomLiveStudioScript">
 (function(){
  const labels={explain:{title:'وضع الشرح',icon:'🎓',caption:'المدرّس في الواجهة',status:'المشهد الحالي: وضع الشرح.'},board:{title:'وضع السبورة',icon:'🖍️',caption:'السبورة هي المساحة الرئيسية',status:'المشهد الحالي: وضع السبورة.'},screen:{title:'وضع الشاشة',icon:'🖥️',caption:'تركيز على الشاشة المشتركة',status:'المشهد الحالي: وضع الشاشة.'},discussion:{title:'وضع النقاش',icon:'👥',caption:'المشاركون في شبكة واحدة',status:'المشهد الحالي: وضع النقاش.'},break:{title:'وضع الاستراحة',icon:'☕',caption:'شاشة استراحة للجميع',status:'المشهد الحالي: وضع الاستراحة.'}};
- let draftMode='explain',selectedSceneMode='explain';
+ let selectedSceneMode='explain';
  const gameElement=document.getElementById('game'),previewElement=document.getElementById('teacherScenePreview'),statusElement=document.getElementById('teacherSceneStatus');
+ function renderPreview(mode){
+  if(!previewElement||!labels[mode])return;
+  previewElement.dataset.mode=mode;
+  const caption=previewElement.querySelector('.teacherPreviewCaption');
+  if(caption)caption.textContent=labels[mode].title+' — '+labels[mode].caption;
+ }
  function paintEffectiveScene(){
   const mode=selectedSceneMode,details=labels[mode];
   if(gameElement)gameElement.dataset.liveScene=mode;
@@ -5580,83 +5626,50 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
   return mode;
  }
  window.mpRefreshSceneContext=paintEffectiveScene;
- function updateTeacherTiles(){
-  document.querySelectorAll('#mpMediaTiles .mpMediaTile').forEach(tile=>{
-   const id=String(tile.id||'').replace(/^mpTile-/,'');
-   const role=id===multiplayerId?multiplayerRole:remotePlayers.get(id)?.role;
-   tile.classList.toggle('mpSceneTeacherTile',role==='teacher');
-  });
- }
  window.mpApplyClassroomScene=function(packet){
   const mode=labels[packet?.mode]?packet.mode:'explain';
-  selectedSceneMode=mode;draftMode=mode;
+  selectedSceneMode=mode;
   document.querySelectorAll('[data-scene-choice]').forEach(button=>{
    const selected=button.dataset.sceneChoice===mode;
    button.classList.toggle('is-selected',selected);button.setAttribute('aria-pressed',String(selected));
   });
-  renderPreview(mode);paintEffectiveScene();updateTeacherTiles();
+  renderPreview(mode);paintEffectiveScene();
+  window.zoomClassroomControl?.updateTiles();
   window.zoomLiveStudioState={mode,updatedAt:Number(packet?.updatedAt)||0};
  };
- window.mpSetClassroomScene=function(mode,publish=true){
-  if(!labels[mode])return false;
-  window.mpApplyClassroomScene({mode,updatedAt:Date.now()});
-  if(publish&&multiplayerRole==='teacher'){
-   if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN)return false;
-   return teacherSendCommand('scene-mode',{mode});
+ function selectScene(mode){
+  if(!labels[mode])return;
+  const bridge=window.zoomClassroomControl;
+  if(!bridge||typeof bridge.apply!=='function'){
+   if(statusElement)statusElement.textContent='تعذر تشغيل التحكم. أعد تحميل الفصل.';
+   return;
   }
-  return true;
- };
- function renderPreview(mode){
-  if(!previewElement||!labels[mode])return;
-  previewElement.dataset.mode=mode;
-  const caption=previewElement.querySelector('.teacherPreviewCaption');
-  if(caption)caption.textContent=labels[mode].title+' — '+labels[mode].caption;
+  const applied=bridge.apply(mode);
+  if(applied){
+   document.querySelectorAll('[data-scene-choice]').forEach(button=>{
+    const selected=button.dataset.sceneChoice===mode;
+    button.classList.toggle('is-selected',selected);button.setAttribute('aria-pressed',String(selected));
+   });
+   selectedSceneMode=mode;renderPreview(mode);paintEffectiveScene();
+  }else if(statusElement){
+   statusElement.textContent='لم يتغير الوضع. تحقق من اتصال الفصل وأنك داخلًا كمدرّس.';
+  }
  }
- function applyTeacherScene(mode){
-  if(multiplayerRole!=='teacher'){toast('اختيار الأوضاع متاح لمدرّس الفصل فقط.');return false;}
-  if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){
-   if(statusElement)statusElement.textContent='الفصل غير متصل؛ اتصل بالفصل أولًا لتطبيق الوضع على الجميع.';
-   toast('اتصال الفصل غير جاهز؛ لم يتم تغيير وضع الطلاب.');
-   return false;
-  }
-  if(mode!=='screen'&&screenShareState?.active)boardStopScreenShare('تم إيقاف مشاركة الشاشة لتغيير وضع الفصل.');
-  if(mode!=='board'&&(teacherBoardOpen||boardOpen||boardMinimized))closeWhiteboard(false);
-  if(mode==='board'&&(!teacherBoardOpen||!boardOpen)){
-   teacherBoardOpen=true;boardLoad();openWhiteboard(true,false);
-  }
-  const sent=window.mpSetClassroomScene(mode,true);
-  if(!sent){
-   if(statusElement)statusElement.textContent='تعذر إرسال الوضع للفصل. تحقق من اتصال المدرّس.';
-   toast('لم يصل أمر تغيير الوضع إلى الفصل.');
-   return false;
-  }
-  if(statusElement)statusElement.textContent='تم التبديل فورًا إلى '+labels[mode].title+' عند كل الموجودين.';
-  toast('تم التبديل فورًا إلى '+labels[mode].title+'.');
-  // Close the controls overlay so the teacher immediately sees the selected layout.
-  if(typeof mpToggleMediaPolicyMenu==='function')mpToggleMediaPolicyMenu(false);
-  return true;
- }
- function selectDraft(mode){
-  if(!labels[mode])return false;
-  draftMode=mode;renderPreview(mode);
-  if(multiplayerRole==='teacher')return applyTeacherScene(mode);
-  document.querySelectorAll('[data-scene-choice]').forEach(button=>{
-   const selected=button.dataset.sceneChoice===mode;
-   button.classList.toggle('is-selected',selected);button.setAttribute('aria-pressed',String(selected));
-  });
-  if(statusElement)statusElement.textContent='ادخل الفصل كمدرّس ثم اختار الوضع لتطبيقه فورًا.';
-  return false;
- }
- document.querySelectorAll('[data-scene-choice]').forEach(button=>{
-  button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();selectDraft(button.dataset.sceneChoice);});
- });
- // The old second-step button is intentionally removed: choosing a scene applies it immediately.
+ // Capture the click before other controls can swallow it. This also works after the
+ // media-policy menu is moved into document.body.
+ document.addEventListener('click',event=>{
+  const button=event.target?.closest?.('[data-scene-choice]');
+  if(!button)return;
+  event.preventDefault();event.stopPropagation();
+  if(typeof event.stopImmediatePropagation==='function')event.stopImmediatePropagation();
+  selectScene(button.dataset.sceneChoice);
+ },true);
  document.getElementById('teacherSceneApply')?.remove();
  const host=document.getElementById('mpMediaTiles');
- if(host&&'MutationObserver' in window)new MutationObserver(updateTeacherTiles).observe(host,{childList:true});
+ if(host&&'MutationObserver' in window)new MutationObserver(()=>window.zoomClassroomControl?.updateTiles()).observe(host,{childList:true});
  const boardModal=document.getElementById('whiteboardModal');
  if(boardModal&&'MutationObserver' in window)new MutationObserver(()=>paintEffectiveScene()).observe(boardModal,{attributes:true,attributeFilter:['class']});
- window.mpApplyClassroomScene({mode:'explain'});
+ window.mpApplyClassroomScene({mode:'explain',updatedAt:Date.now()});
 })();
 </script>
 </body></html>
