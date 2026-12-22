@@ -2361,6 +2361,7 @@ function mpUpdateMediaButtons(){
     mic.classList.toggle('active',localAudioOn);mic.classList.toggle('is-off',!localAudioOn);mic.disabled=locked;
     mic.textContent='🎙️';mic.title=locked?'المايك ممنوع من المدرّس':(localAudioOn?'إغلاق المايك':'تشغيل المايك');
     mic.setAttribute('aria-label',mic.title);mic.setAttribute('aria-pressed',String(!!localAudioOn));
+    mpRenderParticipants();
   }
   if(cam){
     const locked=!!localMediaPolicy.videoLocked&&!localVideoOn;
