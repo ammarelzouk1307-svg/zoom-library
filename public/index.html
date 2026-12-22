@@ -935,7 +935,7 @@
   </form>
 </div>
 <div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b></div><div class="tools"><button class="tool" id="full" type="button" title="تكبير الشاشة" aria-label="تكبير الشاشة">⛶</button><button class="tool exitTool" id="exitRoomButton" type="button" title="الخروج من الفصل" aria-label="الخروج من الفصل">🚪</button></div></div>
-<div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span></div><div id="mpParticipantsList"></div></div>
+<div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span><button type="button" id="mpParticipantsHide" aria-label="إخفاء قائمة المتصلين" title="إخفاء القائمة">−</button></div><div id="mpParticipantsList"></div></div><button type="button" id="mpParticipantsShow" hidden aria-label="إظهار قائمة المتصلين" title="إظهار المتصلين">👥</button>
 <div class="mpSocialBar" id="mpSocialBar" aria-label="أدوات التفاعل">
   <button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button>
   <button type="button" id="mpCopyRoom" class="mpCopy" aria-label="نسخ رابط دعوة الغرفة" title="نسخ رابط دعوة الغرفة">🔗</button>
@@ -3439,6 +3439,120 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
  .mpChatMessage{max-width:91%}
  #mpChatForm{padding:9px!important}
 }
+
+/* ZOOM LIBRARY — strong red media-off slash */
+.mpSocialBar button.mpMediaAction{position:relative!important;isolation:isolate!important;overflow:visible!important}
+.mpSocialBar button.mpMediaAction .mpMediaGlyph{position:relative!important;z-index:1!important}
+.mpSocialBar button.mpMediaAction .mpMediaSlash{display:none!important}
+.mpSocialBar button.mpMediaAction.is-off::after{
+ content:""!important;display:block!important;position:absolute!important;
+ left:50%!important;top:50%!important;width:35px!important;height:4px!important;
+ z-index:20!important;transform:translate(-50%,-50%) rotate(-48deg)!important;
+ border:1px solid #5b0710!important;border-radius:8px!important;
+ background:#ff233f!important;
+ box-shadow:0 0 0 1px #ffffffb3,0 1px 5px #000f,0 0 9px #ff203fbb!important;
+ pointer-events:none!important
+}
+.mpSocialBar button.mpMediaAction.active::after{display:none!important;content:none!important}
+
+/* Thin attendance strip above the whiteboard: names + mic/camera states only. */
+#game:has(#whiteboardModal.on) #mpParticipants{
+ top:66px!important;left:10px!important;right:auto!important;
+ width:min(205px,25vw)!important;height:auto!important;min-height:0!important;
+ max-height:min(48dvh,420px)!important;min-width:150px!important;
+ resize:none!important;border:1px solid #b9c6d477!important;border-radius:11px!important;
+ background:#111923ed!important;box-shadow:0 8px 28px #0005!important;
+ backdrop-filter:blur(12px)!important;overflow:hidden!important;
+}
+#game:has(#whiteboardModal.on) #mpParticipants[hidden]{display:none!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead{
+ height:30px!important;flex:0 0 30px!important;padding:0 8px!important;
+ display:flex!important;align-items:center!important;gap:7px!important;
+ background:#202d39!important;border-bottom:1px solid #ffffff18!important;
+ cursor:default!important;font-size:10px!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead strong{font-size:10px!important;color:#f1f5f9!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead>span{margin-inline-start:auto!important;color:#aebdcb!important;font-size:9px!important}
+#mpParticipantsHide{
+ width:22px!important;height:22px!important;flex:none!important;padding:0!important;
+ display:none;place-items:center;border:1px solid #ffffff27!important;border-radius:6px!important;
+ background:#ffffff0d!important;color:#eaf0f6!important;font:700 16px Tahoma!important;line-height:1!important
+}
+#game:has(#whiteboardModal.on) #mpParticipantsHide{display:grid!important}
+#mpParticipantsList{overscroll-behavior:contain}
+#game:has(#whiteboardModal.on) #mpParticipantsList{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ gap:3px!important;padding:4px 5px!important;overflow-y:auto!important;overflow-x:hidden!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonRow{
+ display:flex!important;align-items:center!important;gap:7px!important;
+ min-height:27px!important;padding:3px 5px!important;margin:0!important;
+ border:0!important;border-radius:6px!important;background:#ffffff09!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAvatar,
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonDot,
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails small,
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonCamera{display:none!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails{
+ display:flex!important;flex:1!important;min-width:0!important;
+ align-items:center!important;justify-content:space-between!important;gap:5px!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails b{
+ flex:1!important;min-width:0!important;max-width:none!important;
+ color:#f2f6fa!important;font:600 10px Tahoma!important;
+ overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaStatus{
+ display:flex!important;flex:none!important;align-items:center!important;
+ gap:7px!important;margin:0!important;min-height:0!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon{
+ display:inline-grid!important;position:relative!important;place-items:center!important;
+ width:15px!important;height:16px!important;overflow:visible!important;
+ font-size:11px!important;line-height:1!important;opacity:1!important;filter:none!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon.off .mpMediaSlash{
+ display:block!important;position:absolute!important;left:50%!important;top:50%!important;
+ width:19px!important;height:3px!important;z-index:8!important;
+ transform:translate(-50%,-50%) rotate(-48deg)!important;
+ border:1px solid #5b0710!important;border-radius:5px!important;
+ background:#ff233f!important;box-shadow:0 0 0 1px #ffffffb3,0 1px 4px #000c,0 0 7px #ff203f99!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon.on .mpMediaSlash,
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon .mpMediaSlash[hidden]{display:none!important}
+#mpParticipantsShow{
+ position:fixed!important;z-index:2147483004!important;
+ top:66px!important;left:10px!important;right:auto!important;
+ min-width:34px!important;height:32px!important;padding:0 9px!important;
+ place-items:center!important;border:1px solid #b9c6d4aa!important;border-radius:9px!important;
+ background:#17222eee!important;color:#f5f8fb!important;font:700 13px Tahoma!important;
+ box-shadow:0 7px 22px #0006!important;backdrop-filter:blur(10px)!important
+}
+#mpParticipantsShow:not([hidden]){display:grid!important}
+#mpParticipantsShow[hidden]{display:none!important}
+@media(max-width:760px){
+ #game:has(#whiteboardModal.on) #mpParticipants{
+  top:58px!important;left:6px!important;width:min(170px,44vw)!important;
+  min-width:135px!important;max-width:calc(100vw - 12px)!important;
+  max-height:34dvh!important
+ }
+ #game:has(#whiteboardModal.on) #mpParticipants .mpPersonRow{min-height:25px!important;padding:2px 4px!important}
+ #game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails b{font-size:9px!important}
+ #mpParticipantsShow{top:58px!important;left:6px!important}
+}
+
+/* Bottom toolbar auto-hide on desktop: return when the pointer nears the bottom edge. */
+.mpSocialBar{
+ transition:transform .32s cubic-bezier(.2,.75,.25,1),opacity .25s ease!important;
+ will-change:transform
+}
+.mpSocialBar.mpBarHidden{
+ transform:translate(-50%,calc(100% + 28px))!important;
+ opacity:0!important;pointer-events:none!important
+}
+@media(hover:none),(pointer:coarse){
+ .mpSocialBar.mpBarHidden{transform:translateX(-50%)!important;opacity:1!important;pointer-events:auto!important}
+}
 </style><img src="${png}" onload="window.print()"></html>`);win.document.close();}
 
 // Quick popovers: pen settings, searchable emoji tray, and a visual icon legend.
@@ -4163,6 +4277,77 @@ try{initStudentPasswordModal();}catch(error){console.error('[ZOOM LIBRARY] Stude
   };
   window.setInterval(()=>{renderBoardPointers();updateLiveMonitor();},50);
   updateLiveMonitor();
+})();
+</script>
+
+<script>
+(function(){
+ const board=document.getElementById('whiteboardModal');
+ const panel=document.getElementById('mpParticipants');
+ const hideButton=document.getElementById('mpParticipantsHide');
+ const showButton=document.getElementById('mpParticipantsShow');
+ const bar=document.getElementById('mpSocialBar');
+ if(panel&&board&&hideButton&&showButton){
+  const sync=()=>{
+   const boardOpen=board.classList.contains('on');
+   if(!boardOpen){
+    panel.hidden=false;showButton.hidden=true;hideButton.hidden=true;
+    return;
+   }
+   hideButton.hidden=false;
+   showButton.hidden=!panel.hidden;
+   const count=document.getElementById('mpPanelCount')?.textContent||'';
+   showButton.textContent='👥'+(count?' '+count:'');
+  };
+  hideButton.addEventListener('pointerdown',e=>e.stopPropagation());
+  hideButton.addEventListener('mousedown',e=>e.stopPropagation());
+  hideButton.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
+  hideButton.addEventListener('click',e=>{
+   e.preventDefault();e.stopPropagation();panel.hidden=true;sync();
+  });
+  showButton.addEventListener('click',e=>{
+   e.preventDefault();e.stopPropagation();panel.hidden=false;sync();
+  });
+  new MutationObserver(sync).observe(board,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['hidden']});
+  const countNode=document.getElementById('mpPanelCount');
+  if(countNode)new MutationObserver(sync).observe(countNode,{childList:true,characterData:true,subtree:true});
+  sync();
+ }
+ if(!bar||!window.matchMedia('(hover: hover) and (pointer: fine)').matches)return;
+ let hideTimer=0;
+ let pointerOnBar=false;
+ const clearHide=()=>{if(hideTimer){clearTimeout(hideTimer);hideTimer=0;}};
+ const hideBar=()=>{
+  hideTimer=0;
+  if(!pointerOnBar)bar.classList.add('mpBarHidden');
+ };
+ const armHide=()=>{
+  if(pointerOnBar||hideTimer)return;
+  hideTimer=window.setTimeout(hideBar,5000);
+ };
+ const revealFromEdge=()=>{
+  clearHide();bar.classList.remove('mpBarHidden');armHide();
+ };
+ bar.addEventListener('pointerenter',()=>{
+  pointerOnBar=true;clearHide();bar.classList.remove('mpBarHidden');
+ });
+ bar.addEventListener('pointerleave',()=>{
+  pointerOnBar=false;armHide();
+ });
+ document.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse')return;
+  const onBar=!!event.target?.closest?.('#mpSocialBar');
+  if(onBar){pointerOnBar=true;clearHide();bar.classList.remove('mpBarHidden');return;}
+  if(pointerOnBar)pointerOnBar=false;
+  if(event.clientY>=window.innerHeight-82){revealFromEdge();return;}
+  armHide();
+ },{passive:true});
+ document.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='mouse'&&event.clientY>=window.innerHeight-82)revealFromEdge();
+ },{passive:true});
+ window.addEventListener('resize',()=>{bar.classList.remove('mpBarHidden');clearHide();armHide();});
+ armHide();
 })();
 </script>
 </body></html>
