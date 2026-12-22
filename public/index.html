@@ -1160,29 +1160,7 @@
       <div class="teacherControlStatus" id="teacherBoardPermissionsStatus">الطلاب ممنوعون من التعديل والمشاركة حتى يسمح المدرّس.</div>
       <div class="teacherControlStatus" id="teacherControlStatus">المدرّس يتحكم في السبورة والشات والطلاب.</div>
     </section>
-    <section class="teacherControlCard teacherStudioCard">
-      <div class="teacherControlTitle">🎬 المخرج الذكي للفصل — LIVE STUDIO</div>
-      <p class="teacherStudioIntro">اختار شكل عرض الحصة. جرّب المشاهد في المعاينة أولًا، وبعدها انشر المشهد لكل الموجودين.</p>
-      <div class="teacherStudioChoices" role="group" aria-label="اختيار مشهد الفصل">
-        <button type="button" class="teacherStudioChoice is-selected" data-scene-choice="explain"><span>🎓</span><b>وضع الشرح</b><small>المدرّس في الواجهة</small></button>
-        <button type="button" class="teacherStudioChoice" data-scene-choice="board"><span>🖍️</span><b>وضع السبورة</b><small>السبورة هي الأساس</small></button>
-        <button type="button" class="teacherStudioChoice" data-scene-choice="screen"><span>🖥️</span><b>وضع الشاشة</b><small>تركيز على المشاركة</small></button>
-        <button type="button" class="teacherStudioChoice" data-scene-choice="discussion"><span>👥</span><b>وضع النقاش</b><small>عرض المشاركين معًا</small></button>
-        <button type="button" class="teacherStudioChoice" data-scene-choice="break"><span>☕</span><b>وضع الاستراحة</b><small>شاشة استراحة للجميع</small></button>
-      </div>
-      <div class="teacherStudioPreviewWrap">
-        <div class="teacherStudioPreviewHead"><strong>معاينة المشهد</strong><span>PREVIEW</span></div>
-        <div id="teacherScenePreview" class="teacherStudioPreview" data-mode="explain" aria-live="polite">
-          <div class="teacherPreviewTop"><i></i><i></i><i></i><b>ZOOM LIBRARY</b></div>
-          <div class="teacherPreviewStage"><div class="teacherPreviewMain"><span>👑</span><b>المدرّس</b><small>المساحة الرئيسية</small></div><div class="teacherPreviewRail"><i>👤</i><i>👤</i><i>👤</i></div><div class="teacherPreviewBoard"><b>ZOOM BOARD</b><span>مساحة الشرح</span></div><div class="teacherPreviewBreak"><strong>☕ استراحة قصيرة</strong><small>نعود بعد قليل</small></div></div>
-          <div class="teacherPreviewCaption">وضع الشرح — المدرّس في الواجهة</div>
-        </div>
-      </div>
-      <div class="teacherStudioBottom">
-        <div id="teacherSceneStatus" class="teacherControlStatus" aria-live="polite">المشهد الحالي: وضع الشرح.</div>
-        <button type="button" class="teacherStudioApply" id="teacherSceneApply">🚀 اعرض المشهد على الفصل</button>
-      </div>
-    </section>
+    
     <section class="teacherControlCard">
       <div class="teacherControlTitle">👥 الطلاب الموجودون في الفصل</div>
       <div class="teacherControlStatus" id="teacherStudentCount">0 طالب متصل</div>
@@ -1224,7 +1202,7 @@
   <button type="button" id="mpShareScreenButton" aria-label="مشاركة الشاشة على السبورة" title="مشاركة الشاشة على السبورة" hidden>▣</button>
   <button type="button" id="mpMediaPolicyToggle" aria-label="التحكم في المايك والكاميرا" title="التحكم في المايك والكاميرا" hidden>🎛️</button>
 </div><section class="mpMediaPolicyMenu" id="mpMediaPolicyMenu" hidden aria-label="التحكم في المايك والكاميرا">
-<header class="mpMediaPolicyHead"><div><strong>🎛️ إدارة الصوت والكاميرا</strong><small>اختر من يستطيع تشغيل كل جهاز</small></div><button type="button" id="mpMediaPolicyClose" aria-label="إغلاق القائمة">×</button></header>
+<header class="mpMediaPolicyHead"><div><strong>🎛️ إدارة الصوت والكاميرا + LIVE STUDIO</strong><small>تحكم في الأجهزة ومشهد الفصل من نفس اللوحة</small></div><button type="button" id="mpMediaPolicyClose" aria-label="إغلاق القائمة">×</button></header>
 <div class="mpMediaPolicySections">
 <section class="mpPolicySection">
 <div class="mpPolicySectionHead"><span>🎙️ المايك</span><b data-media-status="audio">مفتوح للكل</b></div>
@@ -1235,7 +1213,29 @@
 <div class="mpPolicySectionHead"><span>📷 الكاميرا</span><b data-media-status="video">مفتوحة للكل</b></div>
 <div class="mpPolicyGlobalActions"><button type="button" data-media-global="video" data-mode="closed">🔒 قفل عن الكل</button><button type="button" data-media-global="video" data-mode="all">فتح للكل</button></div>
 <div class="mpPolicyStudentHeading">السماح لطلاب محددين فقط</div><div class="mpPolicyStudentList" data-media-students="video"></div>
-<button type="button" class="mpPolicyApply" data-media-apply="video">السماح للمحددين فقط</button></section></div>
+<button type="button" class="mpPolicyApply" data-media-apply="video">السماح للمحددين فقط</button></section><section class="teacherControlCard teacherStudioCard">
+      <div class="teacherControlTitle">🎬 المخرج الذكي للفصل — LIVE STUDIO</div>
+      <p class="teacherStudioIntro">اختار شكل عرض الحصة. جرّب المشاهد في المعاينة أولًا، وبعدها انشر المشهد لكل الموجودين.</p>
+      <div class="teacherStudioChoices" role="group" aria-label="اختيار مشهد الفصل">
+        <button type="button" class="teacherStudioChoice is-selected" data-scene-choice="explain"><span>🎓</span><b>وضع الشرح</b><small>المدرّس في الواجهة</small></button>
+        <button type="button" class="teacherStudioChoice" data-scene-choice="board"><span>🖍️</span><b>وضع السبورة</b><small>السبورة هي الأساس</small></button>
+        <button type="button" class="teacherStudioChoice" data-scene-choice="screen"><span>🖥️</span><b>وضع الشاشة</b><small>تركيز على المشاركة</small></button>
+        <button type="button" class="teacherStudioChoice" data-scene-choice="discussion"><span>👥</span><b>وضع النقاش</b><small>عرض المشاركين معًا</small></button>
+        <button type="button" class="teacherStudioChoice" data-scene-choice="break"><span>☕</span><b>وضع الاستراحة</b><small>شاشة استراحة للجميع</small></button>
+      </div>
+      <div class="teacherStudioPreviewWrap">
+        <div class="teacherStudioPreviewHead"><strong>معاينة المشهد</strong><span>PREVIEW</span></div>
+        <div id="teacherScenePreview" class="teacherStudioPreview" data-mode="explain" aria-live="polite">
+          <div class="teacherPreviewTop"><i></i><i></i><i></i><b>ZOOM LIBRARY</b></div>
+          <div class="teacherPreviewStage"><div class="teacherPreviewMain"><span>👑</span><b>المدرّس</b><small>المساحة الرئيسية</small></div><div class="teacherPreviewRail"><i>👤</i><i>👤</i><i>👤</i></div><div class="teacherPreviewBoard"><b>ZOOM BOARD</b><span>مساحة الشرح</span></div><div class="teacherPreviewBreak"><strong>☕ استراحة قصيرة</strong><small>نعود بعد قليل</small></div></div>
+          <div class="teacherPreviewCaption">وضع الشرح — المدرّس في الواجهة</div>
+        </div>
+      </div>
+      <div class="teacherStudioBottom">
+        <div id="teacherSceneStatus" class="teacherControlStatus" aria-live="polite">المشهد الحالي: وضع الشرح.</div>
+        <button type="button" class="teacherStudioApply" id="teacherSceneApply">🚀 اعرض المشهد على الفصل</button>
+      </div>
+    </section></div>
 <p class="mpPolicyPrivacy">السماح يتيح للطالب تشغيل الجهاز بنفسه بعد موافقة المتصفح، ولا يشغّله عن بُعد.</p></section>
 
 <div class="mpEmojiPicker" id="mpEmojiPicker"><button type="button">😂</button><button type="button">❤️</button><button type="button">👏</button><button type="button">🔥</button><button type="button">👍</button><button type="button">😮</button><button type="button">🎉</button><button type="button">😎</button><button type="button">🤔</button><button type="button">💯</button><button type="button">🥳</button><button type="button">🙌</button></div>
@@ -5296,9 +5296,9 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
   if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصال الفصل غير جاهز.');return;}
   if(draftMode==='screen'&&!screenShareState?.active){if(statusElement)statusElement.textContent='ابدأ مشاركة الشاشة أولًا، ثم اختر وضع الشاشة وانشره.';toast('ابدأ مشاركة الشاشة قبل تفعيل وضع الشاشة.');return;}
   if(teacherSendCommand('scene-mode',{mode:draftMode})){
-   if(draftMode==='board'&&!teacherBoardOpen)document.getElementById('teacherOpenBoard')?.click();
-   else if(draftMode!=='board')teacherSetPanel(false);
-   if(statusElement)statusElement.textContent='جارٍ نشر '+labels[draftMode].title+' لكل الموجودين…';
+   if(draftMode==='board'&&!teacherBoardOpen){teacherBoardOpen=true;boardLoad();openWhiteboard(true);mpSendBoardState(true,true);}
+   if(statusElement)statusElement.textContent='تم إرسال '+labels[draftMode].title+' لكل الموجودين في الفصل.';
+   toast('تم نشر '+labels[draftMode].title+' لكل الفصل.');
   }
  });
  const host=document.getElementById('mpMediaTiles');if(host&&'MutationObserver' in window)new MutationObserver(updateTeacherTiles).observe(host,{childList:true});
