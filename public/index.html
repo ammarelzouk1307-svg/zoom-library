@@ -1025,7 +1025,7 @@
 .teacherStudioBottom .teacherControlStatus{margin:0;flex:1;min-width:180px}
 .teacherStudioApply{padding:11px 16px;border:1px solid #f5d58f;border-radius:10px;background:linear-gradient(135deg,#ffe09a,#c78a32);color:#261707;font-size:11px;font-weight:900;box-shadow:0 5px 16px #d99b3b25}
 .teacherStudioApply:hover{filter:brightness(1.08);transform:translateY(-1px)}.teacherStudioApply:disabled{opacity:.5;cursor:not-allowed;transform:none}
-.classroomSceneIndicator{position:absolute;z-index:24;top:76px;left:50%;transform:translateX(-50%);padding:7px 13px;border:1px solid #e6b85c80;border-radius:999px;background:#17120de8;color:#ffdda0;box-shadow:0 7px 22px #0008;backdrop-filter:blur(12px);font-size:10px;font-weight:800;pointer-events:none;white-space:nowrap}
+.classroomSceneIndicator{position:absolute;z-index:60;top:50%;right:14px;left:auto;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;min-height:42px;max-width:min(190px,36vw);padding:10px 13px;border:1px solid #e6b85c99;border-radius:14px 6px 6px 14px;background:linear-gradient(145deg,#24190feF,#100c09F2);color:#ffdda0;box-shadow:0 9px 28px #0009,0 0 22px #e8b75c20;backdrop-filter:blur(14px);font-size:11px;font-weight:900;line-height:1.45;pointer-events:none;white-space:nowrap;transition:background .25s,border-color .25s,box-shadow .25s}
 #game[data-live-scene] #mpMediaTiles{display:flex!important}
 #game[data-live-scene="explain"] #mpMediaDock{left:50%;right:auto;bottom:12px;transform:translateX(-50%);width:min(900px,calc(100vw - 28px))}
 #game[data-live-scene="explain"] #mpMediaTiles{justify-content:center;flex-wrap:nowrap;max-height:230px;overflow-x:auto;overflow-y:hidden}
@@ -1054,7 +1054,7 @@
 @keyframes studioOrbit{to{transform:rotate(360deg)}}
 @keyframes studioFloat{50%{transform:translateY(-7px)}}
 @keyframes studioPulse{0%,100%{opacity:.28;transform:scale(.75)}50%{opacity:1;transform:scale(1.25)}}
-@media(max-width:760px){.teacherStudioChoices{grid-template-columns:repeat(2,minmax(0,1fr))}.teacherStudioChoice{min-height:68px}.teacherStudioChoice:last-child{grid-column:1/-1}.teacherStudioBottom{align-items:stretch;flex-direction:column}.teacherStudioApply{width:100%}.teacherStudioPreviewStage{height:118px}#game[data-live-scene="explain"] #mpMediaDock{bottom:8px;width:calc(100vw - 14px)}#game[data-live-scene="explain"] .mpMediaTile.mpSceneTeacherTile{width:clamp(155px,42vw,235px);height:clamp(108px,28vw,155px)}#game[data-live-scene="discussion"] #mpMediaDock{top:auto;bottom:70px;transform:translateX(-50%);max-height:48vh}#game[data-live-scene="discussion"] #mpMediaTiles{grid-template-columns:repeat(auto-fit,minmax(108px,1fr));max-height:46vh;gap:6px}#game[data-live-scene="discussion"] .mpMediaTile{height:clamp(78px,19vw,118px)}.classroomSceneIndicator{top:66px;font-size:9px}.classroomBreakCard{padding:28px 22px}}
+@media(max-width:760px){.teacherStudioChoices{grid-template-columns:repeat(2,minmax(0,1fr))}.teacherStudioChoice{min-height:68px}.teacherStudioChoice:last-child{grid-column:1/-1}.teacherStudioBottom{align-items:stretch;flex-direction:column}.teacherStudioApply{width:100%}.teacherStudioPreviewStage{height:118px}#game[data-live-scene="explain"] #mpMediaDock{bottom:8px;width:calc(100vw - 14px)}#game[data-live-scene="explain"] .mpMediaTile.mpSceneTeacherTile{width:clamp(155px,42vw,235px);height:clamp(108px,28vw,155px)}#game[data-live-scene="discussion"] #mpMediaDock{top:auto;bottom:70px;transform:translateX(-50%);max-height:48vh}#game[data-live-scene="discussion"] #mpMediaTiles{grid-template-columns:repeat(auto-fit,minmax(108px,1fr));max-height:46vh;gap:6px}#game[data-live-scene="discussion"] .mpMediaTile{height:clamp(78px,19vw,118px)}.classroomSceneIndicator{top:50%;right:7px;max-width:42vw;min-height:38px;padding:8px 9px;font-size:9px}.classroomBreakCard{padding:28px 22px}}
 @media(max-width:420px){#game[data-live-scene="board"] #mpMediaDock{max-width:calc(100vw - 20px);left:10px}#game[data-live-scene="screen"] #mpMediaDock{top:73px;right:8px}}
 </style>
 </head><body>
@@ -3102,6 +3102,7 @@ function mpApplyBoardState(packet){
   }else if(multiplayerRole==='teacher'&&teacherBoardOpen&&!boardOpen&&screenShareState?.active){
     boardMinimized=false;boardOpen=true;whiteboardModal.classList.add('on');whiteboardModal.setAttribute('aria-hidden','false');keys.clear();touchDirs.clear();resizeWhiteboard();
   }
+  window.mpRefreshSceneContext?.();
 }
 
 document.getElementById('mpCopyRoom')?.addEventListener('click',mpCopyInvite);
@@ -4422,6 +4423,7 @@ function mpApplyScreenShareState(packet){
     }
     remoteScreenShareStreams.clear();
     boardHideScreenShare(packet.message||'تم إيقاف مشاركة الشاشة');
+    window.mpRefreshSceneContext?.();
     return;
   }
   screenShareState={
@@ -4446,6 +4448,7 @@ function mpApplyScreenShareState(packet){
     window.setTimeout(()=>{if(screenShareState?.active&&screenShareState.ownerId!==multiplayerId)mpNegotiatePeer(screenShareState.ownerId);},450);
   }
   mpUpdateScreenShareButton();
+  window.mpRefreshSceneContext?.();
 }
 function mpRequestScreenShareState(active,streamId=''){
   return new Promise(resolve=>{
@@ -5277,19 +5280,33 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
 <script id="zoomLiveStudioScript">
 (function(){
  const labels={explain:{title:'وضع الشرح',icon:'🎓',caption:'المدرّس في الواجهة',status:'المشهد الحالي: وضع الشرح.'},board:{title:'وضع السبورة',icon:'🖍️',caption:'السبورة هي المساحة الرئيسية',status:'المشهد الحالي: وضع السبورة.'},screen:{title:'وضع الشاشة',icon:'🖥️',caption:'تركيز على الشاشة المشتركة',status:'المشهد الحالي: وضع الشاشة.'},discussion:{title:'وضع النقاش',icon:'👥',caption:'المشاركون في شبكة واحدة',status:'المشهد الحالي: وضع النقاش.'},break:{title:'وضع الاستراحة',icon:'☕',caption:'شاشة استراحة للجميع',status:'المشهد الحالي: وضع الاستراحة.'}};
- let draftMode='explain';const gameElement=document.getElementById('game'),previewElement=document.getElementById('teacherScenePreview'),statusElement=document.getElementById('teacherSceneStatus');
+ let draftMode='explain',selectedSceneMode='explain';const gameElement=document.getElementById('game'),previewElement=document.getElementById('teacherScenePreview'),statusElement=document.getElementById('teacherSceneStatus');
+ function effectiveSceneMode(){
+  if(screenShareState?.active)return 'screen';
+  if(teacherBoardOpen||boardOpen||document.getElementById('whiteboardModal')?.classList.contains('on'))return 'board';
+  return selectedSceneMode;
+ }
+ function paintEffectiveScene(){
+  const mode=effectiveSceneMode(),details=labels[mode];
+  if(gameElement)gameElement.dataset.liveScene=mode;
+  const indicator=document.getElementById('classroomSceneIndicator');
+  if(indicator){indicator.textContent=details.icon+' '+details.title;indicator.dataset.mode=mode;indicator.setAttribute('aria-label',details.title);}
+  const breakScreen=document.getElementById('classroomBreakScreen');
+  if(breakScreen){breakScreen.classList.toggle('on',mode==='break');breakScreen.setAttribute('aria-hidden',String(mode!=='break'));}
+  if(statusElement)statusElement.textContent=details.status;
+  return mode;
+ }
+ window.mpRefreshSceneContext=paintEffectiveScene;
  function updateTeacherTiles(){document.querySelectorAll('#mpMediaTiles .mpMediaTile').forEach(tile=>{const id=String(tile.id||'').replace(/^mpTile-/,'');const role=id===multiplayerId?multiplayerRole:remotePlayers.get(id)?.role;tile.classList.toggle('mpSceneTeacherTile',role==='teacher');});}
  window.mpApplyClassroomScene=function(packet){
-  const mode=labels[packet?.mode]?packet.mode:'explain',details=labels[mode];
-  if(gameElement)gameElement.dataset.liveScene=mode;
-  const indicator=document.getElementById('classroomSceneIndicator');if(indicator)indicator.textContent=details.icon+' '+details.title;
-  const breakScreen=document.getElementById('classroomBreakScreen');if(breakScreen){breakScreen.classList.toggle('on',mode==='break');breakScreen.setAttribute('aria-hidden',String(mode!=='break'));}
+  const mode=labels[packet?.mode]?packet.mode:'explain';
+  selectedSceneMode=mode;
   document.querySelectorAll('[data-scene-choice]').forEach(button=>{const selected=button.dataset.sceneChoice===mode;button.classList.toggle('is-selected',selected);button.setAttribute('aria-pressed',String(selected));});
-  const status=document.getElementById('teacherSceneStatus');if(status)status.textContent=details.status;
+  paintEffectiveScene();
   updateTeacherTiles();window.zoomLiveStudioState={mode,updatedAt:Number(packet?.updatedAt)||0};
  };
  function renderPreview(mode){if(!previewElement)return;previewElement.dataset.mode=mode;const caption=previewElement.querySelector('.teacherPreviewCaption');if(caption)caption.textContent=labels[mode].title+' — '+labels[mode].caption;}
- function selectDraft(mode){if(!labels[mode])return;draftMode=mode;document.querySelectorAll('[data-scene-choice]').forEach(button=>{const selected=button.dataset.sceneChoice===mode;button.classList.toggle('is-selected',selected);button.setAttribute('aria-pressed',String(selected));});renderPreview(mode);if(statusElement){const current=window.zoomLiveStudioState?.mode||'explain';statusElement.textContent='معاينة: '+labels[mode].title+' — المشهد الحالي عند الطلاب: '+labels[current].title+'.';}}
+ function selectDraft(mode){if(!labels[mode])return;draftMode=mode;document.querySelectorAll('[data-scene-choice]').forEach(button=>{const selected=button.dataset.sceneChoice===mode;button.classList.toggle('is-selected',selected);button.setAttribute('aria-pressed',String(selected));});renderPreview(mode);if(statusElement){const current=effectiveSceneMode();statusElement.textContent='معاينة: '+labels[mode].title+' — المشهد الظاهر الآن: '+labels[current].title+'.';}}
  document.querySelectorAll('[data-scene-choice]').forEach(button=>button.addEventListener('click',()=>selectDraft(button.dataset.sceneChoice)));
  document.getElementById('teacherSceneApply')?.addEventListener('click',()=>{
   if(multiplayerRole!=='teacher'){toast('المخرج الذكي متاح لمدرّس الفصل فقط.');return;}
@@ -5302,6 +5319,8 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
   }
  });
  const host=document.getElementById('mpMediaTiles');if(host&&'MutationObserver' in window)new MutationObserver(updateTeacherTiles).observe(host,{childList:true});
+ const boardModal=document.getElementById('whiteboardModal');
+ if(boardModal&&'MutationObserver' in window)new MutationObserver(()=>paintEffectiveScene()).observe(boardModal,{attributes:true,attributeFilter:['class']});
  selectDraft('explain');window.mpApplyClassroomScene({mode:'explain'});
 })();
 </script>
