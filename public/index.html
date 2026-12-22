@@ -1057,7 +1057,11 @@
 @media(max-width:760px){.teacherStudioChoices{grid-template-columns:repeat(2,minmax(0,1fr))}.teacherStudioChoice{min-height:68px}.teacherStudioChoice:last-child{grid-column:1/-1}.teacherStudioBottom{align-items:stretch;flex-direction:column}.teacherStudioApply{width:100%}.teacherStudioPreviewStage{height:118px}#game[data-live-scene="explain"] #mpMediaDock{bottom:8px;width:calc(100vw - 14px)}#game[data-live-scene="explain"] .mpMediaTile.mpSceneTeacherTile{width:clamp(155px,42vw,235px);height:clamp(108px,28vw,155px)}#game[data-live-scene="discussion"] #mpMediaDock{top:auto;bottom:70px;transform:translateX(-50%);max-height:48vh}#game[data-live-scene="discussion"] #mpMediaTiles{grid-template-columns:repeat(auto-fit,minmax(108px,1fr));max-height:46vh;gap:6px}#game[data-live-scene="discussion"] .mpMediaTile{height:clamp(78px,19vw,118px)}.classroomSceneIndicator{top:50%;right:7px;max-width:42vw;min-height:38px;padding:8px 9px;font-size:9px}.classroomBreakCard{padding:28px 22px}}
 @media(max-width:420px){#game[data-live-scene="board"] #mpMediaDock{max-width:calc(100vw - 20px);left:10px}#game[data-live-scene="screen"] #mpMediaDock{top:73px;right:8px}}
 </style>
-</head><body>
+<style id="zoomControlsRepairStyles">
+.classroomSceneIndicator{left:12px!important;right:auto!important;min-height:30px!important;max-width:min(150px,30vw)!important;padding:6px 9px!important;border-radius:10px 14px 14px 10px!important;font-size:9px!important;line-height:1.25!important}
+@media(max-width:760px){.classroomSceneIndicator{left:7px!important;right:auto!important;min-height:27px!important;max-width:44vw!important;padding:5px 7px!important;font-size:8px!important}}
+.whiteboardModal.teacherPinned #wbClose,.whiteboardModal.teacherPinned #boardMinimize,.whiteboardModal.teacherPinned #boardDockClose{display:none!important;pointer-events:none!important}
+</style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
     <div class="portalHero">
@@ -1155,7 +1159,9 @@
       <label class="teacherBoardPermission"><input type="checkbox" id="teacherAllowStudentEdit"> تفعيل التعديل للطلاب المحددين فقط</label>
       <div class="teacherControlStatus">اختار الطلاب المسموح لهم بالرسم والتعديل مع المدرّس. أي طالب غير محدد سيظل ممنوعًا.</div>
       <div id="teacherBoardEditorList" class="teacherBoardEditorList" aria-live="polite"><div class="teacherStudentEmpty">ادخل الفصل لعرض الطلاب.</div></div>
-      <label class="teacherBoardPermission"><input type="checkbox" id="teacherAllowStudentShare"> السماح للطلاب بمشاركة شاشاتهم على السبورة</label>
+      <label class="teacherBoardPermission"><input type="checkbox" id="teacherAllowStudentShare"> تفعيل مشاركة الشاشة لطلاب محددين فقط</label>
+      <div class="teacherControlStatus">اختار الطلاب المسموح لهم بمشاركة شاشاتهم على السبورة. أي طالب غير محدد لن يستطيع المشاركة.</div>
+      <div id="teacherBoardSharerList" class="teacherBoardEditorList" aria-live="polite"><div class="teacherStudentEmpty">ادخل الفصل لعرض الطلاب.</div></div>
       <button type="button" class="teacherBoardPermissionSave" id="teacherSaveBoardPermissions">حفظ الصلاحيات</button>
       <div class="teacherControlStatus" id="teacherBoardPermissionsStatus">الطلاب ممنوعون من التعديل والمشاركة حتى يسمح المدرّس.</div>
       <div class="teacherControlStatus" id="teacherControlStatus">المدرّس يتحكم في السبورة والشات والطلاب.</div>
@@ -1531,8 +1537,8 @@ let multiplayerRoomPassword='',roomChatEnabled=true,mpChatUnreadCount=0,studentP
 let multiplayerManualClose=false, multiplayerEverConnected=false, multiplayerReconnectTimer=0, multiplayerReconnectDelay=1800;
 let portalProfile=null, portalSelectedRole='student', portalSelectedAvatar='red', pendingJoin=null;
 let teacherBoardOpen=false, applyingRemoteBoard=false, boardSyncTimer=0;
-let boardPermissions={allowStudentEdit:false,allowStudentShare:false,allowedEditorIds:[]};
-let teacherBoardEditorDraft=new Set();
+let boardPermissions={allowStudentEdit:false,allowStudentShare:false,allowedEditorIds:[],allowedSharerIds:[]};
+let teacherBoardEditorDraft=new Set(),teacherBoardSharerDraft=new Set();
 let screenShareState=null, pendingScreenShareResolve=null, pendingScreenShareTimer=0;
 const remoteScreenShareStreams=new Map();
 let localMediaStream=null, localAudioOn=false, localVideoOn=false;
@@ -2399,7 +2405,13 @@ function openWhiteboard(forceTeacher=false){
 function minimizeWhiteboard(){if(multiplayerRole==='student'&&teacherBoardOpen){toast('السبورة مثبتة بواسطة المدرّس');return;}if(!boardOpen)return;if(typeof boardDisplayStream!=='undefined'&&boardDisplayStream)boardStopScreenShare('توقفت مشاركة الشاشة عند تصغير السبورة');boardOpen=false;boardMinimized=true;whiteboardModal.classList.remove('on');whiteboardModal.setAttribute('aria-hidden','true');document.getElementById('boardMiniDock').classList.add('on');keys.clear();touchDirs.clear();}
 function restoreWhiteboard(){if(!boardMinimized)return;boardMinimized=false;boardOpen=true;document.getElementById('boardMiniDock').classList.remove('on');whiteboardModal.classList.add('on');whiteboardModal.setAttribute('aria-hidden','false');resizeWhiteboard();}
 function closeWhiteboard(){
-  if(multiplayerRole==='student'&&teacherBoardOpen){toast('لا يمكن إغلاق سبورة فتحها المدرّس');return;}
+  if(multiplayerRole==='student'&&teacherBoardOpen){
+    whiteboardModal.classList.add('on','teacherPinned');
+    whiteboardModal.setAttribute('aria-hidden','false');
+    document.getElementById('boardMiniDock')?.classList.remove('on');
+    toast('السبورة مفتوحة من المدرّس ولا يمكن للطلاب إغلاقها.');
+    return;
+  }
   if(!boardOpen&&!boardMinimized)return;
   if(typeof boardDisplayStream!=='undefined'&&boardDisplayStream)boardStopScreenShare('توقفت مشاركة الشاشة عند إغلاق السبورة');
   if(multiplayerRole==='teacher'&&teacherBoardOpen){teacherBoardOpen=false;mpSendBoardState(false,false);}
@@ -3028,28 +3040,17 @@ function mpCanEditSharedBoard(){
      Array.isArray(boardPermissions.allowedEditorIds)&&boardPermissions.allowedEditorIds.includes(multiplayerId));
 }
 function mpApplyBoardPermissions(value){
-  const allowedEditorIds=Array.isArray(value?.allowedEditorIds)
-    ? [...new Set(value.allowedEditorIds.map(id=>String(id)))] : [];
-  boardPermissions={
-    allowStudentEdit:!!value?.allowStudentEdit&&allowedEditorIds.length>0,
-    allowStudentShare:!!value?.allowStudentShare,
-    allowedEditorIds
-  };
-  if(multiplayerRole==='teacher')teacherBoardEditorDraft=new Set(allowedEditorIds);
-  const edit=document.getElementById('teacherAllowStudentEdit');
-  const share=document.getElementById('teacherAllowStudentShare');
+  const allowedEditorIds=Array.isArray(value?.allowedEditorIds)?[...new Set(value.allowedEditorIds.map(id=>String(id)))]:[];
+  const allowedSharerIds=Array.isArray(value?.allowedSharerIds)?[...new Set(value.allowedSharerIds.map(id=>String(id)))]:[];
+  boardPermissions={allowStudentEdit:!!value?.allowStudentEdit&&allowedEditorIds.length>0,allowStudentShare:!!value?.allowStudentShare&&allowedSharerIds.length>0,allowedEditorIds,allowedSharerIds};
+  if(multiplayerRole==='teacher'){teacherBoardEditorDraft=new Set(allowedEditorIds);teacherBoardSharerDraft=new Set(allowedSharerIds);}
+  const edit=document.getElementById('teacherAllowStudentEdit'),share=document.getElementById('teacherAllowStudentShare');
   if(edit)edit.checked=boardPermissions.allowStudentEdit;
   if(share)share.checked=boardPermissions.allowStudentShare;
   const status=document.getElementById('teacherBoardPermissionsStatus');
-  if(status){
-    const allowedNames=allowedEditorIds.map(id=>remotePlayers.get(id)?.name).filter(Boolean);
-    status.textContent='تعديل السبورة: '+(boardPermissions.allowStudentEdit?'مسموح لـ '+allowedNames.length+' طالب محدد':'المدرّس فقط')+
-      ' • مشاركة الشاشة: '+(boardPermissions.allowStudentShare?'مسموحة للطلاب':'ممنوعة عن الطلاب');
-  }
+  if(status)status.textContent='الرسم: '+(boardPermissions.allowStudentEdit?allowedEditorIds.length+' طالب محدد':'المدرّس فقط')+' • مشاركة الشاشة: '+(boardPermissions.allowStudentShare?allowedSharerIds.length+' طالب محدد':'المدرّس فقط');
   if(multiplayerRole==='teacher')teacherRenderStudents();
-  if(multiplayerRole==='student'&&boardOpen){
-    whiteboardModal.classList.toggle('teacherLocked',!mpCanEditSharedBoard());
-  }
+  if(multiplayerRole==='student'&&boardOpen)whiteboardModal.classList.toggle('teacherLocked',!mpCanEditSharedBoard());
   mpUpdateScreenShareButton();
 }
 function mpSendBoardState(open,includeData=false){
@@ -4357,7 +4358,8 @@ let boardDisplayStream=null;
 
 function mpUpdateScreenShareButton(){
   const toolbarButton=document.getElementById('mpShareScreenButton');
-  const canShare=multiplayerRole==='teacher'||!!boardPermissions.allowStudentShare;
+  const studentCanShare=!!boardPermissions.allowStudentShare&&Array.isArray(boardPermissions.allowedSharerIds)&&boardPermissions.allowedSharerIds.includes(multiplayerId);
+  const canShare=multiplayerRole==='teacher'||studentCanShare;
   const active=!!screenShareState?.active;
   const isOwner=active&&screenShareState.ownerId===multiplayerId;
   const canStopRemote=multiplayerRole==='teacher'&&active&&!isOwner;
@@ -4369,7 +4371,7 @@ function mpUpdateScreenShareButton(){
     toolbarButton.title=boardDisplayStream?'إيقاف مشاركة شاشتك':(canStopRemote?'إيقاف مشاركة الشاشة الحالية':'مشاركة الشاشة على السبورة');
   }
   if(boardShareButton){
-    boardShareButton.disabled=multiplayerRole==='student'&&!boardPermissions.allowStudentShare;
+    boardShareButton.disabled=multiplayerRole==='student'&&!studentCanShare;
     boardShareButton.classList.toggle('sharing',!!boardDisplayStream);
     boardShareButton.setAttribute('aria-pressed',String(!!boardDisplayStream));
     boardShareButton.title=boardDisplayStream?'إيقاف مشاركة الشاشة':'مشاركة الشاشة على السبورة';
@@ -4655,11 +4657,27 @@ function teacherRenderBoardEditors(students){
   label.append(checkbox,name,hint);host.appendChild(label);
  }
 }
+function teacherRenderBoardSharers(students){
+ const host=document.getElementById('teacherBoardSharerList');if(!host)return;
+ const liveIds=new Set(students.map(person=>String(person.id)));
+ for(const id of [...teacherBoardSharerDraft])if(!liveIds.has(id))teacherBoardSharerDraft.delete(id);
+ host.textContent='';
+ if(!students.length){const empty=document.createElement('div');empty.className='teacherStudentEmpty';empty.textContent='لا يوجد طلاب متصلون لاختيارهم.';host.appendChild(empty);return;}
+ for(const person of students){
+  const label=document.createElement('label');label.className='teacherBoardEditorItem';
+  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.boardSharerId=String(person.id);checkbox.checked=teacherBoardSharerDraft.has(String(person.id));
+  const name=document.createElement('span');name.textContent=person.name||'طالب';
+  const hint=document.createElement('small');hint.textContent=checkbox.checked?'مسموح له بالمشاركة':'ممنوع من المشاركة';
+  checkbox.addEventListener('change',()=>{hint.textContent=checkbox.checked?'مسموح له بالمشاركة':'ممنوع من المشاركة';});
+  label.append(checkbox,name,hint);host.appendChild(label);
+ }
+}
 function teacherRenderStudents(){
  const host=document.getElementById('teacherStudentList'),count=document.getElementById('teacherStudentCount');
  if(!host||multiplayerRole!=='teacher')return;
  const students=[...remotePlayers.values()].filter(person=>person.role==='student').sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
  teacherRenderBoardEditors(students);
+ teacherRenderBoardSharers(students);
  if(count)count.textContent=students.length+' طالب متصل';
  host.textContent='';
  if(!students.length){const empty=document.createElement('div');empty.className='teacherStudentEmpty';empty.textContent='لا يوجد طلاب متصلون الآن.';host.appendChild(empty);return;}
@@ -4875,6 +4893,11 @@ function teacherControlsInit(){
  button?.addEventListener('click',()=>teacherSetPanel(true));
  document.getElementById('teacherControlClose')?.addEventListener('click',()=>teacherSetPanel(false));
  document.getElementById('teacherSaveRoomPassword')?.addEventListener('click',teacherSaveRoomPassword);
+ document.getElementById('teacherBoardSharerList')?.addEventListener('change',event=>{
+  const checkbox=event.target.closest('input[data-board-sharer-id]');if(!checkbox)return;
+  const id=String(checkbox.dataset.boardSharerId||'');
+  if(checkbox.checked)teacherBoardSharerDraft.add(id);else teacherBoardSharerDraft.delete(id);
+ });
  document.getElementById('teacherBoardEditorList')?.addEventListener('change',event=>{
   const checkbox=event.target.closest('input[data-board-editor-id]');
   if(!checkbox)return;
@@ -4885,7 +4908,13 @@ function teacherControlsInit(){
   const allowStudentEdit=!!document.getElementById('teacherAllowStudentEdit')?.checked;
   const allowedEditorIds=[...teacherBoardEditorDraft];
   const allowStudentShare=!!document.getElementById('teacherAllowStudentShare')?.checked;
-  if(teacherSendCommand('board-permissions',{allowStudentEdit,allowedEditorIds,allowStudentShare})){
+  const allowedSharerIds=allowStudentShare?[...teacherBoardSharerDraft]:[];
+  if(allowStudentShare&&!allowedSharerIds.length){
+   const status=document.getElementById('teacherBoardPermissionsStatus');
+   if(status)status.textContent='اختار طالبًا واحدًا على الأقل لمشاركة الشاشة، أو أوقف خيار المشاركة.';
+   toast('اختار الطلاب المسموح لهم بمشاركة الشاشة أولًا.');return;
+  }
+  if(teacherSendCommand('board-permissions',{allowStudentEdit,allowedEditorIds,allowStudentShare,allowedSharerIds})){
    const status=document.getElementById('teacherBoardPermissionsStatus');
    if(status)status.textContent='جارٍ التحقق من الطلاب المحددين وحفظ الصلاحيات…';
   }
