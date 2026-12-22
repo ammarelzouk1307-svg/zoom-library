@@ -2993,12 +2993,12 @@ function mpApplyBoardState(packet){
   if(multiplayerRole==='student'&&teacherBoardOpen){
     boardMinimized=false;boardOpen=true;
     document.getElementById('boardMiniDock')?.classList.remove('on');
-    whiteboardModal.classList.add('on');
-    whiteboardModal.classList.toggle('teacherLocked',!boardPermissions.allowStudentEdit);
+    whiteboardModal.classList.add('on','teacherPinned');
+    whiteboardModal.classList.toggle('teacherLocked',!mpCanEditSharedBoard());
     whiteboardModal.setAttribute('aria-hidden','false');
     keys.clear();touchDirs.clear();resizeWhiteboard();
   }else if(multiplayerRole==='student'&&!teacherBoardOpen){
-    whiteboardModal.classList.remove('teacherLocked');
+    whiteboardModal.classList.remove('teacherLocked','teacherPinned');
     if(boardOpen||boardMinimized){boardOpen=false;boardMinimized=false;whiteboardModal.classList.remove('on');whiteboardModal.setAttribute('aria-hidden','true');document.getElementById('boardMiniDock')?.classList.remove('on');}
   }else if(multiplayerRole==='teacher'&&teacherBoardOpen&&!boardOpen&&screenShareState?.active){
     boardMinimized=false;boardOpen=true;whiteboardModal.classList.add('on');whiteboardModal.setAttribute('aria-hidden','false');keys.clear();touchDirs.clear();resizeWhiteboard();
@@ -4215,6 +4215,10 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 .teacherBoardEditorItem input{width:16px;height:16px;margin:0;accent-color:#e8b75c}
 .teacherBoardEditorItem small{color:#c5a878;font-size:9px}
 .teacherBoardEditorItem:has(input:checked){border-color:#43b98a66;background:#0b65402b}
+
+/* Keep the teacher-opened shared board pinned for students. */
+.whiteboardModal.teacherPinned #wbClose,
+.whiteboardModal.teacherPinned #boardMinimize{display:none!important;pointer-events:none!important}
 </style><img src="${png}" onload="window.print()"></html>`);win.document.close();}
 
 // Quick popovers: pen settings, searchable emoji tray, and a visual icon legend.
