@@ -833,6 +833,7 @@ export class GameRoom extends DurableObject {
     };
     const boardPermissions = await this.ctx.storage.get("boardPermissions") || {
       allowStudentEdit: false,
+      allowedEditorIds: [],
       allowStudentShare: false,
     };
     const screenShare = await this.ctx.storage.get("screenShareState") || { active: false };
@@ -922,8 +923,22 @@ export class GameRoom extends DurableObject {
         return;
       }
       if (action === "board-permissions") {
+        // Only currently connected students can be added to the editor allowlist.
+        const connectedStudentIds = new Set(
+          [...this.ctx.getWebSockets()]
+            .map((socket) => this.sessions.get(socket) || socket.deserializeAttachment())
+            .filter((person) => person?.role === "student" && person.id)
+            .map((person) => String(person.id))
+        );
+        const requestedEditorIds = Array.isArray(data.allowedEditorIds)
+          ? [...new Set(data.allowedEditorIds.map((id) => String(id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80)).filter(Boolean))]
+          : [];
+        const allowedEditorIds = data.allowStudentEdit
+          ? requestedEditorIds.filter((id) => connectedStudentIds.has(id))
+          : [];
         const permissions = {
-          allowStudentEdit: !!data.allowStudentEdit,
+          allowStudentEdit: allowedEditorIds.length > 0,
+          allowedEditorIds,
           allowStudentShare: !!data.allowStudentShare,
         };
         await this.ctx.storage.put("boardPermissions", permissions);
@@ -941,7 +956,9 @@ export class GameRoom extends DurableObject {
           ws.send(JSON.stringify({
             type: "teacher-control-result",
             ok: true,
-            message: "تم حفظ صلاحيات السبورة ومشاركة الشاشة.",
+            message: permissions.allowStudentEdit
+              ? "تم السماح للطلاب المحددين فقط بالتحكم في السبورة."
+              : "السبورة للمدرّس فقط.",
           }));
         } catch (_) {}
         return;
@@ -1053,14 +1070,15 @@ export class GameRoom extends DurableObject {
       }
       if (action === "kick-student") {
         const targetId = String(data.targetId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
-        const target = [...this.ctx.getWebSockets()].find((socket) => {
+        const targets = [...this.ctx.getWebSockets()].filter((socket) => {
           const person = this.sessions.get(socket) || socket.deserializeAttachment();
           return person?.id === targetId && person?.role === "student";
         });
-        if (target) {
+        for (const target of targets) {
           try { target.send(JSON.stringify({ type: "teacher-kicked", message: "قام المدرّس بإخراجك من الفصل." })); } catch (_) {}
           try { target.close(4003, "removed by teacher"); } catch (_) {}
         }
+        try { ws.send(JSON.stringify({ type: "teacher-control-result", ok: targets.length > 0, message: targets.length ? "تم إخراج الطالب من الغرفة." : "الطالب غير متصل الآن." })); } catch (_) {}
         return;
       }
       return;
@@ -1231,6 +1249,10 @@ export class GameRoom extends DurableObject {
     }
 
     if (data?.type === "board-pointer") {
+      const board = await this.ctx.storage.get("boardState") || { open: false };
+      const permissions = await this.ctx.storage.get("boardPermissions") || {};
+      const allowedEditorIds = Array.isArray(permissions.allowedEditorIds) ? permissions.allowedEditorIds.map((id) => String(id)) : [];
+      if (current.role !== "teacher" && (!board.open || !permissions.allowStudentEdit || !allowedEditorIds.includes(String(current.id)))) return;
       const active = !!data.active;
       const packet = {
         type: "board-pointer",
@@ -1274,6 +1296,7 @@ export class GameRoom extends DurableObject {
       const activeShare = await this.ctx.storage.get("screenShareState") || { active: false };
       const boardPermissions = await this.ctx.storage.get("boardPermissions") || {
         allowStudentEdit: false,
+        allowedEditorIds: [],
         allowStudentShare: false,
       };
       const active = !!data.active;
@@ -1338,8 +1361,12 @@ export class GameRoom extends DurableObject {
         allowStudentEdit: false,
         allowStudentShare: false,
       };
-      if (!isTeacher && (!boardPermissions.allowStudentEdit || !existing.open)) {
-        try { ws.send(JSON.stringify({ type: "board-error", message: "المدرّس لم يسمح لك بالرسم أو تعديل السبورة." })); } catch (_) {}
+      const allowedEditorIds = Array.isArray(boardPermissions.allowedEditorIds)
+        ? boardPermissions.allowedEditorIds.map((id) => String(id))
+        : [];
+      const studentCanEdit = !!boardPermissions.allowStudentEdit && allowedEditorIds.includes(String(current.id));
+      if (!isTeacher && (!studentCanEdit || !existing.open)) {
+        try { ws.send(JSON.stringify({ type: "board-error", message: "المدرّس لم يسمح لك بالتحكم في السبورة. الصلاحية للمدرّس والطلاب المحددين فقط." })); } catch (_) {}
         return;
       }
 
