@@ -1110,7 +1110,24 @@
 #game[data-live-scene="discussion"] .mpMediaTile.mpSpeaking{animation:mpSpeakerPulse 1.4s ease-in-out infinite alternate}
 @keyframes mpSpeakerPulse{from{box-shadow:0 0 0 3px #f2c66f26,0 8px 22px #0008}to{box-shadow:0 0 0 6px #f2c66f55,0 0 30px #f2c66f75,0 14px 35px #000b}}
 @media(max-width:680px){.boardPdfControls{gap:3px;padding:2px 4px}.boardPdfControls button{width:25px;height:25px}#boardPdfPageStatus{max-width:112px;font-size:9px}#game[data-live-scene="discussion"] .mpMediaTile.mpActiveSpeakerTile{height:clamp(150px,30vh,220px)!important}}
-</style></head><body>
+#unused{display:none}
+.boardLiveToolsBlock{background:linear-gradient(145deg,#fffdf8,#f3f6fa);border:1px solid #e2e8f0;border-radius:12px;padding:9px!important;margin:0 0 10px}
+.boardLiveToolsBlock .sideTitle{color:#29384b}
+.boardPdfSideControls{width:100%;justify-content:space-between;gap:5px;padding:5px;margin:0 0 8px;background:#fff;border:1px solid #e5cf9f;border-radius:10px}
+.boardPdfSideControls[hidden]{display:none!important}
+.boardPdfSideControls button{flex:1;min-width:0;padding:7px 5px;background:#1c2938;color:#fff;border:0;border-radius:7px;font:800 10px Tahoma,Arial,sans-serif;cursor:pointer}
+.boardPdfSideControls button:disabled{opacity:.35;cursor:not-allowed}
+.boardPdfSideControls span{flex:1.2;min-width:0;text-align:center;font:800 9px Tahoma,Arial,sans-serif}
+.boardLiveQuickGrid{display:grid;grid-template-columns:1fr;gap:6px}
+.boardLiveToggle{display:flex;align-items:center;justify-content:space-between;gap:7px;width:100%;min-height:39px;padding:8px 10px;background:#fff;color:#27364a;border:1px solid #dbe2ec;border-radius:9px;text-align:right}
+.boardLiveToggle b{padding:4px 7px;border-radius:6px;background:#e2e8f0;color:#475569;font-size:9px;white-space:nowrap}
+.boardLiveToggle.is-on{border-color:#8fcbb1;background:#f1fbf6}
+.boardLiveToggle.is-on b{background:#d9f3e6;color:#137347}
+.boardLiveToggle.is-off{border-color:#e7c4c4;background:#fff7f7}
+.boardLiveToggle.is-off b{background:#fce3e3;color:#a52a2a}
+.boardLiveToolsHint{margin-top:7px;color:#78869a;font:10px/1.7 Tahoma,Arial,sans-serif}
+@media(max-width:680px){.boardLiveToolsBlock{padding:8px!important}.boardPdfSideControls button{font-size:9px}.boardLiveToolsHint{font-size:9px}}
+</style></head></style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
     <div class="portalHero">
@@ -1369,6 +1386,19 @@
             <button class="boardTool railAction" id="boardMiniMapToggle" type="button" title="إظهار أو إخفاء الخريطة المصغرة" aria-label="خريطة مصغرة">▣</button>
           </div>
         </section>
+        <section class="sideBlock boardLiveToolsBlock">
+          <div class="sideTitle">PDF والعرض المباشر <small>PDF + LIVE</small></div>
+          <div class="boardPdfControls boardPdfSideControls" id="boardPdfControls" hidden>
+            <button id="boardPdfPrev" type="button" title="صفحة PDF السابقة" aria-label="صفحة PDF السابقة">‹ السابق</button>
+            <span id="boardPdfPageStatus">PDF</span>
+            <button id="boardPdfNext" type="button" title="صفحة PDF التالية" aria-label="صفحة PDF التالية">التالي ›</button>
+          </div>
+          <div class="boardLiveQuickGrid">
+            <button id="boardSyncToggle" class="boardSideAction boardLiveToggle is-on" type="button" aria-pressed="true"><span>🔄 مزامنة السبورة</span><b id="boardSyncStatus">مفعّلة</b></button>
+            <button id="mpSpeakerDirectorToggle" class="boardSideAction boardLiveToggle is-on" type="button" aria-pressed="true"><span>🎬 المخرج الذكي</span><b id="mpSpeakerDirectorStatus">يعمل</b></button>
+          </div>
+          <div class="boardLiveToolsHint">القلم والتظليل والممحاة والليزر موجودة فوق في الأدوات الرئيسية. اختر PDF لعرضه وتقليب صفحاته هنا.</div>
+        </section>
         <section class="sideBlock">
           <div class="sideTitle">خصائص الرسم <small>STYLE</small></div>
           <div class="boardControl"><span>اللون</span><input id="boardColor" type="color" value="#263449" aria-label="لون الرسم"><span id="boardColorHex">#263449</span></div>
@@ -1494,7 +1524,6 @@
         <div class="boardPageBar">
           <div class="boardPageTabs" id="boardPageTabs" role="tablist" aria-label="صفحات السبورة"></div>
           <div class="boardPageActions">
-            <div class="boardPdfControls" id="boardPdfControls" hidden><button id="boardPdfPrev" type="button" title="صفحة PDF السابقة">‹</button><span id="boardPdfPageStatus">PDF</span><button id="boardPdfNext" type="button" title="صفحة PDF التالية">›</button></div>
             <button id="boardPageAdd" class="boardPageAction add" type="button" title="إضافة صفحة جديدة" aria-label="إضافة صفحة جديدة">＋</button>
             <button id="boardPageDuplicate" class="boardPageAction" type="button" title="نسخ الصفحة الحالية" aria-label="نسخ الصفحة الحالية">▣</button>
           </div>
@@ -1613,7 +1642,7 @@ let localMediaStream=null, localAudioOn=false, localVideoOn=false;
 let localMediaPolicy={audioLocked:false,videoLocked:false};
 let localHandRaised=false;
 let teacherRoomMediaPolicy={audio:{mode:'all',allowedIds:[]},video:{mode:'all',allowedIds:[]}};
-const peerConnections=new Map(), remoteMediaStreams=new Map(), remoteIceQueues=new Map(); const mpSpeakerMeters=new Map();let mpSpeakerAudioContext=null,mpSpeakerDirectorTimer=0,mpActiveSpeakerId='';
+const peerConnections=new Map(), remoteMediaStreams=new Map(), remoteIceQueues=new Map(); const mpSpeakerMeters=new Map();let mpSpeakerAudioContext=null,mpSpeakerDirectorTimer=0,mpActiveSpeakerId='',mpSpeakerDirectorEnabled=true;
 const MP_MAX_MEDIA_PEERS=32;let mpMediaLimitNoticeShown=false;
 let multiplayerLastSent=0,multiplayerLastX=-999,multiplayerLastY=-999,multiplayerLastDir=-1;
 function mpMakeId(){try{return crypto.randomUUID();}catch{return 'p-'+Math.random().toString(36).slice(2)+Date.now().toString(36);}}
@@ -3179,15 +3208,28 @@ function mpTickSpeakerDirector(){
  for(const [id,m] of mpSpeakerMeters){
   try{m.analyser.getByteTimeDomainData(m.buffer);let sum=0;for(let i=0;i<m.buffer.length;i++){const v=(m.buffer[i]-128)/128;sum+=v*v;}m.level=Math.sqrt(sum/m.buffer.length);if(m.level>.024){m.lastSpeechAt=now;if(m.level>max){max=m.level;best=id;}}}catch{m.level=0;}
  }
- if(!discussion)mpActiveSpeakerId='';
+ if(!discussion||!mpSpeakerDirectorEnabled)mpActiveSpeakerId='';
  else if(best){const current=mpSpeakerMeters.get(mpActiveSpeakerId);if(!current||best===mpActiveSpeakerId||max>Math.max(.034,(current.level||0)*1.34))mpActiveSpeakerId=best;}
  else{const current=mpSpeakerMeters.get(mpActiveSpeakerId);if(!current||now-(current.lastSpeechAt||0)>1350)mpActiveSpeakerId='';}
  document.querySelectorAll('#mpMediaTiles .mpMediaTile').forEach(tile=>{
   const id=String(tile.id||'').replace(/^mpTile-/,'');
-  tile.classList.toggle('mpActiveSpeakerTile',discussion&&id===mpActiveSpeakerId);
-  const m=mpSpeakerMeters.get(id);tile.classList.toggle('mpSpeaking',discussion&&id===mpActiveSpeakerId&&!!m&&m.level>.024);
+  tile.classList.toggle('mpActiveSpeakerTile',discussion&&mpSpeakerDirectorEnabled&&id===mpActiveSpeakerId);
+  const m=mpSpeakerMeters.get(id);tile.classList.toggle('mpSpeaking',discussion&&mpSpeakerDirectorEnabled&&id===mpActiveSpeakerId&&!!m&&m.level>.024);
  });
 }
+function mpUpdateSpeakerDirectorButton(){
+ const button=document.getElementById('mpSpeakerDirectorToggle'),status=document.getElementById('mpSpeakerDirectorStatus');
+ if(!button)return;
+ button.classList.toggle('is-on',mpSpeakerDirectorEnabled);
+ button.classList.toggle('is-off',!mpSpeakerDirectorEnabled);
+ button.setAttribute('aria-pressed',String(mpSpeakerDirectorEnabled));
+ if(status)status.textContent=mpSpeakerDirectorEnabled?'يعمل':'متوقف';
+}
+document.getElementById('mpSpeakerDirectorToggle')?.addEventListener('click',()=>{
+ mpSpeakerDirectorEnabled=!mpSpeakerDirectorEnabled;mpUpdateSpeakerDirectorButton();mpTickSpeakerDirector();
+ toast(mpSpeakerDirectorEnabled?'تم تشغيل المخرج الذكي.':'تم إيقاف إبراز المتحدث تلقائيًا.');
+});
+mpUpdateSpeakerDirectorButton();
 function mpUpdateTile(id,stream,name,avatar,isLocal=false){
  const tile=mpFindOrCreateTile(id,name,avatar,isLocal),video=tile.querySelector('video'),face=tile.querySelector('.mpTileAvatar');
  if(video.srcObject!==stream)video.srcObject=stream;video.muted=!!isLocal;
@@ -3315,10 +3357,27 @@ function mpApplyBoardPermissions(value){
   if(multiplayerRole==='student'&&boardOpen)whiteboardModal.classList.toggle('teacherLocked',!mpCanEditSharedBoard());
   mpUpdateScreenShareButton();
 }
+let boardSyncEnabled=true;
+function boardUpdateSyncToggle(){
+ const button=document.getElementById('boardSyncToggle'),status=document.getElementById('boardSyncStatus');
+ if(!button)return;
+ button.classList.toggle('is-on',boardSyncEnabled);
+ button.classList.toggle('is-off',!boardSyncEnabled);
+ button.setAttribute('aria-pressed',String(boardSyncEnabled));
+ if(status)status.textContent=boardSyncEnabled?'مفعّلة':'متوقفة';
+}
+document.getElementById('boardSyncToggle')?.addEventListener('click',()=>{
+ if(multiplayerId&&multiplayerRole!=='teacher'){toast('المدرّس فقط يمكنه تغيير مزامنة السبورة.');return;}
+ boardSyncEnabled=!boardSyncEnabled;boardUpdateSyncToggle();
+ if(boardSyncEnabled&&multiplayerRole==='teacher'&&teacherBoardOpen&&boardOpen&&multiplayerSocket?.readyState===WebSocket.OPEN)mpSendBoardState(true,true);
+ toast(boardSyncEnabled?'تم تشغيل مزامنة السبورة.':'تم إيقاف مزامنة تحديثات السبورة مؤقتًا.');
+});
+boardUpdateSyncToggle();
 function mpSendBoardState(open,includeData=false){
   if(!mpCanEditSharedBoard()||multiplayerSocket?.readyState!==WebSocket.OPEN)return;
   if(multiplayerRole==='student'&&!teacherBoardOpen)return;
   clearTimeout(boardSyncTimer);
+  if(multiplayerRole==='teacher'&&!boardSyncEnabled&&open)return;
   const send=()=>{
     const packet={type:'board-state',open:multiplayerRole==='teacher'?!!open:true};
     if(includeData){
