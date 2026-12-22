@@ -1644,6 +1644,7 @@ function mpToggleMediaPolicyMenu(force){
  menu.setAttribute('aria-hidden',String(!open));
  if(open){
   mpRenderMediaPolicyMenu();
+  mpUpdateScreenShareButton();
   requestAnimationFrame(()=>document.getElementById('mpMediaPolicyClose')?.focus());
  }
 }
@@ -1879,6 +1880,7 @@ function mpSetChatUnread(value){
 }
 function mpOpenChatPanel(){
   const panel=document.getElementById('mpChatPanel');if(!panel)return;
+  mpUpdateChatHeader();
   panel.classList.add('on');mpSetChatUnread(0);document.getElementById('mpChatInput')?.focus();
 }
 function mpUpdateChatState(){
@@ -2095,6 +2097,8 @@ function mpUpdateChatHeader(){
   const title=document.getElementById('mpChatTitle'),subtitle=document.getElementById('mpChatSubtitle'),context=document.getElementById('mpChatContext');
   const select=document.getElementById('mpChatPrivateTarget');
   const privateMode=mpChatMode==='private';
+  const privateTab=document.getElementById('mpChatModePrivate');
+  if(privateTab)privateTab.textContent=multiplayerRole==='teacher'?'🔒 خاص مع طالب':'🔒 خاص مع المدرّس';
   document.getElementById('mpChatModeGroup')?.classList.toggle('active',!privateMode);
   document.getElementById('mpChatModePrivate')?.classList.toggle('active',privateMode);
   document.getElementById('mpChatModeGroup')?.setAttribute('aria-pressed',String(!privateMode));
@@ -2134,6 +2138,7 @@ function mpRefreshChatPrivateTargets(){
   mpChatPrivateTargetId=retained?previous:(students[0]?String(students[0].id):'');
   select.value=mpChatPrivateTargetId;
   mpUpdateChatHeader();
+  if(mpChatMode==='private')mpRenderActiveChat();
 }
 function mpShowChatMessageToast(data,key){
   const toastEl=document.getElementById('mpChatMessageToast');
