@@ -983,6 +983,18 @@
     </div>
   </div>
 </section>
+<div id="entryMediaPermissionModal" class="entryMediaPermissionModal" hidden role="dialog" aria-modal="true" aria-labelledby="entryMediaPermissionTitle">
+  <div class="entryMediaPermissionCard">
+    <div class="entryMediaPermissionIcon">🎙️📷</div>
+    <h2 id="entryMediaPermissionTitle">السماح بالميك والكاميرا؟</h2>
+    <p>قبل دخول الفصل، اطلب إذن المتصفح لتشغيل الميك والكاميرا. لن يتم تشغيلهما إلا بعد موافقتك.</p>
+    <div id="entryMediaPermissionStatus" class="entryMediaPermissionStatus" aria-live="polite">اضغط «السماح» ليطلب المتصفح الإذن.</div>
+    <div class="entryMediaPermissionActions">
+      <button type="button" id="entryMediaAllow">السماح للميك والكاميرا</button>
+      <button type="button" id="entryMediaSkip">الدخول بدون تشغيلهما</button>
+    </div>
+  </div>
+</div>
 <section class="screen game" id="game"><canvas id="world"></canvas>
 
 <section class="teacherControlPanel" id="teacherControlPanel" role="dialog" aria-modal="true" aria-label="لوحة تحكم المدرّس">
@@ -1041,18 +1053,6 @@
     <input id="studentPasswordInput" type="password" minlength="1" maxlength="48" autocomplete="current-password" placeholder="كلمة مرور الفصل" required>
     <div class="studentPasswordActions"><button type="button" id="studentPasswordCancel">إلغاء</button><button class="primary" type="submit">دخول الفصل</button></div>
   </form>
-</div>
-<div id="entryMediaPermissionModal" class="entryMediaPermissionModal" hidden role="dialog" aria-modal="true" aria-labelledby="entryMediaPermissionTitle">
-  <div class="entryMediaPermissionCard">
-    <div class="entryMediaPermissionIcon">🎙️📷</div>
-    <h2 id="entryMediaPermissionTitle">السماح بالميك والكاميرا؟</h2>
-    <p>قبل دخول الفصل، اطلب إذن المتصفح لتشغيل الميك والكاميرا. لن يتم تشغيلهما إلا بعد موافقتك.</p>
-    <div id="entryMediaPermissionStatus" class="entryMediaPermissionStatus" aria-live="polite">اضغط «السماح» ليطلب المتصفح الإذن.</div>
-    <div class="entryMediaPermissionActions">
-      <button type="button" id="entryMediaAllow">السماح للميك والكاميرا</button>
-      <button type="button" id="entryMediaSkip">الدخول بدون تشغيلهما</button>
-    </div>
-  </div>
 </div>
 <div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b></div><div class="tools"><button class="tool" id="full" type="button" title="تكبير الشاشة" aria-label="تكبير الشاشة">⛶</button><button class="tool exitTool" id="exitRoomButton" type="button" title="الخروج من الفصل" aria-label="الخروج من الفصل">🚪</button></div></div>
 <div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span><button type="button" id="mpParticipantsHide" aria-label="إخفاء قائمة المتصلين" title="إخفاء القائمة">−</button></div><div id="mpParticipantsList"></div></div><button type="button" id="mpParticipantsShow" hidden aria-label="إظهار قائمة المتصلين" title="إظهار المتصلين">👥</button>
