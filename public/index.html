@@ -1730,9 +1730,9 @@ function mpHandleMessage(event){
     remotePlayers.clear();(Array.isArray(data.players)?data.players:[]).forEach(mpReceivePlayer);mpUpdateCount();
     roomChatEnabled=data.chatEnabled!==false;mpUpdateChatState();
     if(data.boardPermissions)mpApplyBoardPermissions(data.boardPermissions);
+    if(data.classroomScene)mpApplyClassroomScene(data.classroomScene);
     if(data.board)mpApplyBoardState(data.board);
     if(data.screenShare)mpApplyScreenShareState(data.screenShare);
-    if(data.classroomScene)mpApplyClassroomScene(data.classroomScene);
     if(multiplayerRole==='teacher'&&data.mediaPolicy){teacherRoomMediaPolicy=mpNormalizeRoomMediaPolicy(data.mediaPolicy);mpRenderMediaPolicyMenu();}
     if(multiplayerRole==='teacher'){teacherRenderStudents();mpRenderMediaPolicyMenu();}
   }else if(data.type==='player'){
@@ -4502,8 +4502,8 @@ async function boardStartScreenShare(){
     if(multiplayerRole==='teacher'&&screenShareState.ownerId!==multiplayerId){boardStopScreenShare();return;}
     toast('هناك شخص يشارك الشاشة حاليًا. انتظر انتهاء المشاركة.');return;
   }
-  if(multiplayerRole==='student'&&!boardPermissions.allowStudentShare){
-    toast('المدرّس لم يسمح للطلاب بمشاركة الشاشة.');return;
+  if(multiplayerRole==='student'&&(!boardPermissions.allowStudentShare||!Array.isArray(boardPermissions.allowedSharerIds)||!boardPermissions.allowedSharerIds.includes(multiplayerId))){
+    toast('المدرّس لم يسمح لك بمشاركة الشاشة.');return;
   }
   if(multiplayerSocket?.readyState!==WebSocket.OPEN){toast('اتصال الفصل غير جاهز لمشاركة الشاشة.');return;}
   if(!navigator.mediaDevices||typeof navigator.mediaDevices.getDisplayMedia!=='function'){
