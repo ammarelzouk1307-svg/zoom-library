@@ -4960,6 +4960,8 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
  const hideButton=document.getElementById('mpParticipantsHide');
  const showButton=document.getElementById('mpParticipantsShow');
  const bar=document.getElementById('mpSocialBar');
+ const game=document.getElementById('game');
+
  if(panel&&board&&hideButton&&showButton){
   const sync=()=>{
    const boardOpen=board.classList.contains('on');
@@ -4988,78 +4990,134 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
   sync();
  }
  if(!bar)return;
+
+ const HIDE_DELAY=2000;
  let hideTimer=0;
  let touchTimer=0;
+ let lastMouse=null;
  const coarsePointer=window.matchMedia('(hover:none),(pointer:coarse)').matches;
- const clearHideTimer=()=>{if(hideTimer){clearTimeout(hideTimer);hideTimer=0;}};
- const clearTouchTimer=()=>{if(touchTimer){clearTimeout(touchTimer);touchTimer=0;}};
+
+ const clearHideTimer=()=>{
+  if(hideTimer){window.clearTimeout(hideTimer);hideTimer=0;}
+ };
+ const clearTouchTimer=()=>{
+  if(touchTimer){window.clearTimeout(touchTimer);touchTimer=0;}
+ };
+ const gameIsOpen=()=>!!game&&game.classList.contains('show');
+
+ // Calculate the toolbar's original position, not its animated position.
+ // This keeps the hover target usable while the toolbar is hidden below the screen.
  const getRestingHotspot=()=>{
-  // Fixed original toolbar position; independent of its current slide transform.
   const width=bar.offsetWidth||Math.min(window.innerWidth-16,520);
   const height=bar.offsetHeight||62;
-  const computedBottom=parseFloat(getComputedStyle(bar).bottom);
-  const bottom=Number.isFinite(computedBottom)?computedBottom:12;
+  const cssBottom=parseFloat(getComputedStyle(bar).bottom);
+  const bottom=Number.isFinite(cssBottom)?cssBottom:12;
   const left=(window.innerWidth-width)/2;
   const top=window.innerHeight-bottom-height;
-  return {left:left-16,right:left+width+16,top:top-12,bottom:top+height+12};
+  return {left:left-26,right:left+width+26,top:top-24,bottom:top+height+24};
  };
  const pointerInRestingHotspot=(x,y)=>{
   const r=getRestingHotspot();
   return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
  };
+ const mouseIsOverHotspot=()=>!!lastMouse&&pointerInRestingHotspot(lastMouse.x,lastMouse.y);
+
  const showBar=()=>{
   clearHideTimer();
+  clearTouchTimer();
   bar.classList.remove('mpBarHidden');
  };
- const hideBar=()=>bar.classList.add('mpBarHidden');
- const hideAfterFiveSeconds=()=>{
+ const hideBar=()=>{
   clearHideTimer();
-  if(bar.classList.contains('mpBarHidden'))return;
+  clearTouchTimer();
+  bar.classList.add('mpBarHidden');
+ };
+ const scheduleMouseHide=()=>{
+  if(!gameIsOpen()||bar.classList.contains('mpBarHidden')||hideTimer)return;
   hideTimer=window.setTimeout(()=>{
    hideTimer=0;
-   bar.classList.add('mpBarHidden');
-  },5000);
+   if(mouseIsOverHotspot())return;
+   hideBar();
+  },HIDE_DELAY);
  };
- if(!coarsePointer){
-  // Show only while the pointer is over the toolbar's original resting area.
-  hideBar();
-  document.addEventListener('pointermove',event=>{
-   if(event.pointerType!=='mouse')return;
-   if(pointerInRestingHotspot(event.clientX,event.clientY))showBar();
-   else hideAfterFiveSeconds();
-  },{passive:true});
-  document.addEventListener('pointerdown',event=>{
-   if(event.pointerType!=='mouse')return;
-   if(pointerInRestingHotspot(event.clientX,event.clientY))showBar();
-   else hideAfterFiveSeconds();
-  },{passive:true});
-  window.addEventListener('blur',hideAfterFiveSeconds);
-  window.addEventListener('resize',()=>{
-   clearHideTimer();hideBar();
-  });
- }else{
-  // Touch screens have no hover: tapping the lower zone shows it for five seconds.
-  const touchZone=event=>event.clientY>=window.innerHeight-110;
-  document.addEventListener('pointerdown',event=>{
-   if(event.pointerType!=='touch')return;
-   if(touchZone(event)){
-    clearTouchTimer();showBar();
-    touchTimer=window.setTimeout(()=>{touchTimer=0;hideBar();},5000);
-   }
-  },{passive:true});
-  document.addEventListener('pointerup',event=>{
-   if(event.pointerType==='touch'&&!bar.classList.contains('mpBarHidden')){
-    clearTouchTimer();
-    touchTimer=window.setTimeout(()=>{touchTimer=0;hideBar();},5000);
-   }
-  },{passive:true});
-  window.addEventListener('resize',()=>{
-   clearTouchTimer();showBar();
-   touchTimer=window.setTimeout(()=>{touchTimer=0;hideBar();},5000);
-  });
+ const scheduleTouchHide=()=>{
+  clearTouchTimer();
+  if(!gameIsOpen()||bar.classList.contains('mpBarHidden'))return;
+  touchTimer=window.setTimeout(()=>{
+   touchTimer=0;
+   hideBar();
+  },HIDE_DELAY);
+ };
+
+ const enterGame=()=>{
+  if(!gameIsOpen()){hideBar();return;}
   showBar();
-  touchTimer=window.setTimeout(()=>{touchTimer=0;hideBar();},5000);
+  // If the mouse is already over the toolbar when the room opens, keep it shown.
+  if(!coarsePointer&&mouseIsOverHotspot())return;
+  scheduleMouseHide();
+ };
+ const leaveGame=()=>hideBar();
+
+ document.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse')return;
+  lastMouse={x:event.clientX,y:event.clientY};
+  if(!gameIsOpen())return;
+  if(pointerInRestingHotspot(event.clientX,event.clientY)){
+   showBar();
+  }else{
+   // Start the 2-second countdown once when leaving; outside movement does not reset it.
+   scheduleMouseHide();
+  }
+ },{passive:true});
+
+ document.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='mouse'){
+   lastMouse={x:event.clientX,y:event.clientY};
+   if(!gameIsOpen())return;
+   if(pointerInRestingHotspot(event.clientX,event.clientY))showBar();
+   else scheduleMouseHide();
+   return;
+  }
+  if(event.pointerType==='touch'&&gameIsOpen()&&event.clientY>=window.innerHeight-115){
+   showBar();
+  }
+ },{passive:true});
+
+ document.addEventListener('pointerup',event=>{
+  if(event.pointerType==='touch'&&gameIsOpen()&&!bar.classList.contains('mpBarHidden')){
+   scheduleTouchHide();
+  }
+ },{passive:true});
+ document.addEventListener('pointercancel',event=>{
+  if(event.pointerType==='touch'&&gameIsOpen()&&!bar.classList.contains('mpBarHidden')){
+   scheduleTouchHide();
+  }
+ },{passive:true});
+
+ window.addEventListener('blur',()=>{
+  if(gameIsOpen())scheduleMouseHide();
+ });
+ window.addEventListener('resize',()=>{
+  if(!gameIsOpen())return;
+  showBar();
+  if(coarsePointer)scheduleTouchHide();
+  else scheduleMouseHide();
+ });
+
+ if(game){
+  new MutationObserver(()=>{
+   if(gameIsOpen())enterGame();
+   else leaveGame();
+  }).observe(game,{attributes:true,attributeFilter:['class']});
  }
+ window.addEventListener('pageshow',()=>{
+  if(gameIsOpen())enterGame();
+  else hideBar();
+ });
+
+ // Reveal the toolbar as soon as the classroom screen receives its .show class.
+ if(gameIsOpen())enterGame();
+ else hideBar();
 })();
 </script>
 </body></html>
