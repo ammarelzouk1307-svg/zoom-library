@@ -1457,6 +1457,7 @@ function mpHandleMessage(event){
   }
   else if(data.type==='board-error'){toast(data.message||'تعذرت مزامنة السبورة');}
   else if(data.type==='chat'){mpAppendChatMessage(data);}
+  else if(data.type==='chat-reaction'){mpApplyChatReaction(data);}
   else if(data.type==='chat-settings'){roomChatEnabled=!!data.enabled;mpUpdateChatState();toast(roomChatEnabled?'المدرّس فتح الشات':'المدرّس أوقف الشات');}
   else if(data.type==='chat-clear'){mpClearChatMessages();}
   else if(data.type==='chat-blocked'){toast(data.message||'الشات مغلق من المدرّس');}
@@ -1524,28 +1525,65 @@ function mpUpdateChatState(){
   const blocked=multiplayerRole==='student'&&!roomChatEnabled;
   if(input){input.disabled=blocked;input.placeholder=blocked?'الشات مغلق من المدرّس':'اكتب رسالة...';}
   if(send)send.disabled=blocked;
+  document.querySelectorAll('.mpChatReactionButton').forEach(button=>button.disabled=blocked);
   const teacherButton=document.getElementById('teacherToggleChat');
-  if(teacherButton)teacherButton.textContent=roomChatEnabled?'إيقاف الشات للطلاب':'تشغيل الشات للطلاب';
+  if(teacherButton){
+    teacherButton.textContent=roomChatEnabled?'🔒 إيقاف الشات عن الطلاب':'💬 تشغيل الشات للطلاب';
+    teacherButton.title=roomChatEnabled?'إغلاق إرسال الرسائل والتفاعلات للطلاب':'إعادة فتح الشات للطلاب';
+    teacherButton.setAttribute('aria-pressed',String(!roomChatEnabled));
+    teacherButton.classList.toggle('chatClosed',!roomChatEnabled);
+  }
 }
 function mpAppendChatMessage(data){
   const host=document.getElementById('mpChatMessages');if(!host)return;
   host.querySelector('.mpChatEmpty')?.remove();
   const mine=data.id===multiplayerId;
-  const item=document.createElement('div');item.className='mpChatMessage'+(mine?' mine':'');
+  const sentAt=Number(data.sentAt)||Date.now();
+  const messageId=String(data.id||'')+':'+String(sentAt);
+  const item=document.createElement('div');item.className='mpChatMessage'+(mine?' mine':'');item.dataset.messageId=messageId;
   const head=document.createElement('div');head.className='mpChatMessageHead';
   const avatar=document.createElement('span');avatar.className='mpChatAvatar';mpSetCharacterPreview(avatar,data.avatar||'red');
   const meta=document.createElement('span');meta.className='mpChatMessageMeta';
   const name=document.createElement('b');name.textContent=String(data.name||'لاعب').slice(0,32);
   meta.append(name);head.append(avatar,meta);
   const body=document.createElement('span');body.className='mpChatMessageBody';body.textContent=String(data.message||'').slice(0,280);
+  const reactionBar=document.createElement('div');reactionBar.className='mpChatReactions';reactionBar.setAttribute('aria-label','تفاعلات الرسالة');
+  for(const emoji of ['❤️','👍','😂','👏']){
+    const reaction=document.createElement('button');reaction.type='button';reaction.className='mpChatReactionButton';
+    reaction.dataset.emoji=emoji;reaction.dataset.count='0';reaction.disabled=multiplayerRole==='student'&&!roomChatEnabled;
+    reaction.setAttribute('aria-label','تفاعل '+emoji);reaction.title='تفاعل '+emoji;
+    const face=document.createElement('span');face.textContent=emoji;
+    const count=document.createElement('small');count.textContent='';
+    reaction.append(face,count);
+    reaction.addEventListener('click',()=>mpSendChatReaction(messageId,emoji));
+    reactionBar.appendChild(reaction);
+  }
   const footer=document.createElement('span');footer.className='mpChatFooter';
   const stamp=document.createElement('time');stamp.className='mpChatTime';
-  const date=new Date(Number(data.sentAt)||Date.now());stamp.dateTime=date.toISOString();stamp.textContent=date.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  const date=new Date(sentAt);stamp.dateTime=date.toISOString();stamp.textContent=date.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
   footer.append(stamp);
-  item.append(head,body,footer);host.appendChild(item);
+  item.append(head,body,reactionBar,footer);host.appendChild(item);
   while(host.children.length>80)host.firstElementChild.remove();
   host.scrollTop=host.scrollHeight;
   if(!mine&&!document.getElementById('mpChatPanel')?.classList.contains('on'))mpSetChatUnread(mpChatUnreadCount+1);
+}
+function mpSendChatReaction(messageId,emoji){
+  if(multiplayerRole==='student'&&!roomChatEnabled){toast('الشات مغلق من المدرّس');return;}
+  if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصل بالفصل أولًا');return;}
+  if(!messageId||!['❤️','👍','😂','👏'].includes(emoji))return;
+  try{multiplayerSocket.send(JSON.stringify({type:'chat-reaction',messageId,emoji}));}
+  catch{toast('تعذر إرسال التفاعل');}
+}
+function mpApplyChatReaction(data){
+  const host=document.getElementById('mpChatMessages');if(!host)return;
+  const item=[...host.querySelectorAll('.mpChatMessage')].find(node=>node.dataset.messageId===String(data.messageId||''));
+  if(!item)return;
+  const button=[...item.querySelectorAll('.mpChatReactionButton')].find(node=>node.dataset.emoji===String(data.emoji||''));
+  if(!button)return;
+  const count=Math.min(999,Number(button.dataset.count||0)+1);
+  button.dataset.count=String(count);
+  const label=button.querySelector('small');if(label)label.textContent=count>99?'99+':String(count);
+  button.classList.add('has-reactions');
 }
 function mpClearChatMessages(){
   const host=document.getElementById('mpChatMessages');if(!host)return;
@@ -3553,6 +3591,38 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 @media(hover:none),(pointer:coarse){
  .mpSocialBar.mpBarHidden{transform:translateX(-50%)!important;opacity:1!important;pointer-events:auto!important}
 }
+
+/* FIX media line: show the real overlay span and disable the old pseudo slash. */
+#mpSocialBar button.mpMediaAction{position:relative!important;isolation:isolate!important;overflow:visible!important}
+#mpSocialBar button.mpMediaAction .mpMediaGlyph{position:relative!important;z-index:2!important}
+#mpSocialBar button.mpMediaAction .mpMediaSlash:not([hidden]){
+ display:block!important;position:absolute!important;left:50%!important;top:50%!important;
+ width:37px!important;height:4px!important;z-index:30!important;
+ transform:translate(-50%,-50%) rotate(-48deg)!important;
+ border:1px solid #5d0611!important;border-radius:8px!important;background:#ff1838!important;
+ box-shadow:0 0 0 1px #fff,0 1px 5px #000e,0 0 10px #ff163dcc!important;
+ opacity:1!important;visibility:visible!important;pointer-events:none!important
+}
+#mpSocialBar button.mpMediaAction .mpMediaSlash[hidden]{display:none!important}
+#mpSocialBar button.mpMediaAction.is-off::after{content:none!important;display:none!important}
+
+/* Synced quick reactions on each classroom message. */
+.mpChatReactions{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:3px;direction:rtl}
+.mpChatReactionButton{
+ display:inline-flex;align-items:center;justify-content:center;gap:3px;
+ min-width:27px;height:23px;padding:2px 6px;border:1px solid #ffffff1b;
+ border-radius:13px;background:#ffffff0c;color:#e9edef;font:11px Tahoma;line-height:1;
+ cursor:pointer;transition:background .15s,border-color .15s,transform .15s
+}
+.mpChatReactionButton:hover:not(:disabled){background:#ffffff20;border-color:#00a884;transform:translateY(-1px)}
+.mpChatReactionButton:active:not(:disabled){transform:scale(.94)}
+.mpChatReactionButton small{font:9px Tahoma;color:#b8c6cc}
+.mpChatReactionButton.has-reactions{background:#075e50;border-color:#00a884}
+.mpChatReactionButton:disabled{opacity:.35;cursor:not-allowed}
+.mpChatMessage.mine .mpChatReactionButton{background:#ffffff12}
+.mpChatMessage.mine .mpChatReactionButton.has-reactions{background:#08715b;border-color:#65d7b0}
+#teacherToggleChat.chatClosed{background:#145b48!important;border:1px solid #42c49a!important;color:#eafff7!important}
+#teacherToggleChat:not(.chatClosed){border:1px solid #e1a74e}
 </style><img src="${png}" onload="window.print()"></html>`);win.document.close();}
 
 // Quick popovers: pen settings, searchable emoji tray, and a visual icon legend.
@@ -4075,7 +4145,13 @@ function teacherControlsInit(){
   if(multiplayerRole!=='teacher')return;teacherBoardOpen=false;mpSendBoardState(false,false);if(boardOpen)closeWhiteboard();toast('تم إغلاق السبورة للجميع');
  });
  document.getElementById('teacherOpenChat')?.addEventListener('click',()=>{if(multiplayerRole!=='teacher')return;mpOpenChatPanel();teacherSetPanel(false);});
- document.getElementById('teacherToggleChat')?.addEventListener('click',()=>teacherSendCommand('chat-toggle',{enabled:!roomChatEnabled}));
+ document.getElementById('teacherToggleChat')?.addEventListener('click',()=>{
+  const nextEnabled=!roomChatEnabled;
+  if(teacherSendCommand('chat-toggle',{enabled:nextEnabled})){
+   const status=document.getElementById('teacherControlStatus');
+   if(status)status.textContent=nextEnabled?'جارٍ تشغيل الشات للطلاب…':'جارٍ إيقاف الشات والتفاعلات للطلاب…';
+  }
+ });
  document.getElementById('teacherClearChat')?.addEventListener('click',()=>{if(confirm('هل تريد مسح رسائل الشات لدى الجميع؟'))teacherSendCommand('clear-chat');});
  document.getElementById('teacherOpenMedia')?.addEventListener('click',()=>{teacherSetPanel(false);mpToggleMediaPolicyMenu(true);});
  document.getElementById('teacherEndMeeting')?.addEventListener('click',()=>{
