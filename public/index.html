@@ -1359,26 +1359,29 @@ let mpParticipantsSignature='';
 function mpRenderParticipants(){
   const host=document.getElementById('mpParticipantsList');if(!host)return;
   const people=[];
-  if(multiplayerId)people.push({id:multiplayerId,name:multiplayerName,role:multiplayerRole,avatar:multiplayerAvatar,video:localVideoOn,handRaised:localHandRaised,me:true});
+  if(multiplayerId)people.push({id:multiplayerId,name:multiplayerName,role:multiplayerRole,avatar:multiplayerAvatar,audio:localAudioOn,video:localVideoOn,audioLocked:!!localMediaPolicy.audioLocked,videoLocked:!!localMediaPolicy.videoLocked,handRaised:localHandRaised,me:true});
   for(const person of remotePlayers.values())people.push(person);
   people.sort((a,b)=>(a.role==='teacher'?-1:1)-(b.role==='teacher'?-1:1));
   const signature=people.map(person=>{
     const stream=person.me?localMediaStream:remoteMediaStreams.get(person.id);
     const track=stream?.getVideoTracks().find(t=>t.readyState==='live'&&t.enabled);
-    return [person.id,person.name,person.role,mpAvatarKey(person.avatar),person.video?1:0,person.handRaised?1:0,stream?.id||'',track?.id||'',track?.muted?1:0].join(':');
+    return [person.id,person.name,person.role,mpAvatarKey(person.avatar),person.audio?1:0,person.video?1:0,person.audioLocked?1:0,person.videoLocked?1:0,person.handRaised?1:0,stream?.id||'',track?.id||'',track?.muted?1:0].join(':');
   }).join('|');
   if(signature===mpParticipantsSignature)return;
   mpParticipantsSignature=signature;
   host.textContent='';
   if(!people.length){host.innerHTML='<div class="portalEmpty">بانتظار دخول المشاركين</div>';return;}
   for(const person of people){
-    const row=document.createElement('div');row.className='mpPersonRow';
+    const row=document.createElement('div');row.className='mpPersonRow';row.dataset.playerId=String(person.id||'');
     const avatar=document.createElement('span');avatar.className='mpPersonAvatar';mpSetCharacterPreview(avatar,person.avatar);
     const details=document.createElement('span');details.className='mpPersonDetails';
     const name=document.createElement('b');name.textContent=(person.name||'لاعب')+(person.me?' (أنت)':'');
     if(person.handRaised){const hand=document.createElement('span');hand.className='mpHandRaisedBadge';hand.textContent=' ✋';hand.title='طلب التحدث';name.appendChild(hand);}
     const role=document.createElement('small');role.textContent=person.role==='teacher'?'مدرّس':'طالب';
-    details.append(name,role);
+    const media=document.createElement('span');media.className='mpPersonMediaStatus';
+    const mic=document.createElement('span');mic.className='mpPersonMediaIcon'+(person.audio?' on':' off');mic.textContent='🎙️';mic.title=person.audio?'المايك مفتوح':(person.audioLocked?'المايك مقفول من المدرّس':'المايك مغلق');
+    const cam=document.createElement('span');cam.className='mpPersonMediaIcon'+(person.video?' on':' off');cam.textContent='📷';cam.title=person.video?'الكاميرا مفتوحة':(person.videoLocked?'الكاميرا مقفولة من المدرّس':'الكاميرا مغلقة');
+    media.append(mic,cam);details.append(name,role,media);
     const dot=document.createElement('i');dot.className='mpPersonDot';
     row.append(avatar,details,dot);
     if(person.video){
@@ -1521,11 +1524,18 @@ function mpUpdateChatState(){
 function mpAppendChatMessage(data){
   const host=document.getElementById('mpChatMessages');if(!host)return;
   host.querySelector('.mpChatEmpty')?.remove();
-  const item=document.createElement('div');item.className='mpChatMessage'+(data.id===multiplayerId?' mine':'');
-  const name=document.createElement('b');name.textContent=(data.name||'لاعب')+(data.id===multiplayerId?' • أنت':'');
-  const body=document.createElement('span');body.textContent=String(data.message||'').slice(0,280);
-  item.append(name,body);host.appendChild(item);while(host.children.length>80)host.firstElementChild.remove();host.scrollTop=host.scrollHeight;
-  if(data.id!==multiplayerId&&!document.getElementById('mpChatPanel')?.classList.contains('on'))mpSetChatUnread(mpChatUnreadCount+1);
+  const mine=data.id===multiplayerId;
+  const item=document.createElement('div');item.className='mpChatMessage'+(mine?' mine':'');
+  const head=document.createElement('div');head.className='mpChatMessageHead';
+  const avatar=document.createElement('span');avatar.className='mpChatAvatar';mpSetCharacterPreview(avatar,data.avatar||'red');
+  const meta=document.createElement('span');meta.className='mpChatMessageMeta';
+  const name=document.createElement('b');name.textContent=(data.name||'لاعب')+(mine?' • أنت':'');
+  const stamp=document.createElement('time');stamp.className='mpChatTime';
+  const date=new Date(Number(data.sentAt)||Date.now());stamp.dateTime=date.toISOString();stamp.textContent=date.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  meta.append(name,stamp);head.append(avatar,meta);
+  const body=document.createElement('span');body.className='mpChatMessageBody';body.textContent=String(data.message||'').slice(0,280);
+  item.append(head,body);host.appendChild(item);while(host.children.length>80)host.firstElementChild.remove();host.scrollTop=host.scrollHeight;
+  if(!mine&&!document.getElementById('mpChatPanel')?.classList.contains('on'))mpSetChatUnread(mpChatUnreadCount+1);
 }
 function mpClearChatMessages(){
   const host=document.getElementById('mpChatMessages');if(!host)return;
@@ -1538,11 +1548,36 @@ function mpSendChatMessage(message){
   if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصل بالفصل أولًا');return;}
   try{multiplayerSocket.send(JSON.stringify({type:'chat',message:text}));}catch{toast('تعذر إرسال الرسالة');}
 }
+const mpReactionEffects=new Map();
 function mpShowReaction(data){
-  const layer=document.getElementById('mpReactionLayer');if(!layer)return;
-  const item=document.createElement('div');item.className='mpFloatingReaction';item.textContent=String(data.emoji||'✨').slice(0,8);
-  if(data.name){const label=document.createElement('small');label.textContent=String(data.name).slice(0,16);item.appendChild(label);}
-  layer.appendChild(item);setTimeout(()=>item.remove(),1050);
+  const id=String(data.id||'');
+  const emoji=String(data.emoji||'✨').slice(0,8);
+  const name=String(data.name||'').slice(0,16);
+  if(id)mpReactionEffects.set(id,{emoji,name,expires:performance.now()+1700});
+  const layer=document.getElementById('mpReactionLayer');
+  if(layer){
+    const item=document.createElement('div');item.className='mpFloatingReaction';item.textContent=emoji;
+    if(name){const label=document.createElement('small');label.textContent=name;item.appendChild(label);}
+    layer.appendChild(item);setTimeout(()=>item.remove(),1050);
+  }
+  if(id){
+    const row=[...document.querySelectorAll('.mpPersonRow')].find(el=>el.dataset.playerId===id);
+    if(row){
+      const bubble=document.createElement('span');bubble.className='mpParticipantReaction';bubble.textContent=emoji;
+      row.appendChild(bubble);setTimeout(()=>bubble.remove(),1500);
+    }
+  }
+  const viewport=document.getElementById('boardViewport');
+  if(viewport){
+    let boardLayer=document.getElementById('boardReactionLayer');
+    if(!boardLayer){boardLayer=document.createElement('div');boardLayer.id='boardReactionLayer';boardLayer.className='boardReactionLayer';viewport.appendChild(boardLayer);}
+    let hash=0;for(let i=0;i<id.length;i++)hash=(hash*31+id.charCodeAt(i))>>>0;
+    const boardItem=document.createElement('div');boardItem.className='boardReactionFloat';
+    boardItem.style.left=(18+(hash%64))+'%';boardItem.style.top=(32+((hash>>>5)%34))+'%';
+    const face=document.createElement('span');face.textContent=emoji;boardItem.appendChild(face);
+    if(name){const label=document.createElement('small');label.textContent=name;boardItem.appendChild(label);}
+    boardLayer.appendChild(boardItem);setTimeout(()=>boardItem.remove(),1700);
+  }
 }
 function mpSendReaction(emoji){
   if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصل بالفصل أولًا');return;}
@@ -1841,6 +1876,18 @@ function mpDrawNameBadge(name,footX,footY,color,handRaised=false){
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(footX-bw/2+8,by+9.5,2.5,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#fff';ctx.fillText(label,footX+3,by+9.5,Math.max(20,bw-20));
 }
+function mpDrawReactionBadge(id,footX,footY){
+  const effect=mpReactionEffects.get(String(id||''));if(!effect)return;
+  const now=performance.now(),remaining=effect.expires-now;
+  if(remaining<=0){mpReactionEffects.delete(String(id||''));return;}
+  const progress=1-remaining/1700,alpha=Math.min(1,remaining/220);
+  const lift=progress*27;
+  ctx.save();ctx.globalAlpha=alpha;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='28px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+  ctx.shadowColor='#000b';ctx.shadowBlur=9;
+  ctx.fillText(effect.emoji,footX,footY-142-lift);
+  ctx.restore();
+}
 function mpDrawRemotePlayers(dt){
   for(const [id,p] of remotePlayers){
     p.x+=(p.targetX-p.x)*(1-Math.exp(-dt*13));p.y+=(p.targetY-p.y)*(1-Math.exp(-dt*13));
@@ -1853,6 +1900,7 @@ function mpDrawRemotePlayers(dt){
     if(sprite?.complete&&sprite.naturalWidth){ctx.imageSmoothingEnabled=true;ctx.drawImage(sprite,0,sy,CHAR_CELL_W,CHAR_CELL_H,footX-24,footY-93+bob,48,93);}
     else{ctx.fillStyle=ring;ctx.beginPath();ctx.arc(footX,footY-35,9,0,Math.PI*2);ctx.fill();}
     mpDrawNameBadge(p.name,footX,footY,ring,!!p.handRaised);
+    mpDrawReactionBadge(id,footX,footY);
     ctx.restore();
   }
 }
@@ -2008,6 +2056,7 @@ function drawPlayer(){
     ctx.fillStyle='#f0bd8a';ctx.beginPath();ctx.arc(footX,footY-40,8,0,Math.PI*2);ctx.fill();
   }
   mpDrawNameBadge(multiplayerName,footX,footY,'#e8b75c',localHandRaised);
+  mpDrawReactionBadge(multiplayerId,footX,footY);
   ctx.restore();
 }
 function render(t){if(!started)return;const dt=Math.min((t-last)/1000||0,.04);last=t;input(dt);updateBoardProximity();
@@ -2309,13 +2358,13 @@ function mpUpdateMediaButtons(){
   const mic=document.getElementById('mpMicButton'),cam=document.getElementById('mpCamButton');
   if(mic){
     const locked=!!localMediaPolicy.audioLocked&&!localAudioOn;
-    mic.classList.toggle('active',localAudioOn);mic.disabled=locked;
+    mic.classList.toggle('active',localAudioOn);mic.classList.toggle('is-off',!localAudioOn);mic.disabled=locked;
     mic.textContent='🎙️';mic.title=locked?'المايك ممنوع من المدرّس':(localAudioOn?'إغلاق المايك':'تشغيل المايك');
     mic.setAttribute('aria-label',mic.title);mic.setAttribute('aria-pressed',String(!!localAudioOn));
   }
   if(cam){
     const locked=!!localMediaPolicy.videoLocked&&!localVideoOn;
-    cam.classList.toggle('active',localVideoOn);cam.disabled=locked;
+    cam.classList.toggle('active',localVideoOn);cam.classList.toggle('is-off',!localVideoOn);cam.disabled=locked;
     cam.textContent='📷';cam.title=locked?'الكاميرا ممنوعة من المدرّس':(localVideoOn?'إغلاق الكاميرا':'تشغيل الكاميرا');
     cam.setAttribute('aria-label',cam.title);cam.setAttribute('aria-pressed',String(!!localVideoOn));
   }
@@ -3163,6 +3212,73 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 .mpPolicyApply{width:100%;margin-top:8px;background:linear-gradient(135deg,#f2ce83,#bb7d2d);border-color:#f5d89a;color:#2b1b08}
 .mpPolicyPrivacy{margin:0;padding:0 14px 12px;color:#bba789;font-size:9px;line-height:1.7;text-align:center}
 @media(max-width:760px){.mpSocialBar button#mpMediaPolicyToggle{width:42px!important;min-width:42px!important;height:42px!important;padding:0!important;font-size:19px!important}.mpMediaPolicyMenu{bottom:calc(76px + env(safe-area-inset-bottom,0px));max-height:70dvh;border-radius:17px}.mpMediaPolicySections{grid-template-columns:1fr;gap:8px;padding:9px}.mpPolicySection{padding:9px}.mpPolicyStudentList{max-height:105px}}
+
+ 
+/* ZOOM LIBRARY — media state slashes, live reactions and refreshed chat */
+.mpSocialBar button.mpMediaAction{position:relative;overflow:visible}
+.mpSocialBar button.mpMediaAction.is-off::after{
+ content:"";position:absolute;left:50%;top:50%;width:31px;height:3px;
+ transform:translate(-50%,-50%) rotate(-47deg);border-radius:4px;
+ background:#ff5364;border:1px solid #260b10;box-shadow:0 1px 5px #000b;pointer-events:none
+}
+.mpPersonMediaStatus{display:flex;align-items:center;gap:9px;margin-top:3px;min-height:13px}
+.mpPersonMediaIcon{position:relative;display:inline-grid;place-items:center;width:16px;height:14px;font-size:11px;line-height:1;opacity:1}
+.mpPersonMediaIcon.off{opacity:.54;filter:grayscale(.45)}
+.mpPersonMediaIcon.off::after{
+ content:"";position:absolute;left:50%;top:50%;width:17px;height:2px;
+ transform:translate(-50%,-50%) rotate(-48deg);border-radius:3px;
+ background:#ff5968;box-shadow:0 1px 2px #000b;pointer-events:none
+}
+.mpPersonRow{position:relative}
+.mpParticipantReaction{
+ position:absolute;right:34px;top:-18px;z-index:8;display:grid;place-items:center;
+ min-width:28px;height:28px;padding:2px 5px;border:1px solid #f3c86e99;border-radius:11px;
+ background:#17100df5;box-shadow:0 5px 16px #0009;font-size:20px;pointer-events:none;
+ animation:mpParticipantPop 1.45s cubic-bezier(.2,.8,.25,1) both
+}
+@keyframes mpParticipantPop{0%{opacity:0;transform:translateY(12px) scale(.45)}18%{opacity:1;transform:translateY(0) scale(1.12)}75%{opacity:1}100%{opacity:0;transform:translateY(-24px) scale(.9)}}
+.boardReactionLayer{position:absolute;inset:0;z-index:40;overflow:hidden;pointer-events:none}
+.boardReactionFloat{
+ position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;
+ padding:5px 8px;border:1px solid #d3a34b99;border-radius:13px;
+ background:#fffdf2e8;box-shadow:0 8px 24px #17203335;
+ animation:boardReactionRise 1.65s cubic-bezier(.2,.8,.25,1) both
+}
+.boardReactionFloat span{font-size:30px;line-height:1.2}
+.boardReactionFloat small{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#344256;font:700 9px Tahoma}
+@keyframes boardReactionRise{0%{opacity:0;transform:translateY(17px) scale(.72)}16%{opacity:1;transform:translateY(0) scale(1.08)}72%{opacity:1}100%{opacity:0;transform:translateY(-42px) scale(.96)}}
+.mpChatMessages{padding:13px!important;gap:10px!important;background:linear-gradient(180deg,#100b08,#17100df0)!important;scroll-behavior:smooth}
+.mpChatMessage{
+ align-self:flex-start;display:flex;flex-direction:column;gap:7px;
+ width:fit-content;max-width:88%;padding:9px 11px!important;
+ border:1px solid #ffffff16!important;border-radius:15px 15px 15px 5px!important;
+ background:linear-gradient(145deg,#2b2119,#17110d)!important;
+ box-shadow:0 5px 14px #0003;animation:mpChatIn .18s ease both
+}
+.mpChatMessage.mine{
+ align-self:flex-end;border-color:#dcae5c55!important;
+ border-radius:15px 15px 5px 15px!important;
+ background:linear-gradient(145deg,#4b321c,#302013)!important
+}
+.mpChatMessageHead{display:flex;align-items:center;gap:7px;min-width:0}
+.mpChatAvatar{width:25px;height:25px;flex:none;border:1px solid #e8b75c99;border-radius:8px;background-color:#b68a4a22;background-repeat:no-repeat;background-position:center top;background-size:25px 194px}
+.mpChatMessageMeta{display:flex;flex-direction:column;gap:1px;min-width:0}
+.mpChatMessage b{display:block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4c66f;font-size:10px;margin:0!important}
+.mpChatTime{font:9px Tahoma;color:#b8a58b}
+.mpChatMessageBody{display:block;color:#fff2dc;font:12px/1.8 Tahoma;overflow-wrap:anywhere;white-space:pre-wrap}
+#mpChatForm{align-items:center;gap:8px;padding:11px!important;background:#20160f;border-top:1px solid #d8a74b55}
+#mpChatInput{min-height:40px;padding:10px 12px!important;border:1px solid #a17b48!important;border-radius:12px!important;background:#090706!important;color:#fff!important;font:12px Tahoma!important}
+#mpChatInput:focus{border-color:#f0c36d!important;box-shadow:0 0 0 3px #e8b75c22;outline:none}
+#mpChatForm button{min-height:40px;min-width:64px;padding:0 15px!important;border:1px solid #f1c773;border-radius:12px!important;background:linear-gradient(145deg,#f5d38b,#bd812e)!important;color:#241606!important;box-shadow:0 4px 12px #0005}
+@keyframes mpChatIn{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.mpChatEmpty{padding:18px 10px;border:1px dashed #b78a4c55;border-radius:13px;background:#ffffff06}
+@media(max-width:760px){
+ .mpPersonMediaStatus{gap:7px}
+ .mpParticipantReaction{right:29px;top:-15px;min-width:25px;height:25px;font-size:18px}
+ .boardReactionFloat span{font-size:25px}
+ .mpChatMessage{max-width:94%}
+ .mpChatMessageBody{font-size:11px}
+}
 
 </style><img src="${png}" onload="window.print()"></html>`);win.document.close();}
 
