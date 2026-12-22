@@ -5348,9 +5348,8 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
   if(mode==='screen'&&!screenShareState?.active){if(statusElement)statusElement.textContent='ابدأ مشاركة الشاشة أولًا، ثم اختر وضع الشاشة.';toast('ابدأ مشاركة الشاشة قبل تفعيل وضع الشاشة.');return false;}
   if(mode!=='screen'&&screenShareState?.active)boardStopScreenShare('تم إيقاف مشاركة الشاشة لتغيير وضع الفصل.');
   if(mode!=='board'&&(teacherBoardOpen||boardOpen||boardMinimized))closeWhiteboard(false);
-  let publishedByBoardOpen=false;
-  if(mode==='board'&&(!teacherBoardOpen||!boardOpen)){teacherBoardOpen=true;boardLoad();openWhiteboard(true,false);publishedByBoardOpen=true;}
-  const sent=publishedByBoardOpen?true:window.mpSetClassroomScene(mode,true);
+  if(mode==='board'&&(!teacherBoardOpen||!boardOpen)){teacherBoardOpen=true;boardLoad();openWhiteboard(true,false);}
+  const sent=window.mpSetClassroomScene(mode,true);
   if(statusElement)statusElement.textContent='تم تطبيق '+labels[mode].title+' على الفصل كله.';
   toast('تم تطبيق '+labels[mode].title+' فعليًا على الفصل.');
   return sent;
