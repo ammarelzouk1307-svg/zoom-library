@@ -839,6 +839,7 @@ export class GameRoom extends DurableObject {
     };
     const screenShare = await this.ctx.storage.get("screenShareState") || { active: false };
     const classroomScene = await this.ctx.storage.get("classroomScene") || { mode: "explain", updatedAt: 0 };
+    const boardPresentation = await this.ctx.storage.get("boardPresentation") || { active: false, indices: [], index: 0, updatedAt: 0 };
     const chatEnabled = (await this.ctx.storage.get("chatEnabled")) !== false;
 
     const players = [...this.sessions.values()]
@@ -854,6 +855,7 @@ export class GameRoom extends DurableObject {
         boardPermissions,
         screenShare,
         classroomScene,
+        boardPresentation,
         chatEnabled,
         mediaPolicy: roomMediaPolicy,
       }));
@@ -1428,6 +1430,28 @@ export class GameRoom extends DurableObject {
       return;
     }
 
+    if (data?.type === "board-presentation") {
+      if (current.role !== "teacher") {
+        try { ws.send(JSON.stringify({ type: "board-error", message: "عرض العناصر على الفصل متاح للمدرّس فقط." })); } catch (_) {}
+        return;
+      }
+      const active = !!data.active;
+      const indices = active && Array.isArray(data.indices)
+        ? [...new Set(data.indices.map((value) => Number(value)).filter((value) => Number.isInteger(value) && value >= 0 && value < 5000))].slice(0, 120)
+        : [];
+      const requestedIndex = Number(data.index);
+      const next = {
+        active,
+        indices,
+        index: active && Number.isInteger(requestedIndex) ? Math.max(0, Math.min(requestedIndex, Math.max(0, indices.length - 1))) : 0,
+        updatedAt: Date.now(),
+        updatedBy: current.id,
+      };
+      await this.ctx.storage.put("boardPresentation", next);
+      this.broadcast({ type: "board-presentation", ...next });
+      return;
+    }
+
     if (data?.type === "board-state") {
       const existing =
         await this.ctx.storage.get("boardState") || {
@@ -1494,6 +1518,11 @@ export class GameRoom extends DurableObject {
         updatedAt: next.updatedAt,
       });
 
+      if (!open) {
+        const stoppedPresentation = { active: false, indices: [], index: 0, updatedAt: Date.now(), updatedBy: current.id };
+        await this.ctx.storage.put("boardPresentation", stoppedPresentation);
+        this.broadcast({ type: "board-presentation", ...stoppedPresentation });
+      }
       await this._directoryPresence("update", current, open);
 
       return;
@@ -1608,6 +1637,9 @@ export class GameRoom extends DurableObject {
             data: board.data,
             updatedAt: board.updatedAt,
           });
+          const stoppedPresentation = { active: false, indices: [], index: 0, updatedAt: Date.now(), updatedBy: player.id };
+          await this.ctx.storage.put("boardPresentation", stoppedPresentation);
+          this.broadcast({ type: "board-presentation", ...stoppedPresentation });
         }
       }
 
