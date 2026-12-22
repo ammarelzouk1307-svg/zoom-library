@@ -1221,7 +1221,7 @@
 <div class="mpPolicyStudentHeading">السماح لطلاب محددين فقط</div><div class="mpPolicyStudentList" data-media-students="video"></div>
 <button type="button" class="mpPolicyApply" data-media-apply="video">السماح للمحددين فقط</button></section><section class="teacherControlCard teacherStudioCard">
       <div class="teacherControlTitle">🎬 المخرج الذكي للفصل — LIVE STUDIO</div>
-      <p class="teacherStudioIntro">اختار شكل عرض الحصة. جرّب المشاهد في المعاينة أولًا، وبعدها انشر المشهد لكل الموجودين.</p>
+      <p class="teacherStudioIntro">اختار الوضع المطلوب، وهيتطبق فورًا على كل الموجودين في الفصل.</p>
       <div class="teacherStudioChoices" role="group" aria-label="اختيار مشهد الفصل">
         <button type="button" class="teacherStudioChoice is-selected" data-scene-choice="explain"><span>🎓</span><b>وضع الشرح</b><small>المدرّس في الواجهة</small></button>
         <button type="button" class="teacherStudioChoice" data-scene-choice="board"><span>🖍️</span><b>وضع السبورة</b><small>السبورة هي الأساس</small></button>
@@ -2397,16 +2397,16 @@ function updateBoardProximity(){
   nearLibraryBoard=Math.hypot(player.x-boardPoint.x,player.y-boardPoint.y)<boardRadius;
   interactPrompt.classList.toggle('on',multiplayerRole==='teacher'&&nearLibraryBoard&&!boardOpen&&!boardMinimized);
 }
-function openWhiteboard(forceTeacher=false){
+function openWhiteboard(forceTeacher=false,publishScene=true){
   if(multiplayerRole!=='teacher'){if(teacherBoardOpen)toast('السبورة مفتوحة من المدرّس');return;}
   if((!forceTeacher&&!nearLibraryBoard&&!boardMinimized)||boardOpen)return;
   boardMinimized=false;boardOpen=true;teacherBoardOpen=true;document.getElementById('boardMiniDock').classList.remove('on');whiteboardModal.classList.add('on');whiteboardModal.classList.remove('teacherLocked');whiteboardModal.setAttribute('aria-hidden','false');interactPrompt.classList.remove('on');keys.clear();touchDirs.clear();resizeWhiteboard();
-  window.mpSetClassroomScene?.('board',true);
+  if(publishScene)window.mpSetClassroomScene?.('board',true);else window.mpApplyClassroomScene?.({mode:'board',updatedAt:Date.now()});
   mpSendBoardState(true,true);setTimeout(()=>document.querySelector('[data-board-tool=select]')?.focus(),30);
 }
 function minimizeWhiteboard(){if(multiplayerRole==='student'&&teacherBoardOpen){toast('السبورة مثبتة بواسطة المدرّس');return;}if(!boardOpen)return;if(typeof boardDisplayStream!=='undefined'&&boardDisplayStream)boardStopScreenShare('توقفت مشاركة الشاشة عند تصغير السبورة');boardOpen=false;boardMinimized=true;whiteboardModal.classList.remove('on');whiteboardModal.setAttribute('aria-hidden','true');document.getElementById('boardMiniDock').classList.add('on');keys.clear();touchDirs.clear();}
 function restoreWhiteboard(){if(!boardMinimized)return;boardMinimized=false;boardOpen=true;document.getElementById('boardMiniDock').classList.remove('on');whiteboardModal.classList.add('on');whiteboardModal.setAttribute('aria-hidden','false');resizeWhiteboard();}
-function closeWhiteboard(){
+function closeWhiteboard(publishScene=true){
   if(multiplayerRole==='student'&&teacherBoardOpen){
     whiteboardModal.classList.add('on','teacherPinned');
     whiteboardModal.setAttribute('aria-hidden','false');
@@ -2418,7 +2418,7 @@ function closeWhiteboard(){
   if(typeof boardDisplayStream!=='undefined'&&boardDisplayStream)boardStopScreenShare('توقفت مشاركة الشاشة عند إغلاق السبورة');
   if(multiplayerRole==='teacher'&&teacherBoardOpen){teacherBoardOpen=false;mpSendBoardState(false,false);}
   boardOpen=false;boardMinimized=false;whiteboardModal.classList.remove('on','teacherLocked');whiteboardModal.setAttribute('aria-hidden','true');document.getElementById('boardMiniDock').classList.remove('on');keys.clear();touchDirs.clear();
-  if(multiplayerRole==='teacher')window.mpSetClassroomScene?.('explain',true);
+  if(multiplayerRole==='teacher'&&publishScene)window.mpSetClassroomScene?.('explain',true);
 }
 
 // تصادمات دقيقة لخريطة المكتبة الواحدة (1600×900). السجاد أرضية قابلة للمشي.
@@ -5342,20 +5342,28 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
   return true;
  };
  function renderPreview(mode){if(!previewElement)return;previewElement.dataset.mode=mode;const caption=previewElement.querySelector('.teacherPreviewCaption');if(caption)caption.textContent=labels[mode].title+' — '+labels[mode].caption;}
- function selectDraft(mode){if(!labels[mode])return;draftMode=mode;document.querySelectorAll('[data-scene-choice]').forEach(button=>{const selected=button.dataset.sceneChoice===mode;button.classList.toggle('is-selected',selected);button.setAttribute('aria-pressed',String(selected));});renderPreview(mode);if(statusElement){const current=effectiveSceneMode();statusElement.textContent='معاينة: '+labels[mode].title+' — المشهد الظاهر الآن: '+labels[current].title+'.';}}
+ function applyTeacherScene(mode){
+  if(multiplayerRole!=='teacher'){toast('المخرج الذكي متاح لمدرّس الفصل فقط.');return false;}
+  if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){if(statusElement)statusElement.textContent='اتصال الفصل غير جاهز؛ الوضع لم يُنشر.';toast('اتصال الفصل غير جاهز.');return false;}
+  if(mode==='screen'&&!screenShareState?.active){if(statusElement)statusElement.textContent='ابدأ مشاركة الشاشة أولًا، ثم اختر وضع الشاشة.';toast('ابدأ مشاركة الشاشة قبل تفعيل وضع الشاشة.');return false;}
+  if(mode!=='screen'&&screenShareState?.active)boardStopScreenShare('تم إيقاف مشاركة الشاشة لتغيير وضع الفصل.');
+  if(mode!=='board'&&(teacherBoardOpen||boardOpen||boardMinimized))closeWhiteboard(false);
+  let publishedByBoardOpen=false;
+  if(mode==='board'&&(!teacherBoardOpen||!boardOpen)){teacherBoardOpen=true;boardLoad();openWhiteboard(true,false);publishedByBoardOpen=true;}
+  const sent=publishedByBoardOpen?true:window.mpSetClassroomScene(mode,true);
+  if(statusElement)statusElement.textContent='تم تطبيق '+labels[mode].title+' على الفصل كله.';
+  toast('تم تطبيق '+labels[mode].title+' فعليًا على الفصل.');
+  return sent;
+ }
+ function selectDraft(mode){
+  if(!labels[mode])return;
+  draftMode=mode;renderPreview(mode);
+  if(multiplayerRole==='teacher'&&multiplayerSocket?.readyState===WebSocket.OPEN){applyTeacherScene(mode);return;}
+  document.querySelectorAll('[data-scene-choice]').forEach(button=>{const selected=button.dataset.sceneChoice===mode;button.classList.toggle('is-selected',selected);button.setAttribute('aria-pressed',String(selected));});
+  if(statusElement)statusElement.textContent='اختار وضعًا بعد دخولك كمدرّس ليتم تطبيقه على الفصل.';
+ }
  document.querySelectorAll('[data-scene-choice]').forEach(button=>button.addEventListener('click',()=>selectDraft(button.dataset.sceneChoice)));
- document.getElementById('teacherSceneApply')?.addEventListener('click',()=>{
-  if(multiplayerRole!=='teacher'){toast('المخرج الذكي متاح لمدرّس الفصل فقط.');return;}
-  if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصال الفصل غير جاهز.');return;}
-  const nextMode=draftMode;
-  if(nextMode==='screen'&&!screenShareState?.active){if(statusElement)statusElement.textContent='ابدأ مشاركة الشاشة أولًا، ثم اختر وضع الشاشة وانشره.';toast('ابدأ مشاركة الشاشة قبل تفعيل وضع الشاشة.');return;}
-  if(nextMode!=='screen'&&screenShareState?.active)boardStopScreenShare('تم إيقاف مشاركة الشاشة لتغيير وضع الفصل.');
-  if(nextMode!=='board'&&(teacherBoardOpen||boardOpen||boardMinimized))closeWhiteboard();
-  if(nextMode==='board'&&(!teacherBoardOpen||!boardOpen)){teacherBoardOpen=true;boardLoad();openWhiteboard(true);}
-  window.mpSetClassroomScene(nextMode,true);
-  if(statusElement)statusElement.textContent='تم تطبيق '+labels[nextMode].title+' على الفصل كله.';
-  toast('تم تطبيق '+labels[nextMode].title+' فعليًا على الفصل.');
- });
+ document.getElementById('teacherSceneApply')?.addEventListener('click',()=>applyTeacherScene(draftMode));
  const host=document.getElementById('mpMediaTiles');if(host&&'MutationObserver' in window)new MutationObserver(updateTeacherTiles).observe(host,{childList:true});
  const boardModal=document.getElementById('whiteboardModal');
  if(boardModal&&'MutationObserver' in window)new MutationObserver(()=>paintEffectiveScene()).observe(boardModal,{attributes:true,attributeFilter:['class']});
