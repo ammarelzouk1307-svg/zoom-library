@@ -923,6 +923,37 @@
 .teacherLiveGrid small{font-size:10px;color:#c9b58f}
 .teacherLiveGrid strong{font-size:18px;color:#ffe0a2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:760px){.teacherLiveGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.shareMonitorHud{right:7px;top:54px;min-width:145px;padding:7px 9px}}
+
+/* FINAL MEDIA ICON STATE — one permanent red slash whenever mic/camera is off. */
+#mpSocialBar #mpMicButton.mpMediaAction,
+#mpSocialBar #mpCamButton.mpMediaAction{
+ position:relative!important;isolation:isolate!important;overflow:visible!important
+}
+#mpSocialBar #mpMicButton.mpMediaAction::before,
+#mpSocialBar #mpMicButton.mpMediaAction::after,
+#mpSocialBar #mpCamButton.mpMediaAction::before,
+#mpSocialBar #mpCamButton.mpMediaAction::after{
+ content:none!important;display:none!important
+}
+#mpSocialBar #mpMicButton.mpMediaAction .mpMediaGlyph,
+#mpSocialBar #mpCamButton.mpMediaAction .mpMediaGlyph{
+ position:relative!important;z-index:2!important;display:block!important;line-height:1!important
+}
+#mpSocialBar #mpMicButton.mpMediaAction .mpMediaSlash:not([hidden]),
+#mpSocialBar #mpCamButton.mpMediaAction .mpMediaSlash:not([hidden]){
+ display:block!important;visibility:visible!important;opacity:1!important;
+ position:absolute!important;left:50%!important;top:50%!important;
+ width:36px!important;height:4px!important;z-index:20!important;
+ transform:translate(-50%,-50%) rotate(-48deg)!important;
+ border:1px solid #680b1c!important;border-radius:8px!important;
+ background:linear-gradient(90deg,#ff092e,#ff536e)!important;
+ box-shadow:0 0 0 1.5px #fff,0 1px 6px #000e,0 0 12px #ff1746!important;
+ pointer-events:none!important
+}
+#mpSocialBar #mpMicButton.mpMediaAction .mpMediaSlash[hidden],
+#mpSocialBar #mpCamButton.mpMediaAction .mpMediaSlash[hidden]{
+ display:none!important;visibility:hidden!important;opacity:0!important
+}
 </style>
 </head><body>
 <section class="screen home" id="home">
@@ -1061,8 +1092,8 @@
   <button type="button" id="mpCopyRoom" class="mpCopy" aria-label="نسخ رابط دعوة الغرفة" title="نسخ رابط دعوة الغرفة">🔗</button>
   <button type="button" id="mpEmojiToggle" aria-label="إرسال تفاعل" title="الإيموجي">😊</button>
   <button type="button" id="mpChatToggle" aria-label="فتح الشات" title="شات الفصل">💬<span id="mpChatBadge" class="mpChatBadge" hidden>0</span></button>
-  <button type="button" id="mpCamButton" class="mpMediaAction" aria-label="تشغيل الكاميرا" title="تشغيل الكاميرا">📷</button>
-  <button type="button" id="mpMicButton" class="mpMediaAction" aria-label="تشغيل المايك" title="تشغيل المايك">🎙️</button>
+  <button type="button" id="mpCamButton" class="mpMediaAction is-off" aria-label="تشغيل الكاميرا" title="تشغيل الكاميرا"><span class="mpMediaGlyph">📷</span><span class="mpMediaSlash" aria-hidden="true"></span></button>
+  <button type="button" id="mpMicButton" class="mpMediaAction is-off" aria-label="تشغيل المايك" title="تشغيل المايك"><span class="mpMediaGlyph">🎙️</span><span class="mpMediaSlash" aria-hidden="true"></span></button>
   <button type="button" id="mpShareScreenButton" aria-label="مشاركة الشاشة على السبورة" title="مشاركة الشاشة على السبورة" hidden>▣</button>
   <button type="button" id="mpMediaPolicyToggle" aria-label="التحكم في المايك والكاميرا" title="التحكم في المايك والكاميرا" hidden>🎛️</button>
 </div><section class="mpMediaPolicyMenu" id="mpMediaPolicyMenu" hidden aria-label="التحكم في المايك والكاميرا">
