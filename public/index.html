@@ -1262,6 +1262,7 @@
 <section class="teacherControlCard teacherStudioCard">
       <div class="teacherControlTitle">🎬 المخرج الذكي للفصل — LIVE STUDIO</div>
       <p class="teacherStudioIntro">اختار الوضع المطلوب، وهيتطبق فورًا على كل الموجودين في الفصل.</p>
+      <div class="teacherBreakDurationRow"><label for="teacherBreakMinutes">⏱ مدة الاستراحة بالدقائق</label><input id="teacherBreakMinutes" type="number" min="1" max="180" step="1" value="5" inputmode="numeric" aria-label="مدة الاستراحة بالدقائق"><small>من دقيقة إلى 180 دقيقة</small></div>
       <div class="teacherStudioChoices" role="group" aria-label="اختيار مشهد الفصل">
         <button type="button" class="teacherStudioChoice is-selected" data-scene-choice="explain"><span>🎓</span><b>وضع الشرح</b><small>المدرّس في الواجهة</small></button>
         <button type="button" class="teacherStudioChoice" data-scene-choice="board"><span>🖍️</span><b>وضع السبورة</b><small>السبورة هي الأساس</small></button>
@@ -1306,7 +1307,7 @@
 </div></section>
 
 <div id="mpMediaDock"><div id="mpMediaTiles"></div></div>
-<div id="classroomBreakScreen" class="classroomBreakScreen" aria-hidden="true"><div class="classroomBreakGlow"></div><div class="classroomBreakCard"><span>☕</span><small>ZOOM LIBRARY • LIVE STUDIO</small><strong>استراحة قصيرة</strong><p>خدوا نفسكم… ونرجع نكمل مع بعض بعد قليل.</p><div class="classroomBreakPulse"><i></i><i></i><i></i></div></div></div>
+<div id="classroomBreakScreen" class="classroomBreakScreen" aria-hidden="true"><div class="classroomBreakGlow"></div><div class="classroomBreakCard"><span>☕</span><small>ZOOM LIBRARY • LIVE STUDIO</small><strong>استراحة قصيرة</strong><p>خدوا نفسكم… ونرجع نكمل مع بعض بعد قليل.</p><div id="classroomBreakCountdown" class="classroomBreakCountdown" aria-live="polite">جارٍ تجهيز المؤقت…</div><div class="classroomBreakPulse"><i></i><i></i><i></i></div><button type="button" id="teacherStopBreakFloating" class="teacherStopBreakFloating" hidden>⏹ إيقاف الاستراحة</button></div></div>
 <div class="hint">مكتبة ZOOM LIBRARY　•　W A S D / الأسهم　•　اقترب من اللافتة واضغط E للسبورة</div><div class="pad" id="pad"><button class="up" data-dir="up">▲</button><button class="down" data-dir="down">▼</button><button class="left" data-dir="left">◀</button><button class="right" data-dir="right">▶</button></div><div class="toast" id="toast">مرحبًا بك في مكتبة زووم!</div>
 <button type="button" id="doorExitPrompt" class="doorExitPrompt" hidden aria-label="الخروج من الفصل">🚪 <span>خروج</span></button>
 <div class="interactPrompt" id="interactPrompt"><span class="keycap">E</span><span>اضغط للتفاعل مع لوحة المكتبة</span><button id="interactButton" type="button">افتح اللوحة</button></div>
@@ -5609,11 +5610,29 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
  const labels={explain:{title:'وضع الشرح',icon:'🎓',caption:'المدرّس في الواجهة',status:'المشهد الحالي: وضع الشرح.'},board:{title:'وضع السبورة',icon:'🖍️',caption:'السبورة هي المساحة الرئيسية',status:'المشهد الحالي: وضع السبورة.'},screen:{title:'وضع الشاشة',icon:'🖥️',caption:'تركيز على الشاشة المشتركة',status:'المشهد الحالي: وضع الشاشة.'},discussion:{title:'وضع النقاش',icon:'👥',caption:'المشاركون في شبكة واحدة',status:'المشهد الحالي: وضع النقاش.'},break:{title:'وضع الاستراحة',icon:'☕',caption:'شاشة استراحة للجميع',status:'المشهد الحالي: وضع الاستراحة.'}};
  let selectedSceneMode='explain';
  const gameElement=document.getElementById('game'),previewElement=document.getElementById('teacherScenePreview'),statusElement=document.getElementById('teacherSceneStatus');
+ let currentScenePacket={mode:'explain',endsAt:0,durationMinutes:0};
  function renderPreview(mode){
   if(!previewElement||!labels[mode])return;
   previewElement.dataset.mode=mode;
   const caption=previewElement.querySelector('.teacherPreviewCaption');
   if(caption)caption.textContent=labels[mode].title+' — '+labels[mode].caption;
+ }
+ function updateBreakDetails(){
+  const mode=currentScenePacket.mode==='break';
+  const endsAt=Number(currentScenePacket.endsAt)||0;
+  const countdown=document.getElementById('classroomBreakCountdown');
+  const stopButton=document.getElementById('teacherStopBreakFloating');
+  const teacher=window.zoomClassroomControl?.isTeacher?.()===true;
+  if(stopButton)stopButton.hidden=!(mode&&teacher);
+  if(countdown){
+   if(!mode)countdown.textContent='استراحة قصيرة';
+   else if(endsAt>0){
+    const left=Math.max(0,Math.ceil((endsAt-Date.now())/1000));
+    const mm=String(Math.floor(left/60)).padStart(2,'0');
+    const ss=String(left%60).padStart(2,'0');
+    countdown.textContent=left>0?'متبقي '+mm+':'+ss:'انتهت الاستراحة… جارٍ إنهاؤها';
+   }else countdown.textContent='الاستراحة بدأت';
+  }
  }
  function paintEffectiveScene(){
   const mode=selectedSceneMode,details=labels[mode];
@@ -5622,12 +5641,14 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
   if(indicator){indicator.textContent=details.icon+' '+details.title;indicator.dataset.mode=mode;indicator.setAttribute('aria-label',details.title);}
   const breakScreen=document.getElementById('classroomBreakScreen');
   if(breakScreen){breakScreen.classList.toggle('on',mode==='break');breakScreen.setAttribute('aria-hidden',String(mode!=='break'));}
-  if(statusElement)statusElement.textContent=details.status;
+  if(statusElement)statusElement.textContent=mode==='break'&&currentScenePacket.endsAt?'المشهد الحالي: استراحة محددة بمدة.':details.status;
+  updateBreakDetails();
   return mode;
  }
  window.mpRefreshSceneContext=paintEffectiveScene;
  window.mpApplyClassroomScene=function(packet){
   const mode=labels[packet?.mode]?packet.mode:'explain';
+  currentScenePacket={...packet,mode};
   selectedSceneMode=mode;
   document.querySelectorAll('[data-scene-choice]').forEach(button=>{
    const selected=button.dataset.sceneChoice===mode;
@@ -5635,7 +5656,7 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
   });
   renderPreview(mode);paintEffectiveScene();
   window.zoomClassroomControl?.updateTiles();
-  window.zoomLiveStudioState={mode,updatedAt:Number(packet?.updatedAt)||0};
+  window.zoomLiveStudioState={...currentScenePacket,mode,updatedAt:Number(packet?.updatedAt)||0};
  };
  function selectScene(mode){
   if(!labels[mode])return;
@@ -5644,7 +5665,10 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
    if(statusElement)statusElement.textContent='تعذر تشغيل التحكم. أعد تحميل الفصل.';
    return;
   }
-  const applied=bridge.apply(mode);
+  const durationInput=document.getElementById('teacherBreakMinutes');
+  const requestedMinutes=Math.max(1,Math.min(180,Math.floor(Number(durationInput?.value)||5)));
+  if(durationInput&&mode==='break')durationInput.value=String(requestedMinutes);
+  const applied=bridge.apply(mode,requestedMinutes);
   if(applied){
    document.querySelectorAll('[data-scene-choice]').forEach(button=>{
     const selected=button.dataset.sceneChoice===mode;
@@ -5664,6 +5688,11 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
   if(typeof event.stopImmediatePropagation==='function')event.stopImmediatePropagation();
   selectScene(button.dataset.sceneChoice);
  },true);
+ document.getElementById('teacherStopBreakFloating')?.addEventListener('click',event=>{
+  event.preventDefault();event.stopPropagation();
+  if(window.zoomClassroomControl?.isTeacher?.())window.zoomClassroomControl.stopBreak();
+ });
+ setInterval(updateBreakDetails,1000);
  document.getElementById('teacherSceneApply')?.remove();
  const host=document.getElementById('mpMediaTiles');
  if(host&&'MutationObserver' in window)new MutationObserver(()=>window.zoomClassroomControl?.updateTiles()).observe(host,{childList:true});
@@ -5672,4 +5701,15 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
  window.mpApplyClassroomScene({mode:'explain',updatedAt:Date.now()});
 })();
 </script>
+<style id="zoomBreakDurationStyles">
+.teacherBreakDurationRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 13px;padding:11px 13px;border:1px solid #d9a64d55;border-radius:13px;background:#d9a64d0d;color:#f1d7a7}
+.teacherBreakDurationRow label{font-size:12px;font-weight:900}
+.teacherBreakDurationRow input{width:86px;height:38px;padding:6px 10px;border:1px solid #d9a64d88;border-radius:9px;background:#101827;color:#fff;text-align:center;font:800 15px Tahoma;outline:none}
+.teacherBreakDurationRow input:focus{border-color:#e6b85c;box-shadow:0 0 0 3px #e6b85c22}
+.teacherBreakDurationRow small{font-size:10px;opacity:.75}
+.classroomBreakCountdown{margin-top:14px;color:#ffe0a0;font:900 clamp(18px,3vw,25px) Tahoma;letter-spacing:1px;text-shadow:0 0 18px #e8b75c55}
+.teacherStopBreakFloating{display:block;margin:21px auto 0;padding:12px 20px;border:1px solid #ffb5a5;border-radius:12px;background:linear-gradient(135deg,#b83e36,#7d211e);color:#fff;font:900 13px Tahoma;box-shadow:0 8px 25px #0008;cursor:pointer;pointer-events:auto;transition:transform .18s,filter .18s}
+.teacherStopBreakFloating:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.teacherStopBreakFloating[hidden]{display:none!important}
+</style>
 </body></html>
