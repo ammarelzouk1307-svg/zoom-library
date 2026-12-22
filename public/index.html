@@ -973,6 +973,20 @@
   opacity:0!important;visibility:hidden!important;pointer-events:none!important
  }
 }
+
+/* FINAL: keep the mouse hit-zone at the bar's original resting position. */
+#mpSocialBar{
+ transition:transform .24s ease,opacity .2s ease!important;
+ will-change:transform!important
+}
+#mpSocialBar.mpBarHidden{
+ transform:translate(-50%,calc(100% + 30px))!important;
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important
+}
+#mpSocialBar:not(.mpBarHidden){
+ transform:translateX(-50%)!important;
+ opacity:1!important;visibility:visible!important;pointer-events:auto!important
+}
 </style>
 </head><body>
 <section class="screen home" id="home">
@@ -4974,103 +4988,57 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
   sync();
  }
  if(!bar)return;
- let hideTimer=0;
- let pointerOnBar=false;
- let waitingForBar=false;
- let mouseX=-1,mouseY=-1;
- const isTouch=()=>window.matchMedia('(hover:none),(pointer:coarse)').matches;
- const clearHide=()=>{if(hideTimer){clearTimeout(hideTimer);hideTimer=0;}};
- const cursorInsideBar=()=>{
-  if(mouseX<0||mouseY<0)return false;
-  const r=bar.getBoundingClientRect();
-  return mouseX>=r.left-2&&mouseX<=r.right+2&&mouseY>=r.top-2&&mouseY<=r.bottom+2;
+ let touchTimer=0;
+ const coarsePointer=window.matchMedia('(hover:none),(pointer:coarse)').matches;
+ const clearTouchTimer=()=>{if(touchTimer){clearTimeout(touchTimer);touchTimer=0;}};
+ const getRestingHotspot=()=>{
+  // The bar's normal visible location, calculated without its hidden transform.
+  const width=bar.offsetWidth||Math.min(window.innerWidth-16,520);
+  const height=bar.offsetHeight||62;
+  const computedBottom=parseFloat(getComputedStyle(bar).bottom);
+  const bottom=Number.isFinite(computedBottom)?computedBottom:12;
+  const left=(window.innerWidth-width)/2;
+  const top=window.innerHeight-bottom-height;
+  return {left:left-16,right:left+width+16,top:top-12,bottom:top+height+12};
  };
- const cursorAtBottom=()=>{
-  if(mouseX<0||mouseY<0)return false;
-  const r=bar.getBoundingClientRect();
-  const left=Math.max(0,r.left-34),right=Math.min(window.innerWidth,r.right+34);
-  return mouseX>=left&&mouseX<=right&&mouseY>=window.innerHeight-92;
+ const pointerInRestingHotspot=(x,y)=>{
+  const r=getRestingHotspot();
+  return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
  };
- const showBar=()=>{
-  clearHide();
-  bar.classList.remove('mpBarHidden');
- };
- const hideBar=()=>{
-  hideTimer=0;
-  waitingForBar=false;
-  if(!pointerOnBar&&!cursorInsideBar())bar.classList.add('mpBarHidden');
- };
- const hideSoon=(delay=130)=>{
-  clearHide();
-  hideTimer=window.setTimeout(hideBar,delay);
- };
- const revealFromBottom=()=>{
-  showBar();
-  waitingForBar=true;
-  clearHide();
-  // A transformed toolbar can move under a stationary pointer without firing pointerenter.
-  // Check its actual on-screen rectangle after the slide animation has completed.
-  hideTimer=window.setTimeout(()=>{
-   hideTimer=0;
-   waitingForBar=false;
-   if(!cursorInsideBar()&&!cursorAtBottom())bar.classList.add('mpBarHidden');
-  },520);
- };
- const handleMousePosition=event=>{
-  mouseX=event.clientX;mouseY=event.clientY;
-  const over=cursorInsideBar()||!!event.target?.closest?.('#mpSocialBar');
-  if(over){
-   pointerOnBar=true;waitingForBar=false;showBar();return;
-  }
-  if(pointerOnBar){
-   pointerOnBar=false;waitingForBar=false;hideSoon(120);return;
-  }
-  if(bar.classList.contains('mpBarHidden')){
-   if(cursorAtBottom())revealFromBottom();
-   return;
-  }
-  // Keep the toolbar up while the cursor is in the reveal strip during its entrance.
-  if(waitingForBar&&cursorAtBottom())return;
-  // Once the cursor leaves the actual toolbar, slide it down again.
-  hideSoon(120);
- };
- bar.addEventListener('pointerenter',event=>{
-  if(event.pointerType==='mouse'){
-   mouseX=event.clientX;mouseY=event.clientY;
-   pointerOnBar=true;waitingForBar=false;showBar();
-  }
- });
- bar.addEventListener('pointerleave',event=>{
-  if(event.pointerType==='mouse'){
-   mouseX=event.clientX;mouseY=event.clientY;
-   pointerOnBar=false;waitingForBar=false;hideSoon(120);
-  }
- });
- document.addEventListener('pointermove',event=>{
-  if(event.pointerType==='mouse')handleMousePosition(event);
- },{passive:true});
- document.addEventListener('pointerdown',event=>{
-  if(event.pointerType==='mouse')handleMousePosition(event);
-  else if(event.pointerType==='touch'&&event.clientY>=window.innerHeight-60){
-   showBar();hideSoon(4800);
-  }
- },{passive:true});
- document.addEventListener('pointerup',event=>{
-  if(event.pointerType==='touch')hideSoon(4800);
- },{passive:true});
- document.addEventListener('pointercancel',event=>{
-  if(event.pointerType==='touch')hideSoon(4800);
- },{passive:true});
- window.addEventListener('resize',()=>{
-  clearHide();pointerOnBar=false;waitingForBar=false;
-  if(isTouch())showBar();
-  else bar.classList.add('mpBarHidden');
- });
- // Desktop: start off-screen; the mouse must enter the bottom reveal strip.
- if(isTouch()){
-  showBar();hideSoon(4800);
+ const showBar=()=>bar.classList.remove('mpBarHidden');
+ const hideBar=()=>bar.classList.add('mpBarHidden');
+ if(!coarsePointer){
+  // Mouse behaviour: hover the bar's original on-screen rectangle to raise it.
+  // The hit area stays fixed while the toolbar itself moves below the screen.
+  hideBar();
+  document.addEventListener('pointermove',event=>{
+   if(event.pointerType!=='mouse')return;
+   if(pointerInRestingHotspot(event.clientX,event.clientY))showBar();
+   else hideBar();
+  },{passive:true});
+  document.addEventListener('pointerdown',event=>{
+   if(event.pointerType==='mouse'){
+    if(pointerInRestingHotspot(event.clientX,event.clientY))showBar();
+    else hideBar();
+   }
+  },{passive:true});
+  document.addEventListener('pointerleave',event=>{
+   if(event.pointerType==='mouse')hideBar();
+  },{passive:true});
+  window.addEventListener('blur',hideBar);
+  window.addEventListener('resize',hideBar);
  }else{
-  pointerOnBar=false;waitingForBar=false;bar.classList.add('mpBarHidden');
+  // Touch screens have no hover: tap the lower toolbar zone to show it briefly.
+  const touchZone=event=>event.clientY>=window.innerHeight-110;
+  document.addEventListener('pointerdown',event=>{
+   if(event.pointerType!=='touch')return;
+   if(touchZone(event)){clearTouchTimer();showBar();touchTimer=setTimeout(hideBar,4800);}
+  },{passive:true});
+  document.addEventListener('pointerup',event=>{
+   if(event.pointerType==='touch'&&touchTimer){clearTouchTimer();touchTimer=setTimeout(hideBar,4800);}
+  },{passive:true});
+  window.addEventListener('resize',()=>{clearTouchTimer();showBar();touchTimer=setTimeout(hideBar,4800);});
+  showBar();touchTimer=setTimeout(hideBar,4800);
  }
 })();
 </script>
