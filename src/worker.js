@@ -1100,6 +1100,27 @@ export class GameRoom extends DurableObject {
       return;
     }
 
+    if (data?.type === "chat-reaction") {
+      const messageId = String(data.messageId || "").replace(/[^a-zA-Z0-9:_-]/g, "").slice(0, 120);
+      const emoji = cleanText(data.emoji, 8);
+      const allowed = new Set(["❤️", "👍", "😂", "👏"]);
+      if (!messageId || !allowed.has(emoji)) return;
+      const chatEnabled = (await this.ctx.storage.get("chatEnabled")) !== false;
+      if (current.role === "student" && !chatEnabled) {
+        try { ws.send(JSON.stringify({ type: "chat-blocked", message: "الشات مغلق من المدرّس." })); } catch (_) {}
+        return;
+      }
+      this.broadcast({
+        type: "chat-reaction",
+        messageId,
+        fromId: current.id,
+        name: current.name,
+        emoji,
+        sentAt: Date.now(),
+      });
+      return;
+    }
+
     if (data?.type === "reaction") {
       const emoji = cleanText(data.emoji, 8);
 
