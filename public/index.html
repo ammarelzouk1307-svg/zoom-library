@@ -382,27 +382,6 @@
 /* OPT-IN VOICE / CAMERA */
 #mpMediaDock{position:absolute;z-index:16;right:12px;left:auto;bottom:14px;width:min(370px,calc(100vw - 24px));display:flex;flex-direction:column;gap:7px;direction:rtl;pointer-events:none}
 
-/* Keep the mic and camera controls above the shared whiteboard, not behind its modal layer. */
-#game:has(#whiteboardModal.on) #mpMediaDock{
- position:absolute!important;z-index:2147483001!important;
- top:7px!important;right:50%!important;left:auto!important;bottom:auto!important;
- transform:translateX(50%)!important;width:auto!important;max-width:calc(100% - 220px)!important;
- display:flex!important;flex-direction:row!important;align-items:center!important;
- padding:4px 6px!important;border:1px solid #e8b75caa!important;border-radius:12px!important;
- background:rgba(18,13,9,.94)!important;box-shadow:0 8px 28px #0009,0 0 14px #e8b75c22!important;
- backdrop-filter:blur(12px)!important;pointer-events:auto!important;
-}
-#game:has(#whiteboardModal.on) #mpMediaTiles{display:none!important}
-#game:has(#whiteboardModal.on) .mpMediaControls{display:flex!important;flex-direction:row!important;align-items:center!important;gap:7px!important}
-#game:has(#whiteboardModal.on) .mpMediaControls button{height:34px!important;min-height:34px!important;white-space:nowrap!important}
-@media(max-width:760px){
- #game:has(#whiteboardModal.on) #mpMediaDock{top:6px!important;max-width:calc(100% - 150px)!important;padding:3px!important}
- #game:has(#whiteboardModal.on) .mpMediaControls{gap:4px!important}
- #game:has(#whiteboardModal.on) .mpMediaControls button{width:34px!important;min-width:34px!important;height:32px!important;min-height:32px!important;padding:0!important;font-size:0!important}
- #game:has(#whiteboardModal.on) #mpMicButton::before{content:"🎙️";font-size:16px}
- #game:has(#whiteboardModal.on) #mpCamButton::before{content:"📷";font-size:16px}
-}
-
 #mpMediaTiles{display:flex;gap:7px;flex-wrap:wrap;max-height:175px;overflow:auto;pointer-events:auto}
 .mpMediaTile{position:relative;width:110px;height:88px;flex:none;overflow:hidden;border:1px solid #e8b75c88;border-radius:11px;background:#15100df2;box-shadow:0 5px 18px #0008}
 .mpMediaTile video{width:100%;height:100%;object-fit:cover;background:#070707}.mpMediaTile .mpTileAvatar{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;pointer-events:none}.mpMediaTile .mpTileName{position:absolute;bottom:0;right:0;left:0;padding:4px 6px;background:#000a;color:#fff;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -452,6 +431,12 @@
 
 /* Reactions and group chat */
 .mpSocialBar{position:absolute;z-index:18;top:104px;right:254px;display:flex;flex-direction:column;gap:8px}.mpSocialBar button{width:42px;height:42px;border-radius:12px;border:1px solid #e8b75c99;background:#1c140ff0;color:#ffe5b1;font-size:21px;box-shadow:0 7px 20px #0008}
+.mpSocialBar button.mpMediaAction{display:grid;place-items:center;padding:0;font-size:21px;line-height:1}
+.mpSocialBar button.mpMediaAction.active{background:#165b42;border-color:#47d4a1;box-shadow:0 0 0 2px #47d4a133,0 7px 20px #0008}
+.mpSocialBar button.mpMediaAction:disabled{opacity:.42;filter:grayscale(.65);cursor:not-allowed}
+#game:has(#whiteboardModal.on) #mpSocialBar{z-index:2147483002!important}
+#game:has(#whiteboardModal.on) #mpReactionLayer{z-index:2147483000!important}
+
 .mpEmojiPicker{position:absolute;z-index:22;top:104px;right:304px;width:190px;padding:9px;display:none;grid-template-columns:repeat(4,1fr);gap:5px;border:1px solid #d9a74d;border-radius:13px;background:#1a120df5;box-shadow:0 12px 35px #000a}.mpEmojiPicker.on{display:grid}.mpEmojiPicker button{height:37px;border-radius:8px;background:#ffffff0d;font-size:22px}
 .mpReactionLayer{position:absolute;inset:0;z-index:17;pointer-events:none;overflow:hidden}.mpFloatingReaction{position:absolute;right:clamp(18px,18vw,280px);bottom:22%;font-size:25px;line-height:1;filter:drop-shadow(0 3px 5px #000b);animation:mpFloatUp 1s ease-out forwards}.mpFloatingReaction small{display:block;margin-top:3px;color:#ffe0a3;font:9px Tahoma;text-align:center;white-space:nowrap}@keyframes mpFloatUp{0%{opacity:0;transform:translateY(18px) scale(.65)}15%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-115px) scale(1.12)}}
 .mpChatPanel{position:absolute;z-index:25;top:104px;right:304px;width:min(310px,calc(100vw - 24px));height:min(390px,65vh);display:none;flex-direction:column;border:1px solid #e3b45d;border-radius:15px;background:#140e0cf5;box-shadow:0 16px 45px #000b;overflow:hidden;color:#ffe6ba}.mpChatPanel.on{display:flex}.mpChatPanel>header{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 11px;background:#3b2817;border-bottom:1px solid #d8a74b55;font-size:12px}.mpChatPanel>header button{width:27px;height:27px;border-radius:8px;background:#ffffff18;color:#fff;font-size:20px}
@@ -956,6 +941,8 @@
   <button type="button" id="mpCopyRoom" class="mpCopy" aria-label="نسخ رابط دعوة الغرفة" title="نسخ رابط دعوة الغرفة">🔗</button>
   <button type="button" id="mpEmojiToggle" aria-label="إرسال تفاعل" title="الإيموجي">😊</button>
   <button type="button" id="mpChatToggle" aria-label="فتح الشات" title="شات الفصل">💬<span id="mpChatBadge" class="mpChatBadge" hidden>0</span></button>
+  <button type="button" id="mpCamButton" class="mpMediaAction" aria-label="تشغيل الكاميرا" title="تشغيل الكاميرا">📷</button>
+  <button type="button" id="mpMicButton" class="mpMediaAction" aria-label="تشغيل المايك" title="تشغيل المايك">🎙️</button>
   <button type="button" id="mpShareScreenButton" aria-label="مشاركة الشاشة على السبورة" title="مشاركة الشاشة على السبورة" hidden>▣</button>
   <button type="button" id="mpMediaPolicyToggle" aria-label="التحكم في المايك والكاميرا" title="التحكم في المايك والكاميرا" hidden>🎛️</button>
 </div><section class="mpMediaPolicyMenu" id="mpMediaPolicyMenu" hidden aria-label="التحكم في المايك والكاميرا">
@@ -978,7 +965,7 @@
 <button type="button" id="mpChatEdgeNotice" class="mpChatEdgeNotice" aria-label="فتح الرسائل"><span class="mpChatEdgeDot"></span><strong>الرسائل</strong><b id="mpChatUnreadCount">0</b></button>
 <section class="mpChatPanel" id="mpChatPanel"><header><strong>💬 شات الفصل</strong><button type="button" id="mpChatClose">×</button></header><div class="mpChatMessages" id="mpChatMessages"><div class="mpChatEmpty">ابدأ المحادثة مع الموجودين في الفصل.</div></div><form id="mpChatForm"><input id="mpChatInput" maxlength="280" autocomplete="off" placeholder="اكتب رسالة..." /><button type="submit">إرسال</button></form></section>
 
-<div id="mpMediaDock"><div id="mpMediaTiles"></div><div class="mpMediaControls"><button id="mpMicButton" type="button">🎙️ تشغيل المايك</button><button id="mpCamButton" type="button">📷 تشغيل الكاميرا</button></div></div>
+<div id="mpMediaDock"><div id="mpMediaTiles"></div></div>
 <div class="hint">مكتبة ZOOM LIBRARY　•　W A S D / الأسهم　•　اقترب من اللافتة واضغط E للسبورة</div><div class="pad" id="pad"><button class="up" data-dir="up">▲</button><button class="down" data-dir="down">▼</button><button class="left" data-dir="left">◀</button><button class="right" data-dir="right">▶</button></div><div class="toast" id="toast">مرحبًا بك في مكتبة زووم!</div>
 <button type="button" id="doorExitPrompt" class="doorExitPrompt" hidden aria-label="الخروج من الفصل">🚪 <span>خروج</span></button>
 <div class="interactPrompt" id="interactPrompt"><span class="keycap">E</span><span>اضغط للتفاعل مع لوحة المكتبة</span><button id="interactButton" type="button">افتح اللوحة</button></div>
@@ -2320,8 +2307,18 @@ function mpGetLocalTracks(kind){return localMediaStream?[...localMediaStream.get
 function mpHasLocalKind(kind){return !!localMediaStream&&localMediaStream.getTracks().some(t=>t.kind===kind&&t.readyState==='live'&&t.enabled);}
 function mpUpdateMediaButtons(){
   const mic=document.getElementById('mpMicButton'),cam=document.getElementById('mpCamButton');
-  if(mic){mic.classList.toggle('active',localAudioOn);mic.disabled=!!localMediaPolicy.audioLocked&&!localAudioOn;mic.textContent=localMediaPolicy.audioLocked?'🔒 المايك ممنوع من المدرّس':(localAudioOn?'🎙️ إغلاق المايك':'🎙️ تشغيل المايك');}
-  if(cam){cam.classList.toggle('active',localVideoOn);cam.disabled=!!localMediaPolicy.videoLocked&&!localVideoOn;cam.textContent=localMediaPolicy.videoLocked?'🔒 الكاميرا ممنوعة من المدرّس':(localVideoOn?'📷 إغلاق الكاميرا':'📷 تشغيل الكاميرا');}
+  if(mic){
+    const locked=!!localMediaPolicy.audioLocked&&!localAudioOn;
+    mic.classList.toggle('active',localAudioOn);mic.disabled=locked;
+    mic.textContent='🎙️';mic.title=locked?'المايك ممنوع من المدرّس':(localAudioOn?'إغلاق المايك':'تشغيل المايك');
+    mic.setAttribute('aria-label',mic.title);mic.setAttribute('aria-pressed',String(!!localAudioOn));
+  }
+  if(cam){
+    const locked=!!localMediaPolicy.videoLocked&&!localVideoOn;
+    cam.classList.toggle('active',localVideoOn);cam.disabled=locked;
+    cam.textContent='📷';cam.title=locked?'الكاميرا ممنوعة من المدرّس':(localVideoOn?'إغلاق الكاميرا':'تشغيل الكاميرا');
+    cam.setAttribute('aria-label',cam.title);cam.setAttribute('aria-pressed',String(!!localVideoOn));
+  }
 }
 function mpSendMediaState(){
   if(multiplayerSocket?.readyState===WebSocket.OPEN)try{multiplayerSocket.send(JSON.stringify({type:'media-state',audio:localAudioOn,video:localVideoOn}));}catch{}
