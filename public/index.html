@@ -1525,7 +1525,7 @@ function mpUpdateChatState(){
   const blocked=multiplayerRole==='student'&&!roomChatEnabled;
   if(input){input.disabled=blocked;input.placeholder=blocked?'الشات مغلق من المدرّس':'اكتب رسالة...';}
   if(send)send.disabled=blocked;
-  document.querySelectorAll('.mpChatReactionButton').forEach(button=>button.disabled=blocked);
+  document.querySelectorAll('.mpChatReactTrigger,.mpChatReactOption').forEach(button=>button.disabled=blocked);
   const teacherButton=document.getElementById('teacherToggleChat');
   if(teacherButton){
     teacherButton.textContent=roomChatEnabled?'🔒 إيقاف الشات عن الطلاب':'💬 تشغيل الشات للطلاب';
@@ -1533,6 +1533,34 @@ function mpUpdateChatState(){
     teacherButton.setAttribute('aria-pressed',String(!roomChatEnabled));
     teacherButton.classList.toggle('chatClosed',!roomChatEnabled);
   }
+}
+const mpChatReactionState=new Map();
+const MP_CHAT_REACTION_OPTIONS=['👍','❤️','😂','😊','😮'];
+function mpCloseChatReactionPickers(except){
+  document.querySelectorAll('.mpChatReactPicker').forEach(picker=>{
+    if(picker!==except)picker.hidden=true;
+  });
+  document.querySelectorAll('.mpChatReactTrigger').forEach(button=>{
+    const open=button.parentElement?.querySelector('.mpChatReactPicker')===except;
+    button.setAttribute('aria-expanded',String(open));
+  });
+}
+function mpUpdateChatReactionDisplay(item){
+  if(!item)return;
+  const summary=item.querySelector('.mpChatReactionSummary');
+  if(!summary)return;
+  const state=mpChatReactionState.get(item.dataset.messageId);
+  summary.textContent='';
+  if(!state||!state.users.size){summary.hidden=true;return;}
+  const counts=new Map();
+  for(const emoji of state.users.values())counts.set(emoji,(counts.get(emoji)||0)+1);
+  for(const [emoji,count] of counts){
+    const chip=document.createElement('span');chip.className='mpChatReactionChip';
+    chip.textContent=emoji+' '+count;
+    if([...state.users.entries()].some(([userId,value])=>userId===multiplayerId&&value===emoji))chip.classList.add('mine');
+    summary.appendChild(chip);
+  }
+  summary.hidden=false;
 }
 function mpAppendChatMessage(data){
   const host=document.getElementById('mpChatMessages');if(!host)return;
@@ -1547,46 +1575,68 @@ function mpAppendChatMessage(data){
   const name=document.createElement('b');name.textContent=String(data.name||'لاعب').slice(0,32);
   meta.append(name);head.append(avatar,meta);
   const body=document.createElement('span');body.className='mpChatMessageBody';body.textContent=String(data.message||'').slice(0,280);
-  const reactionBar=document.createElement('div');reactionBar.className='mpChatReactions';reactionBar.setAttribute('aria-label','تفاعلات الرسالة');
-  for(const emoji of ['❤️','👍','😂','👏']){
-    const reaction=document.createElement('button');reaction.type='button';reaction.className='mpChatReactionButton';
-    reaction.dataset.emoji=emoji;reaction.dataset.count='0';reaction.disabled=multiplayerRole==='student'&&!roomChatEnabled;
-    reaction.setAttribute('aria-label','تفاعل '+emoji);reaction.title='تفاعل '+emoji;
-    const face=document.createElement('span');face.textContent=emoji;
-    const count=document.createElement('small');count.textContent='';
-    reaction.append(face,count);
-    reaction.addEventListener('click',()=>mpSendChatReaction(messageId,emoji));
-    reactionBar.appendChild(reaction);
-  }
-  const footer=document.createElement('span');footer.className='mpChatFooter';
+  const footer=document.createElement('div');footer.className='mpChatFooter';
   const stamp=document.createElement('time');stamp.className='mpChatTime';
   const date=new Date(sentAt);stamp.dateTime=date.toISOString();stamp.textContent=date.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
-  footer.append(stamp);
-  item.append(head,body,reactionBar,footer);host.appendChild(item);
-  while(host.children.length>80)host.firstElementChild.remove();
+  const actions=document.createElement('div');actions.className='mpChatMessageActions';
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='mpChatReactTrigger';
+  trigger.textContent='☺+';trigger.title='إضافة تفاعل';trigger.setAttribute('aria-label','إضافة تفاعل');trigger.setAttribute('aria-expanded','false');
+  trigger.disabled=multiplayerRole==='student'&&!roomChatEnabled;
+  const picker=document.createElement('div');picker.className='mpChatReactPicker';picker.hidden=true;picker.setAttribute('role','group');picker.setAttribute('aria-label','اختر تفاعلًا');
+  for(const emoji of MP_CHAT_REACTION_OPTIONS){
+    const option=document.createElement('button');option.type='button';option.className='mpChatReactOption';
+    option.textContent=emoji;option.title='تفاعل '+emoji;option.setAttribute('aria-label','تفاعل '+emoji);
+    option.disabled=multiplayerRole==='student'&&!roomChatEnabled;
+    option.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();
+      mpSendChatReaction(messageId,emoji);mpCloseChatReactionPickers(null);
+    });
+    picker.appendChild(option);
+  }
+  trigger.addEventListener('click',event=>{
+    event.preventDefault();event.stopPropagation();
+    if(trigger.disabled)return;
+    const opening=picker.hidden;
+    mpCloseChatReactionPickers(opening?picker:null);
+    picker.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));
+  });
+  actions.append(trigger,picker);
+  footer.append(stamp,actions);
+  const summary=document.createElement('div');summary.className='mpChatReactionSummary';summary.hidden=true;
+  item.append(head,body,footer,summary);host.appendChild(item);
+  while(host.children.length>80){
+    const removed=host.firstElementChild;
+    if(removed?.dataset?.messageId)mpChatReactionState.delete(removed.dataset.messageId);
+    removed?.remove();
+  }
   host.scrollTop=host.scrollHeight;
   if(!mine&&!document.getElementById('mpChatPanel')?.classList.contains('on'))mpSetChatUnread(mpChatUnreadCount+1);
 }
 function mpSendChatReaction(messageId,emoji){
   if(multiplayerRole==='student'&&!roomChatEnabled){toast('الشات مغلق من المدرّس');return;}
   if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصل بالفصل أولًا');return;}
-  if(!messageId||!['❤️','👍','😂','👏'].includes(emoji))return;
+  if(!messageId||!MP_CHAT_REACTION_OPTIONS.includes(emoji))return;
   try{multiplayerSocket.send(JSON.stringify({type:'chat-reaction',messageId,emoji}));}
   catch{toast('تعذر إرسال التفاعل');}
 }
 function mpApplyChatReaction(data){
   const host=document.getElementById('mpChatMessages');if(!host)return;
-  const item=[...host.querySelectorAll('.mpChatMessage')].find(node=>node.dataset.messageId===String(data.messageId||''));
+  const messageId=String(data.messageId||'');
+  const item=[...host.querySelectorAll('.mpChatMessage')].find(node=>node.dataset.messageId===messageId);
   if(!item)return;
-  const button=[...item.querySelectorAll('.mpChatReactionButton')].find(node=>node.dataset.emoji===String(data.emoji||''));
-  if(!button)return;
-  const count=Math.min(999,Number(button.dataset.count||0)+1);
-  button.dataset.count=String(count);
-  const label=button.querySelector('small');if(label)label.textContent=count>99?'99+':String(count);
-  button.classList.add('has-reactions');
+  const userId=String(data.fromId||'');
+  const emoji=String(data.emoji||'');
+  if(!userId||!MP_CHAT_REACTION_OPTIONS.includes(emoji))return;
+  let state=mpChatReactionState.get(messageId);
+  if(!state){state={users:new Map()};mpChatReactionState.set(messageId,state);}
+  const previous=state.users.get(userId);
+  if(previous===emoji)state.users.delete(userId);
+  else state.users.set(userId,emoji);
+  mpUpdateChatReactionDisplay(item);
 }
 function mpClearChatMessages(){
   const host=document.getElementById('mpChatMessages');if(!host)return;
+  mpChatReactionState.clear();
   host.innerHTML='<div class="mpChatEmpty">تم مسح المحادثة بواسطة المدرّس.</div>';
   mpSetChatUnread(0);
 }
@@ -1641,6 +1691,12 @@ function mpSendReaction(emoji){
   document.getElementById('mpChatToggle')?.addEventListener('click',()=>{if(document.getElementById('mpChatPanel')?.classList.contains('on'))document.getElementById('mpChatPanel')?.classList.remove('on');else mpOpenChatPanel();});
   document.getElementById('mpChatEdgeNotice')?.addEventListener('click',mpOpenChatPanel);
   document.getElementById('mpChatClose')?.addEventListener('click',()=>document.getElementById('mpChatPanel')?.classList.remove('on'));
+  document.addEventListener('click',event=>{
+    if(!event.target.closest?.('.mpChatMessageActions'))mpCloseChatReactionPickers(null);
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape')mpCloseChatReactionPickers(null);
+  });
   document.getElementById('mpChatForm')?.addEventListener('submit',event=>{event.preventDefault();const input=document.getElementById('mpChatInput');mpSendChatMessage(input.value);input.value='';input.focus();});
 })();
 
@@ -3623,6 +3679,69 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 .mpChatMessage.mine .mpChatReactionButton.has-reactions{background:#08715b;border-color:#65d7b0}
 #teacherToggleChat.chatClosed{background:#145b48!important;border:1px solid #42c49a!important;color:#eafff7!important}
 #teacherToggleChat:not(.chatClosed){border:1px solid #e1a74e}
+
+/* FINAL media-off marker: high-specificity red slash on the actual controls. */
+#mpSocialBar #mpMicButton.mpMediaAction.is-off::after,
+#mpSocialBar #mpCamButton.mpMediaAction.is-off::after{
+ content:""!important;display:block!important;visibility:visible!important;opacity:1!important;
+ position:absolute!important;left:50%!important;top:50%!important;width:36px!important;height:4px!important;
+ z-index:2147483647!important;transform:translate(-50%,-50%) rotate(-48deg)!important;
+ border:1px solid #6b0714!important;border-radius:8px!important;background:#ff1637!important;
+ box-shadow:0 0 0 1px #ffffff,0 1px 5px #000e,0 0 10px #ff1637cc!important;
+ pointer-events:none!important
+}
+#mpSocialBar #mpMicButton.mpMediaAction:not(.is-off)::after,
+#mpSocialBar #mpCamButton.mpMediaAction:not(.is-off)::after{content:none!important;display:none!important}
+#mpParticipants .mpPersonMediaIcon.off::after{
+ content:""!important;display:block!important;visibility:visible!important;opacity:1!important;
+ position:absolute!important;left:50%!important;top:50%!important;width:19px!important;height:3px!important;
+ z-index:2147483647!important;transform:translate(-50%,-50%) rotate(-48deg)!important;
+ border:1px solid #6b0714!important;border-radius:6px!important;background:#ff1637!important;
+ box-shadow:0 0 0 1px #fff,0 1px 4px #000d!important;pointer-events:none!important
+}
+
+/* WhatsApp-like per-message reaction menu and compact reaction chips. */
+.mpChatFooter{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:9px!important}
+.mpChatMessageActions{position:relative!important;display:inline-flex!important;align-items:center!important}
+.mpChatReactTrigger{
+ width:26px!important;height:22px!important;min-width:26px!important;padding:0!important;
+ display:grid!important;place-items:center!important;border:1px solid #ffffff2c!important;
+ border-radius:12px!important;background:#ffffff0c!important;color:#c4d7d1!important;
+ font:700 13px Tahoma!important;line-height:1!important;cursor:pointer!important
+}
+.mpChatReactTrigger:hover:not(:disabled),
+.mpChatReactTrigger[aria-expanded="true"]{background:#075e50!important;border-color:#37b99b!important;color:#fff!important}
+.mpChatReactTrigger:disabled{opacity:.3!important;cursor:not-allowed!important}
+.mpChatReactPicker{
+ position:absolute!important;z-index:100!important;right:0!important;bottom:calc(100% + 7px)!important;
+ display:flex!important;align-items:center!important;gap:4px!important;padding:7px!important;
+ border:1px solid #42545b!important;border-radius:22px!important;
+ background:#202c33!important;box-shadow:0 8px 24px #000a!important;
+ direction:ltr!important;white-space:nowrap!important
+}
+.mpChatReactPicker[hidden]{display:none!important}
+.mpChatReactOption{
+ width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;
+ display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;
+ background:transparent!important;color:#fff!important;font:22px Tahoma!important;
+ transition:transform .15s,background .15s!important
+}
+.mpChatReactOption:hover:not(:disabled){transform:scale(1.22)!important;background:#ffffff18!important}
+.mpChatReactOption:disabled{opacity:.3!important;cursor:not-allowed!important}
+.mpChatReactionSummary{
+ display:flex!important;align-items:center!important;justify-content:flex-end!important;
+ gap:4px!important;flex-wrap:wrap!important;margin-top:2px!important;min-height:0!important
+}
+.mpChatReactionSummary[hidden]{display:none!important}
+.mpChatReactionChip{
+ display:inline-flex!important;align-items:center!important;gap:3px!important;
+ min-height:21px!important;padding:2px 7px!important;border:1px solid #ffffff25!important;
+ border-radius:13px!important;background:#26363c!important;color:#dbe8e4!important;
+ font:10px Tahoma!important;white-space:nowrap!important
+}
+.mpChatReactionChip.mine{background:#075e50!important;border-color:#26a889!important;color:#fff!important}
+.mpChatMessage.mine .mpChatReactionChip{background:#064f43!important}
+.mpChatMessage.mine .mpChatReactionChip.mine{background:#08735c!important;border-color:#73d8b7!important}
 </style><img src="${png}" onload="window.print()"></html>`);win.document.close();}
 
 // Quick popovers: pen settings, searchable emoji tray, and a visual icon legend.
