@@ -837,6 +837,7 @@ export class GameRoom extends DurableObject {
       allowStudentShare: false,
     };
     const screenShare = await this.ctx.storage.get("screenShareState") || { active: false };
+    const classroomScene = await this.ctx.storage.get("classroomScene") || { mode: "explain", updatedAt: 0 };
     const chatEnabled = (await this.ctx.storage.get("chatEnabled")) !== false;
 
     const players = [...this.sessions.values()]
@@ -851,6 +852,7 @@ export class GameRoom extends DurableObject {
         board: boardState,
         boardPermissions,
         screenShare,
+        classroomScene,
         chatEnabled,
         mediaPolicy: roomMediaPolicy,
       }));
@@ -959,6 +961,25 @@ export class GameRoom extends DurableObject {
             message: permissions.allowStudentEdit
               ? "تم السماح للطلاب المحددين فقط بالتحكم في السبورة."
               : "السبورة للمدرّس فقط.",
+          }));
+        } catch (_) {}
+        return;
+      }
+      if (action === "scene-mode") {
+        const allowedModes = new Set(["explain", "board", "screen", "discussion", "break"]);
+        const mode = String(data.mode || "");
+        if (!allowedModes.has(mode)) {
+          try { ws.send(JSON.stringify({ type: "teacher-control-result", ok: false, message: "مشهد الفصل غير صالح." })); } catch (_) {}
+          return;
+        }
+        const classroomScene = { mode, updatedAt: Date.now(), updatedBy: current.id };
+        await this.ctx.storage.put("classroomScene", classroomScene);
+        this.broadcast({ type: "classroom-scene", ...classroomScene });
+        try {
+          ws.send(JSON.stringify({
+            type: "teacher-control-result",
+            ok: true,
+            message: mode === "break" ? "تم عرض شاشة الاستراحة على الفصل." : "تم تطبيق المشهد على كل الموجودين.",
           }));
         } catch (_) {}
         return;
