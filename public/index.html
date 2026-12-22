@@ -1087,7 +1087,14 @@
  #mpMediaPolicyMenu .mpPolicyScreenShareSection{grid-column:1}
 }
 </style>
-</head><body>
+<style id="zoomToolbarSceneAndPresentFix">
+#mpSocialBar{box-sizing:border-box!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;max-width:calc(100vw - 16px)!important}
+#mpSocialBar #classroomSceneIndicator{position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;transform:none!important;z-index:auto!important;display:flex!important;flex:0 1 auto!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:auto!important;min-width:78px!important;max-width:112px!important;min-height:38px!important;margin:0 1px!important;padding:5px 8px!important;overflow:hidden!important;text-overflow:ellipsis!important;border:1px solid #e8bd70!important;border-radius:12px!important;background:linear-gradient(135deg,#241a10f5,#0b1426f5)!important;color:#ffe5ac!important;box-shadow:0 5px 16px #0008,0 0 16px #e8b75c22!important;font:900 9px/1.3 Tahoma,Arial,sans-serif!important;white-space:nowrap!important;pointer-events:none!important}
+.boardPresentNowButton{flex:0 0 auto!important;height:29px!important;min-height:29px!important;padding:0 11px!important;border:1px solid #d6a14d!important;border-radius:9px!important;background:linear-gradient(135deg,#f4d18a,#c98e38)!important;color:#291a08!important;font:900 10px Tahoma,Arial,sans-serif!important;white-space:nowrap!important;box-shadow:0 3px 10px #8a5a1b22!important}
+.boardPresentNowButton:active{transform:scale(.96)}.presentationControls button:disabled{opacity:.35!important;cursor:not-allowed!important}
+@media(max-width:760px){#mpSocialBar{flex-wrap:wrap!important;justify-content:center!important;gap:5px!important;width:max-content!important;max-width:calc(100vw - 12px)!important;padding:6px!important}#mpSocialBar #classroomSceneIndicator{flex:0 0 auto!important;min-width:76px!important;max-width:104px!important;min-height:36px!important;font-size:8px!important;padding:5px 7px!important}#mpSocialBar button{width:37px!important;min-width:37px!important;height:37px!important;min-height:37px!important;padding:0!important}.boardPresentNowButton{height:27px!important;min-height:27px!important;padding:0 7px!important;font-size:9px!important}.boardCanvasBar{gap:4px!important;padding:5px 6px!important}.boardBreadcrumb{min-width:0!important;font-size:9px!important}}
+@media(max-width:390px){#mpSocialBar #classroomSceneIndicator{min-width:70px!important;max-width:88px!important;font-size:8px!important}#mpSocialBar button{width:35px!important;min-width:35px!important;height:35px!important;min-height:35px!important}}
+</style></head><body>
 <section class="screen home" id="home">
   <div class="homeCard portalHomeCard">
     <div class="portalHero">
@@ -1225,6 +1232,7 @@
 <div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b></div><div class="tools"><button class="tool" id="full" type="button" title="تكبير الشاشة" aria-label="تكبير الشاشة">⛶</button><button class="tool exitTool" id="exitRoomButton" type="button" title="الخروج من الفصل" aria-label="الخروج من الفصل">🚪</button></div></div>
 <div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span><button type="button" id="mpParticipantsHide" aria-label="إخفاء قائمة المتصلين" title="إخفاء القائمة">−</button></div><div id="mpParticipantsList"></div></div><button type="button" id="mpParticipantsShow" hidden aria-label="إظهار قائمة المتصلين" title="إظهار المتصلين">👥</button>
 <div class="mpSocialBar" id="mpSocialBar" aria-label="أدوات التفاعل">
+  <div id="classroomSceneIndicator" class="classroomSceneIndicator" aria-live="polite">🎓 وضع الشرح</div>
   <button class="tool" id="teacherControlButton" title="لوحة المدرّس والتحكم في الفصل" type="button" hidden>👑</button>
   <button type="button" id="mpCopyRoom" class="mpCopy" aria-label="نسخ رابط دعوة الغرفة" title="نسخ رابط دعوة الغرفة">🔗</button>
   <button type="button" id="mpEmojiToggle" aria-label="إرسال تفاعل" title="الإيموجي">😊</button>
@@ -1298,7 +1306,6 @@
 </div></section>
 
 <div id="mpMediaDock"><div id="mpMediaTiles"></div></div>
-<div id="classroomSceneIndicator" class="classroomSceneIndicator" aria-live="polite">🎓 وضع الشرح</div>
 <div id="classroomBreakScreen" class="classroomBreakScreen" aria-hidden="true"><div class="classroomBreakGlow"></div><div class="classroomBreakCard"><span>☕</span><small>ZOOM LIBRARY • LIVE STUDIO</small><strong>استراحة قصيرة</strong><p>خدوا نفسكم… ونرجع نكمل مع بعض بعد قليل.</p><div class="classroomBreakPulse"><i></i><i></i><i></i></div></div></div>
 <div class="hint">مكتبة ZOOM LIBRARY　•　W A S D / الأسهم　•　اقترب من اللافتة واضغط E للسبورة</div><div class="pad" id="pad"><button class="up" data-dir="up">▲</button><button class="down" data-dir="down">▼</button><button class="left" data-dir="left">◀</button><button class="right" data-dir="right">▶</button></div><div class="toast" id="toast">مرحبًا بك في مكتبة زووم!</div>
 <button type="button" id="doorExitPrompt" class="doorExitPrompt" hidden aria-label="الخروج من الفصل">🚪 <span>خروج</span></button>
@@ -1476,6 +1483,7 @@
         </div>
         <div class="boardCanvasBar">
           <div class="boardBreadcrumb">مساحات العمل　/　<b id="boardBreadcrumbPage">صفحة 1</b></div>
+          <button class="boardPresentNowButton" id="boardPresentSelectedNow" type="button" title="اعرض العنصر أو العناصر المحددة على كل الموجودين في الفصل">▶ عرض الآن</button>
           <div class="boardZoomControls">
             <button class="boardZoomBtn" id="boardZoomOut" type="button" title="تصغير">−</button>
             <span class="boardZoomValue" id="boardZoomValue">100%</span>
@@ -1782,6 +1790,7 @@ function mpHandleMessage(event){
     if(data.boardPermissions)mpApplyBoardPermissions(data.boardPermissions);
     if(data.classroomScene)mpApplyClassroomScene(data.classroomScene);
     if(data.board)mpApplyBoardState(data.board);
+     if(data.boardPresentation)window.mpApplyBoardPresentation?.(data.boardPresentation);
     if(data.screenShare)mpApplyScreenShareState(data.screenShare);
     if(multiplayerRole==='teacher'&&data.mediaPolicy){teacherRoomMediaPolicy=mpNormalizeRoomMediaPolicy(data.mediaPolicy);mpRenderMediaPolicyMenu();}
     if(multiplayerRole==='teacher'){teacherRenderStudents();mpRenderMediaPolicyMenu();}
@@ -1795,6 +1804,7 @@ function mpHandleMessage(event){
     remotePlayers.delete(id);mpClosePeer(id);mpUpdateCount();if(multiplayerRole==='teacher'){mpRefreshChatPrivateTargets();teacherRenderStudents();if(document.getElementById('mpMediaPolicyMenu')?.hidden===false)mpRenderMediaPolicyMenu();}
   }else if(data.type==='signal'){mpHandleSignal(data.from,data.payload);}
   else if(data.type==='board-state'){mpApplyBoardState(data);}
+   else if(data.type==='board-presentation'){window.mpApplyBoardPresentation?.(data);}
   else if(data.type==='board-permissions'){mpApplyBoardPermissions(data.permissions);}
   else if(data.type==='screen-share-state'){mpApplyScreenShareState(data);}
   else if(data.type==='classroom-scene'){mpApplyClassroomScene(data);}
@@ -3873,10 +3883,57 @@ function boardInsertMindmap(){const p=boardViewportCenter(),x=p.x,y=p.y;const o=
 function boardInsertFlow(){const p=boardViewportCenter(),x=p.x-95,y=p.y-190;const o=[];const boxes=[{x:x+40,y:y,w:190,h:70,shape:'ellipse',t:'البداية',f:'#dbeafe'},{x,y:y+125,w:270,h:78,shape:'roundedRect',t:'الخطوة الأولى',f:'#dcfce7'},{x,y:y+265,w:270,h:78,shape:'roundedRect',t:'القرار / التنفيذ',f:'#fef3c7'},{x:x+40,y:y+410,w:190,h:70,shape:'ellipse',t:'النهاية',f:'#fce7f3'}];for(let i=0;i<boxes.length-1;i++){const a=boxes[i],b=boxes[i+1];o.push({type:'shape',shape:'arrow',color:'#64748b',size:3,start:{x:a.x+a.w/2,y:a.y+a.h},end:{x:b.x+b.w/2,y:b.y},fillEnabled:false});}boxes.forEach(b=>o.push(boardShapeItem(b.shape,b.x,b.y,b.w,b.h,'#64748b',b.f,b.t)));boardInsertObjects(o);}
 function boardInsertKanban(){const p=boardViewportCenter(),x=p.x-390,y=p.y-175;const o=[];const cols=[['للتنفيذ','#dbeafe'],['قيد العمل','#fef3c7'],['مكتمل','#dcfce7']];cols.forEach((c,i)=>{const xx=x+i*260;o.push(boardShapeItem('roundedRect',xx,y,235,340,'#cbd5e1','#ffffff',''));o.push({type:'sticky',x:xx+16,y:y+14,w:203,h:48,text:c[0],noteColor:c[1]});for(let j=0;j<3;j++)o.push({type:'sticky',x:xx+16,y:y+78+j*80,w:203,h:66,text:'مهمة جديدة',noteColor:j===0?'#fff7cc':'#f8fafc'});});boardInsertObjects(o);}
 function boardInsertPlanner(){const rows=[['اليوم','المهمة','ملاحظات'],['الأحد','',''],['الاثنين','',''],['الثلاثاء','',''],['الأربعاء','',''],['الخميس','',''],['الجمعة','',''],['السبت','','']];const p=boardViewportCenter();boardInsertObjects([{type:'table',x:p.x-340,y:p.y-185,w:680,h:360,rows,cols:3,headerColor:'#c7d2fe',borderColor:'#a5b4fc',textColor:'#263449'}]);}
-function boardStartPresentation(){if(!boardItems.length){alert('أضف بعض العناصر إلى السبورة أولاً.');return;}presentationIndex=0;boardPresentation.classList.add('on');boardPresentation.setAttribute('aria-hidden','false');boardDrawPresentation();}
-let presentationIndex=0;const boardPresentation=document.getElementById('boardPresentation'),presentationCanvas=document.getElementById('presentationCanvas'),presentationCtx=presentationCanvas.getContext('2d');
-function boardDrawPresentation(){const item=boardItems.filter(i=>!i.hidden)[presentationIndex];const list=boardItems.filter(i=>!i.hidden);if(presentationIndex>=list.length)presentationIndex=Math.max(0,list.length-1);const active=list[presentationIndex];const ctx=presentationCtx,w=presentationCanvas.width,h=presentationCanvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,w,h);if(active){const b=boardItemBounds(active),scale=Math.min((w-160)/Math.max(1,b.w),(h-140)/Math.max(1,b.h));ctx.save();ctx.translate((w-b.w*scale)/2-b.x*scale,(h-b.h*scale)/2-b.y*scale);ctx.scale(scale,scale);boardDrawItem(ctx,active);ctx.restore();}else{ctx.fillStyle='#64748b';ctx.font='36px Tahoma';ctx.textAlign='center';ctx.fillText('ZOOM BOARD',w/2,h/2);}document.getElementById('presentationCounter').textContent=`${Math.min(presentationIndex+1,list.length)} / ${list.length}`;}
-document.getElementById('presentationPrev').addEventListener('click',()=>{presentationIndex=Math.max(0,presentationIndex-1);boardDrawPresentation();});document.getElementById('presentationNext').addEventListener('click',()=>{presentationIndex=Math.min(boardItems.filter(i=>!i.hidden).length-1,presentationIndex+1);boardDrawPresentation();});document.getElementById('presentationClose').addEventListener('click',()=>{boardPresentation.classList.remove('on');boardPresentation.setAttribute('aria-hidden','true');});
+let presentationIndex=0,presentationSelection=[];const boardPresentation=document.getElementById('boardPresentation'),presentationCanvas=document.getElementById('presentationCanvas'),presentationCtx=presentationCanvas.getContext('2d');
+function boardPresentationItems(){const chosen=presentationSelection.length?new Set(presentationSelection):null;return boardItems.filter((item,index)=>!item.hidden&&(!chosen||chosen.has(index)));}
+function boardPublishPresentation(active){
+ if(!multiplayerId||multiplayerRole!=='teacher')return true;
+ if(multiplayerSocket?.readyState!==WebSocket.OPEN){toast('اتصال الفصل غير جاهز؛ لم يتم عرض العنصر للطلاب.');return false;}
+ try{multiplayerSocket.send(JSON.stringify({type:'board-presentation',active:!!active,indices:active?presentationSelection.slice(0,120):[],index:active?presentationIndex:0}));return true;}
+ catch{toast('تعذر إرسال العرض إلى الفصل.');return false;}
+}
+function boardStartPresentation(){
+ if(multiplayerId&&multiplayerRole!=='teacher'){toast('المدرّس فقط يمكنه بدء العرض على الفصل.');return;}
+ const selected=[...boardMultiSelected].filter(index=>Number.isInteger(index)&&index>=0&&index<boardItems.length&&!boardItems[index]?.hidden);
+ if(boardSelected>=0&&!selected.includes(boardSelected)&&!boardItems[boardSelected]?.hidden)selected.push(boardSelected);
+ const picked=[...new Set(selected)];
+ presentationSelection=picked.length?picked:boardItems.map((item,index)=>!item.hidden?index:-1).filter(index=>index>=0);
+ if(!boardPresentationItems().length){toast('أضف عنصرًا إلى السبورة أو حدّد عنصرًا لعرضه.');return;}
+ if(multiplayerId&&multiplayerRole==='teacher'&&multiplayerSocket?.readyState!==WebSocket.OPEN){toast('اتصال الفصل غير جاهز؛ لم يتم عرض العنصر للطلاب.');return;}
+ presentationIndex=0;boardPresentation.classList.add('on');boardPresentation.setAttribute('aria-hidden','false');
+ boardDrawPresentation();boardPublishPresentation(true);
+}
+function boardDrawPresentation(){
+ const list=boardPresentationItems();
+ if(!list.length){presentationCtx.clearRect(0,0,presentationCanvas.width,presentationCanvas.height);return;}
+ presentationIndex=Math.max(0,Math.min(presentationIndex,list.length-1));
+ const active=list[presentationIndex],ctx=presentationCtx,w=presentationCanvas.width,h=presentationCanvas.height;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,w,h);
+ const b=boardItemBounds(active),scale=Math.min((w-160)/Math.max(1,b.w),(h-140)/Math.max(1,b.h));
+ ctx.save();ctx.translate((w-b.w*scale)/2-b.x*scale,(h-b.h*scale)/2-b.y*scale);ctx.scale(scale,scale);boardDrawItem(ctx,active);ctx.restore();
+ const counter=document.getElementById('presentationCounter');if(counter)counter.textContent=`${presentationIndex+1} / ${list.length}`;
+ const prev=document.getElementById('presentationPrev'),next=document.getElementById('presentationNext');
+ if(prev)prev.disabled=presentationIndex<=0;if(next)next.disabled=presentationIndex>=list.length-1;
+}
+window.mpApplyBoardPresentation=function(packet){
+ if(!packet)return;
+ if(!packet.active){boardPresentation.classList.remove('on');boardPresentation.setAttribute('aria-hidden','true');presentationSelection=[];return;}
+ presentationSelection=Array.isArray(packet.indices)?[...new Set(packet.indices.map(Number).filter(index=>Number.isInteger(index)&&index>=0&&index<boardItems.length))].slice(0,120):[];
+ presentationIndex=Math.max(0,Number(packet.index)||0);
+ boardPresentation.classList.add('on');boardPresentation.setAttribute('aria-hidden','false');
+ const teacherControls=multiplayerRole!=='student',close=document.getElementById('presentationClose'),controls=document.querySelector('.presentationControls');
+ if(close)close.hidden=!teacherControls;if(controls)controls.hidden=!teacherControls;
+ boardDrawPresentation();
+};
+document.getElementById('presentationPrev').addEventListener('click',()=>{
+ presentationIndex=Math.max(0,presentationIndex-1);boardDrawPresentation();if(multiplayerId&&multiplayerRole==='teacher')boardPublishPresentation(true);
+});
+document.getElementById('presentationNext').addEventListener('click',()=>{
+ presentationIndex=Math.min(boardPresentationItems().length-1,presentationIndex+1);boardDrawPresentation();if(multiplayerId&&multiplayerRole==='teacher')boardPublishPresentation(true);
+});
+document.getElementById('presentationClose').addEventListener('click',()=>{
+ if(multiplayerId&&multiplayerRole==='teacher'){boardPublishPresentation(false);return;}
+ boardPresentation.classList.remove('on');boardPresentation.setAttribute('aria-hidden','true');presentationSelection=[];
+});
 function boardDownload(name,type,data){const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([data],{type}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);}
 function boardExportSVG(){const png=boardCanvas.toDataURL('image/png');const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${boardCanvas.width}" height="${boardCanvas.height}" viewBox="0 0 ${boardCanvas.width} ${boardCanvas.height}"><image href="${png}" width="100%" height="100%"/></svg>`;boardDownload('ZOOM-BOARD.svg','image/svg+xml;charset=utf-8',svg);}
 function boardExportJSON(){const clean=boardItems.map(({_img,...item})=>item);boardDownload('ZOOM-BOARD.json','application/json;charset=utf-8',JSON.stringify({version:1,items:clean},null,2));}
@@ -4747,6 +4804,7 @@ document.getElementById('boardAddChart').addEventListener('click',()=>boardOpenT
 document.getElementById('boardAddFormula').addEventListener('click',()=>boardOpenText('formula',boardViewportCenter()));
 document.getElementById('boardAddIcon').addEventListener('click',()=>{boardTogglePopover('boardEmojiPopover');boardTogglePopover('boardPenPopover',false);boardRenderEmojiGrid();document.getElementById('boardEmojiSearch').focus();});
 document.getElementById('boardInsertMindmap').addEventListener('click',boardInsertMindmap);document.getElementById('boardInsertFlow').addEventListener('click',boardInsertFlow);document.getElementById('boardInsertKanban').addEventListener('click',boardInsertKanban);document.getElementById('boardInsertPlanner').addEventListener('click',boardInsertPlanner);document.getElementById('boardStartPresentation').addEventListener('click',boardStartPresentation);
+document.getElementById('boardPresentSelectedNow')?.addEventListener('click',boardStartPresentation);
 document.getElementById('boardPageAdd').addEventListener('click',()=>boardAddPage(false));
 document.getElementById('boardPageDuplicate').addEventListener('click',()=>boardAddPage(true));
 document.getElementById('boardMiniMapToggle').addEventListener('click',()=>{boardMiniMapWrap.classList.toggle('on');boardRenderMiniMap();});
