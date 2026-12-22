@@ -4095,6 +4095,32 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 .entryMediaPermissionActions button:disabled{opacity:.6;cursor:wait}
 @media(max-width:520px){.entryMediaPermissionCard{padding:21px 16px!important}.entryMediaPermissionCard h2{font-size:17px!important}}
 
+
+/* Highest-specificity cleanup: keep exactly one DOM slash, never hover-driven. */
+#mpSocialBar #mpMicButton.mpMediaAction.is-off::before,
+#mpSocialBar #mpMicButton.mpMediaAction.is-off::after,
+#mpSocialBar #mpCamButton.mpMediaAction.is-off::before,
+#mpSocialBar #mpCamButton.mpMediaAction.is-off::after{
+ content:none!important;display:none!important
+}
+#mpSocialBar #mpMicButton.mpMediaAction.is-off .mpMediaSlash:not([hidden]),
+#mpSocialBar #mpCamButton.mpMediaAction.is-off .mpMediaSlash:not([hidden]){
+ display:block!important;visibility:visible!important;opacity:1!important
+}
+#mpSocialBar #mpMicButton.mpMediaAction.is-off .mpMediaSlash[hidden],
+#mpSocialBar #mpCamButton.mpMediaAction.is-off .mpMediaSlash[hidden]{display:none!important}
+#mpParticipants .mpPersonMediaIcon.off::after{content:none!important;display:none!important}
+#mpParticipants .mpPersonMediaIcon .mpMediaSlash:not([hidden]){display:block!important}
+#mpParticipants .mpPersonMediaIcon .mpMediaSlash[hidden]{display:none!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon.off::after,
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon.on::after{
+ content:none!important;display:none!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon .mpMediaSlash:not([hidden]){
+ display:block!important;visibility:visible!important;opacity:1!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon .mpMediaSlash[hidden]{display:none!important}
+
 </style><img src="${png}" onload="window.print()"></html>`);win.document.close();}
 
 // Quick popovers: pen settings, searchable emoji tray, and a visual icon legend.
