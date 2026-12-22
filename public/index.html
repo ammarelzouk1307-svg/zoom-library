@@ -795,6 +795,71 @@
 .studentBoardShareButton[hidden]{display:none!important}
 .whiteboardModal.teacherLocked .boardPageBar{pointer-events:none!important;opacity:.7}
 
+/* ZOOM LIBRARY — vivid jewel-tone classroom chat and polished controls */
+.mpChatPanel{position:relative!important;border:1px solid #55d6c5!important;border-radius:20px!important;background:linear-gradient(155deg,#101c3b 0%,#192750 42%,#25194a 100%)!important;box-shadow:0 22px 60px #030817d9,0 0 0 1px #6ee7d733,0 0 35px #6d5df033!important;color:#f4f7ff!important}
+.mpChatPanel>header{background:linear-gradient(110deg,#075b66 0%,#274d91 48%,#54328a 100%)!important;border-bottom:1px solid #8de8e044!important;min-height:48px!important}
+.mpChatPanel>header button{background:linear-gradient(145deg,#f87171,#c0265d)!important;border:1px solid #fecdd355!important;border-radius:10px!important;box-shadow:0 4px 12px #02061766!important}
+.mpChatMessages{background:radial-gradient(ellipse at 8% 0%,#2563eb20,transparent 45%),radial-gradient(ellipse at 95% 100%,#a855f720,transparent 45%),#111b36!important;padding:12px!important;gap:10px!important}
+.mpChatMessage{align-self:flex-start!important;max-width:88%!important;padding:10px 12px!important;border:1px solid #7dd3fc38!important;border-radius:17px 17px 17px 5px!important;background:linear-gradient(145deg,#263f70,#30315f)!important;color:#f8fbff!important;box-shadow:0 6px 18px #02061744!important}
+.mpChatMessage.mine{align-self:flex-end!important;border:1px solid #67e8c6a8!important;border-radius:17px 17px 5px 17px!important;background:linear-gradient(135deg,#087f70,#126b83 75%,#285c91)!important;box-shadow:0 7px 20px #031d2b88,inset 0 1px #ffffff17!important}
+.mpChatMessage b{color:#a5f3e4!important;font-size:10px!important}.mpChatMessage.mine b{color:#fff1b8!important}
+.mpChatMessageBody{display:block!important;color:#f8fbff!important;font-size:12px!important;line-height:1.8!important}
+.mpChatFooter{justify-content:flex-end!important;gap:8px!important;margin-top:6px!important}.mpChatTime{color:#b9c9df!important;font:9px Tahoma!important;opacity:.9}.mpChatMessage.mine .mpChatTime{color:#d3fff2!important}
+.mpChatReactTrigger,.mpChatDeleteTrigger{display:grid!important;place-items:center!important;width:28px!important;height:25px!important;min-width:28px!important;padding:0!important;border-radius:10px!important;border:1px solid #ffffff38!important;background:linear-gradient(145deg,#536e99,#34486e)!important;color:#fff!important;font:700 13px Tahoma!important;box-shadow:0 2px 7px #02061755!important}
+.mpChatMessage.mine .mpChatReactTrigger,.mpChatMessage.mine .mpChatDeleteTrigger{background:linear-gradient(145deg,#0b9b82,#146a8a)!important;border-color:#9af2d655!important}
+.mpChatDeleteTrigger{background:linear-gradient(145deg,#b9385b,#75275b)!important}.mpChatMessageActions{gap:5px!important}
+.mpChatReactPicker{background:linear-gradient(135deg,#192b48,#34245f)!important;border-color:#72d9ca!important;box-shadow:0 12px 35px #000b!important}
+.mpChatReactOption{background:transparent!important}.mpChatReactionSummary{margin-top:5px!important}
+.mpChatReactionChip{background:linear-gradient(145deg,#38577a,#3c3a72)!important;border-color:#91c5e555!important;color:#f6fbff!important}
+.mpChatReactionChip.mine{background:linear-gradient(135deg,#087f70,#165a78)!important;border-color:#81f0d2!important}
+#mpChatForm{background:linear-gradient(110deg,#152748,#302252)!important;border-top:1px solid #6bcfc044!important;padding:10px!important}
+#mpChatInput{border:1px solid #7193bf!important;border-radius:14px!important;background:linear-gradient(145deg,#0c1730,#17264a)!important;color:#fff!important;box-shadow:inset 0 2px 7px #02061766!important;font-size:12px!important}
+#mpChatInput:focus{border-color:#58dfc1!important;box-shadow:0 0 0 3px #58dfc126!important}
+#mpChatForm button{min-width:43px!important;min-height:38px!important;border-radius:13px!important;background:linear-gradient(135deg,#42dfbd,#2586ce 70%,#7356d9)!important;color:#fff!important;border:1px solid #b4fff055!important;font-size:18px!important;box-shadow:0 6px 16px #061a3e99!important}
+.mpChatEmpty{color:#c4d6f4!important;border-color:#8ba9d455!important;background:#ffffff08!important}
+.mpChatMessageRemoving{opacity:0!important;transform:translateY(5px) scale(.97)!important;transition:opacity .16s,transform .16s!important}
+.mpChatDeleteConfirm{position:absolute!important;inset:0!important;z-index:500!important;display:grid!important;place-items:center!important;padding:16px!important;background:#050b1bdc!important;backdrop-filter:blur(8px)!important}
+.mpChatDeleteConfirm[hidden]{display:none!important}
+.mpChatDeleteCard{width:min(290px,100%)!important;padding:20px!important;text-align:center!important;border:1px solid #72d7d0!important;border-radius:20px!important;background:linear-gradient(145deg,#1d3260,#322052)!important;box-shadow:0 20px 55px #000c,0 0 28px #5ddacb22!important;color:#fff!important}
+.mpChatDeleteIcon{display:block;font-size:29px;margin-bottom:8px}.mpChatDeleteCard strong{display:block;color:#fff1c7!important;font-size:14px!important}
+.mpChatDeleteCard p{color:#ccdbf4!important;font-size:11px!important;line-height:1.8!important}.mpChatDeleteActions{display:flex;gap:8px;margin-top:14px}
+.mpChatDeleteActions button{flex:1;padding:10px 8px;border-radius:11px;border:1px solid #a9b8d255;background:linear-gradient(145deg,#435a7e,#334468);color:#fff;font:700 11px Tahoma}
+.mpChatDeleteActions #mpChatDeleteYes{background:linear-gradient(135deg,#ef476f,#b42358);border-color:#ffb4c5;color:#fff}
+.mpLeaveNotice{position:fixed!important;z-index:2147483646!important;top:76px!important;left:50%!important;display:flex!important;align-items:center!important;gap:10px!important;max-width:min(90vw,360px)!important;padding:11px 17px!important;border:1px solid #76e5d0!important;border-radius:15px!important;background:linear-gradient(115deg,#123d58f5,#30245ff5,#075c58f5)!important;color:#f7fffe!important;font:700 12px Tahoma!important;box-shadow:0 12px 38px #000b,0 0 25px #3bd4c633!important;opacity:0!important;visibility:hidden!important;transform:translate(-50%,-14px)!important;pointer-events:none!important;transition:opacity .22s,transform .22s,visibility .22s!important}
+.mpLeaveNotice.on{opacity:1!important;visibility:visible!important;transform:translate(-50%,0)!important}
+.mpLeaveNoticeIcon{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(145deg,#f2b94b,#e77956);color:#21152a;font-size:17px}
+.mpLeaveNoticeText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#game:has(#whiteboardModal.on) #mpParticipants{width:min(225px,27vw)!important;height:min(245px,40dvh)!important;min-width:178px!important;max-width:calc(100vw - 24px)!important;border:1px solid #70d7d2!important;border-radius:16px!important;background:linear-gradient(150deg,#101d39f5,#202654f5 60%,#30204df5)!important;box-shadow:0 16px 40px #020817cc,0 0 24px #5ccfc622!important;color:#f5f8ff!important;backdrop-filter:blur(14px)!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead{height:38px!important;flex-basis:38px!important;padding:0 10px!important;background:linear-gradient(110deg,#075b66,#345293,#59338a)!important;border-bottom:1px solid #9ae6db44!important;color:#fff!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead strong{color:#fff!important;font-size:11px!important}#game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead span{color:#d9edff!important}
+#game:has(#whiteboardModal.on) #mpParticipantsHide{width:25px!important;height:25px!important;border-radius:8px!important;background:linear-gradient(145deg,#ffca77,#ef806b)!important;color:#2a1d35!important;border:1px solid #ffe4a0!important;font-size:17px!important;font-weight:900!important}
+#game:has(#whiteboardModal.on) #mpParticipantsList{padding:7px!important;gap:5px!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonRow{min-height:32px!important;padding:4px 7px!important;border:1px solid #8fb8e22b!important;border-radius:10px!important;background:linear-gradient(110deg,#ffffff0b,#ffffff14)!important;box-shadow:inset 0 1px #ffffff0a!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails b{color:#fff!important;font-size:10px!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon{width:19px!important;height:19px!important;border-radius:7px!important;background:#ffffff12!important;font-size:12px!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon.on{background:#0c9473!important;box-shadow:0 0 0 1px #69e8bc55!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon.off{background:#9b2848!important;box-shadow:0 0 0 1px #ff8aa555!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon.off::after{content:""!important;display:block!important;position:absolute!important;left:50%!important;top:50%!important;width:20px!important;height:3px!important;z-index:100!important;transform:translate(-50%,-50%) rotate(-48deg)!important;border:1px solid #590918!important;border-radius:6px!important;background:#ff173b!important;box-shadow:0 0 0 1px #fff!important;pointer-events:none!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon.on::after{content:none!important;display:none!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon .mpMediaSlash{display:none!important}
+#mpSocialBar>button{border:1px solid #b3d7ff55!important;border-radius:15px!important;background:linear-gradient(145deg,#243c66,#30214f)!important;color:#f6fbff!important;box-shadow:0 7px 19px #0009,0 0 0 1px #ffffff0c inset!important;transition:transform .16s,box-shadow .16s,filter .16s!important}
+#mpSocialBar>button:hover:not(:disabled){transform:translateY(-3px) scale(1.03)!important;filter:brightness(1.18)!important;box-shadow:0 11px 25px #000b,0 0 16px #61d8d044!important}
+#mpSocialBar>button:active:not(:disabled){transform:scale(.94)!important}
+#mpSocialBar #mpChatToggle{background:linear-gradient(145deg,#147eac,#4f51a6)!important;border-color:#83d9ed!important}
+#mpSocialBar #mpEmojiToggle{background:linear-gradient(145deg,#d28a35,#a84982)!important;border-color:#ffd28a!important}
+#mpSocialBar #mpCopyRoom{background:linear-gradient(145deg,#0c8f8a,#2260a4)!important;border-color:#7be3d8!important}
+#mpSocialBar #mpCamButton,#mpSocialBar #mpMicButton{background:linear-gradient(145deg,#374a70,#252748)!important}
+#mpSocialBar #mpCamButton.active,#mpSocialBar #mpMicButton.active{background:linear-gradient(145deg,#078d6d,#176c9c)!important;border-color:#75efc9!important}
+#mpSocialBar #mpCamButton.mpMediaAction.is-off::before,#mpSocialBar #mpMicButton.mpMediaAction.is-off::before{content:""!important;display:block!important;position:absolute!important;left:50%!important;top:50%!important;width:39px!important;height:5px!important;z-index:2147483647!important;transform:translate(-50%,-50%) rotate(-48deg)!important;border:1px solid #650819!important;border-radius:8px!important;background:linear-gradient(90deg,#ff092e,#ff536e)!important;box-shadow:0 0 0 1.5px #fff,0 1px 6px #000e,0 0 14px #ff1746!important;opacity:1!important;visibility:visible!important;pointer-events:none!important}
+#mpSocialBar #mpCamButton.mpMediaAction:not(.is-off)::before,#mpSocialBar #mpMicButton.mpMediaAction:not(.is-off)::before{content:none!important;display:none!important}
+#mpSocialBar #mpCamButton.mpMediaAction::after,#mpSocialBar #mpMicButton.mpMediaAction::after{content:none!important;display:none!important}
+#mpSocialBar #mpCamButton.mpMediaAction .mpMediaSlash,#mpSocialBar #mpMicButton.mpMediaAction .mpMediaSlash{display:none!important}
+.boardTool,.boardHeaderBtn,.boardZoomBtn,.boardSideAction{border-radius:12px!important;transition:transform .15s,box-shadow .15s,filter .15s!important}
+.boardTool{background:linear-gradient(145deg,#ffffff,#eaf2ff)!important;border-color:#c7d8ed!important;box-shadow:0 3px 10px #273a5a18!important;color:#31527a!important}
+.boardTool:hover,.boardHeaderBtn:hover,.boardZoomBtn:hover,.boardSideAction:hover{transform:translateY(-2px)!important;filter:brightness(1.03)!important;box-shadow:0 7px 16px #27436524!important}
+.boardTool.active{background:linear-gradient(145deg,#bdeee8,#d9d8ff)!important;border-color:#69bfc0!important;color:#284b83!important;box-shadow:0 0 0 2px #67d6c844,0 7px 18px #223c6c1a!important}
+@media(max-width:760px){.mpChatPanel{width:min(420px,calc(100vw - 16px))!important;height:min(490px,60dvh)!important;bottom:168px!important}.mpChatMessage{max-width:94%!important}#game:has(#whiteboardModal.on) #mpParticipants{width:min(190px,48vw)!important;min-width:148px!important;height:min(205px,36dvh)!important}#game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead{height:32px!important;flex-basis:32px!important}#mpSocialBar>button{border-radius:12px!important}}
+
 </style><style>
 .boardLivePointers{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden}
 .boardLivePointer{position:absolute;left:0;top:0;display:flex;align-items:flex-start;gap:4px;transform:translate(-2px,-2px);white-space:nowrap;filter:drop-shadow(0 2px 2px #0003);will-change:left,top}
@@ -962,8 +1027,16 @@
 
 <div class="mpEmojiPicker" id="mpEmojiPicker"><button type="button">😂</button><button type="button">❤️</button><button type="button">👏</button><button type="button">🔥</button><button type="button">👍</button><button type="button">😮</button><button type="button">🎉</button><button type="button">😎</button><button type="button">🤔</button><button type="button">💯</button><button type="button">🥳</button><button type="button">🙌</button></div>
 <div class="mpReactionLayer" id="mpReactionLayer" aria-hidden="true"></div>
+<div class="mpLeaveNotice" id="mpLeaveNotice" role="status" aria-live="polite"><span class="mpLeaveNoticeIcon">↗</span><span class="mpLeaveNoticeText">غادر أحد المشاركين الفصل</span></div>
 <button type="button" id="mpChatEdgeNotice" class="mpChatEdgeNotice" aria-label="فتح الرسائل"><span class="mpChatEdgeDot"></span><strong>الرسائل</strong><b id="mpChatUnreadCount">0</b></button>
-<section class="mpChatPanel" id="mpChatPanel" role="dialog" aria-label="شات الفصل"><header class="mpChatHeader"><div class="mpChatHeaderIdentity"><span class="mpChatGroupAvatar" aria-hidden="true">👥</span><span class="mpChatHeaderText"><strong>مجموعة الفصل</strong><small>محادثة مباشرة بين الموجودين</small></span></div><button type="button" id="mpChatClose" aria-label="إغلاق الشات" title="إغلاق الشات">×</button></header><div class="mpChatMessages" id="mpChatMessages" role="log" aria-live="polite" aria-relevant="additions"><div class="mpChatEmpty">👋<br>ابدأ المحادثة مع الموجودين في الفصل.</div></div><form id="mpChatForm"><input id="mpChatInput" type="text" maxlength="280" autocomplete="off" enterkeyhint="send" placeholder="اكتب رسالة..." aria-label="اكتب رسالة" /><button type="submit" aria-label="إرسال الرسالة" title="إرسال">➤</button></form></section>
+<section class="mpChatPanel" id="mpChatPanel" role="dialog" aria-label="شات الفصل"><header class="mpChatHeader"><div class="mpChatHeaderIdentity"><span class="mpChatGroupAvatar" aria-hidden="true">👥</span><span class="mpChatHeaderText"><strong>مجموعة الفصل</strong><small>محادثة مباشرة بين الموجودين</small></span></div><button type="button" id="mpChatClose" aria-label="إغلاق الشات" title="إغلاق الشات">×</button></header><div class="mpChatMessages" id="mpChatMessages" role="log" aria-live="polite" aria-relevant="additions"><div class="mpChatEmpty">👋<br>ابدأ المحادثة مع الموجودين في الفصل.</div></div><form id="mpChatForm"><input id="mpChatInput" type="text" maxlength="280" autocomplete="off" enterkeyhint="send" placeholder="اكتب رسالة..." aria-label="اكتب رسالة" /><button type="submit" aria-label="إرسال الرسالة" title="إرسال">➤</button></form><div id="mpChatDeleteConfirm" class="mpChatDeleteConfirm" hidden role="dialog" aria-modal="true" aria-labelledby="mpChatDeleteTitle">
+  <div class="mpChatDeleteCard">
+    <span class="mpChatDeleteIcon">🗑️</span>
+    <strong id="mpChatDeleteTitle">حذف الرسالة؟</strong>
+    <p>هتتم إزالة الرسالة من عند كل الموجودين في الفصل.</p>
+    <div class="mpChatDeleteActions"><button type="button" id="mpChatDeleteCancel">رجوع</button><button type="button" id="mpChatDeleteYes">حذف للجميع</button></div>
+  </div>
+</div></section>
 
 <div id="mpMediaDock"><div id="mpMediaTiles"></div></div>
 <div class="hint">مكتبة ZOOM LIBRARY　•　W A S D / الأسهم　•　اقترب من اللافتة واضغط E للسبورة</div><div class="pad" id="pad"><button class="up" data-dir="up">▲</button><button class="down" data-dir="down">▼</button><button class="left" data-dir="left">◀</button><button class="right" data-dir="right">▶</button></div><div class="toast" id="toast">مرحبًا بك في مكتبة زووم!</div>
@@ -1444,7 +1517,9 @@ function mpHandleMessage(event){
     if(multiplayerRole==='teacher'){teacherRenderStudents();if(isNew&&document.getElementById('mpMediaPolicyMenu')?.hidden===false)mpRenderMediaPolicyMenu();}
   }
   else if(data.type==='leave'){
-    const id=String(data.id);remotePlayers.delete(id);mpClosePeer(id);mpUpdateCount();if(multiplayerRole==='teacher'){teacherRenderStudents();if(document.getElementById('mpMediaPolicyMenu')?.hidden===false)mpRenderMediaPolicyMenu();}
+    const id=String(data.id);const departed=remotePlayers.get(id);
+    if(departed)mpShowLeaveNotice(departed.name);
+    remotePlayers.delete(id);mpClosePeer(id);mpUpdateCount();if(multiplayerRole==='teacher'){teacherRenderStudents();if(document.getElementById('mpMediaPolicyMenu')?.hidden===false)mpRenderMediaPolicyMenu();}
   }else if(data.type==='signal'){mpHandleSignal(data.from,data.payload);}
   else if(data.type==='board-state'){mpApplyBoardState(data);}
   else if(data.type==='board-permissions'){mpApplyBoardPermissions(data.permissions);}
@@ -1458,6 +1533,7 @@ function mpHandleMessage(event){
   else if(data.type==='board-error'){toast(data.message||'تعذرت مزامنة السبورة');}
   else if(data.type==='chat'){mpAppendChatMessage(data);}
   else if(data.type==='chat-reaction'){mpApplyChatReaction(data);}
+  else if(data.type==='chat-delete'){mpRemoveChatMessage(data);}
   else if(data.type==='chat-settings'){roomChatEnabled=!!data.enabled;mpUpdateChatState();toast(roomChatEnabled?'المدرّس فتح الشات':'المدرّس أوقف الشات');}
   else if(data.type==='chat-clear'){mpClearChatMessages();}
   else if(data.type==='chat-blocked'){toast(data.message||'الشات مغلق من المدرّس');}
@@ -1508,6 +1584,18 @@ function mpHandleMessage(event){
   else if(data.type==='room-ended'){toast(data.message||'أنهى المدرّس الفصل.');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();},650);}
   else if(data.type==='reaction'){mpShowReaction(data);}
   else if(data.type==='room-deleted'){toast(data.message||'تم حذف الفصل');started=false;multiplayerManualClose=true;setTimeout(()=>{mpDisconnect();game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();},700);}
+}
+let mpLeaveNoticeTimer=0;
+function mpShowLeaveNotice(name){
+  const notice=document.getElementById('mpLeaveNotice');
+  if(!notice)return;
+  const label=notice.querySelector('.mpLeaveNoticeText');
+  if(label)label.textContent=(String(name||'أحد المشاركين').slice(0,32))+' غادر الفصل';
+  notice.classList.remove('on');
+  void notice.offsetWidth;
+  notice.classList.add('on');
+  clearTimeout(mpLeaveNoticeTimer);
+  mpLeaveNoticeTimer=setTimeout(()=>notice.classList.remove('on'),3200);
 }
 function mpSetChatUnread(value){
   mpChatUnreadCount=Math.max(0,Math.min(99,Number(value)||0));
@@ -1601,6 +1689,14 @@ function mpAppendChatMessage(data){
     picker.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));
   });
   actions.append(trigger,picker);
+  if(mine){
+    const remove=document.createElement('button');remove.type='button';remove.className='mpChatDeleteTrigger';
+    remove.textContent='⌫';remove.title='حذف رسالتي';remove.setAttribute('aria-label','حذف رسالتي');
+    remove.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();mpOpenChatDeleteConfirm(messageId);
+    });
+    actions.appendChild(remove);
+  }
   footer.append(stamp,actions);
   const summary=document.createElement('div');summary.className='mpChatReactionSummary';summary.hidden=true;
   item.append(head,body,footer,summary);host.appendChild(item);
@@ -1633,6 +1729,47 @@ function mpApplyChatReaction(data){
   if(previous===emoji)state.users.delete(userId);
   else state.users.set(userId,emoji);
   mpUpdateChatReactionDisplay(item);
+}
+let mpPendingChatDeleteId='';
+function mpOpenChatDeleteConfirm(messageId){
+  const id=String(messageId||'');
+  if(!id||!id.startsWith(String(multiplayerId)+':'))return;
+  mpPendingChatDeleteId=id;
+  const modal=document.getElementById('mpChatDeleteConfirm');
+  if(!modal)return;
+  modal.hidden=false;
+  requestAnimationFrame(()=>document.getElementById('mpChatDeleteCancel')?.focus());
+}
+function mpCloseChatDeleteConfirm(){
+  const modal=document.getElementById('mpChatDeleteConfirm');
+  if(modal)modal.hidden=true;
+  mpPendingChatDeleteId='';
+}
+function mpConfirmChatDelete(){
+  const messageId=mpPendingChatDeleteId;
+  if(!messageId)return;
+  if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){
+    toast('اتصال الفصل غير متاح، لم تُحذف الرسالة.');
+    return;
+  }
+  try{
+    multiplayerSocket.send(JSON.stringify({type:'chat-delete',messageId}));
+    mpCloseChatDeleteConfirm();
+    toast('جارٍ حذف الرسالة من المحادثة…');
+  }catch{toast('تعذر إرسال طلب حذف الرسالة');}
+}
+function mpRemoveChatMessage(data){
+  const host=document.getElementById('mpChatMessages');if(!host)return;
+  const messageId=String(data.messageId||'');
+  if(!messageId)return;
+  const item=[...host.querySelectorAll('.mpChatMessage')].find(node=>node.dataset.messageId===messageId);
+  if(!item)return;
+  mpChatReactionState.delete(messageId);
+  item.classList.add('mpChatMessageRemoving');
+  setTimeout(()=>{
+    item.remove();
+    if(!host.querySelector('.mpChatMessage'))host.innerHTML='<div class="mpChatEmpty">لا توجد رسائل في المحادثة الآن.</div>';
+  },160);
 }
 function mpClearChatMessages(){
   const host=document.getElementById('mpChatMessages');if(!host)return;
@@ -1691,6 +1828,9 @@ function mpSendReaction(emoji){
   document.getElementById('mpChatToggle')?.addEventListener('click',()=>{if(document.getElementById('mpChatPanel')?.classList.contains('on'))document.getElementById('mpChatPanel')?.classList.remove('on');else mpOpenChatPanel();});
   document.getElementById('mpChatEdgeNotice')?.addEventListener('click',mpOpenChatPanel);
   document.getElementById('mpChatClose')?.addEventListener('click',()=>document.getElementById('mpChatPanel')?.classList.remove('on'));
+  document.getElementById('mpChatDeleteCancel')?.addEventListener('click',mpCloseChatDeleteConfirm);
+  document.getElementById('mpChatDeleteYes')?.addEventListener('click',mpConfirmChatDelete);
+  document.getElementById('mpChatDeleteConfirm')?.addEventListener('click',event=>{if(event.target.id==='mpChatDeleteConfirm')mpCloseChatDeleteConfirm();});
   document.addEventListener('click',event=>{
     if(!event.target.closest?.('.mpChatMessageActions'))mpCloseChatReactionPickers(null);
   });
@@ -4294,6 +4434,7 @@ function teacherControlsInit(){
 try{mpInitExitExperience();}catch(error){console.error('[ZOOM LIBRARY] Exit init error:',error);}
 try{teacherControlsInit();}catch(error){console.error('[ZOOM LIBRARY] Teacher controls init error:',error);}
 try{initStudentPasswordModal();}catch(error){console.error('[ZOOM LIBRARY] Student password init error:',error);}
+try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[ZOOM LIBRARY] Media/participants init error:',error);}
 
 </script><script>
 (function(){
