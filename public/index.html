@@ -963,7 +963,7 @@
 <div class="mpEmojiPicker" id="mpEmojiPicker"><button type="button">😂</button><button type="button">❤️</button><button type="button">👏</button><button type="button">🔥</button><button type="button">👍</button><button type="button">😮</button><button type="button">🎉</button><button type="button">😎</button><button type="button">🤔</button><button type="button">💯</button><button type="button">🥳</button><button type="button">🙌</button></div>
 <div class="mpReactionLayer" id="mpReactionLayer" aria-hidden="true"></div>
 <button type="button" id="mpChatEdgeNotice" class="mpChatEdgeNotice" aria-label="فتح الرسائل"><span class="mpChatEdgeDot"></span><strong>الرسائل</strong><b id="mpChatUnreadCount">0</b></button>
-<section class="mpChatPanel" id="mpChatPanel"><header><strong>💬 شات الفصل</strong><button type="button" id="mpChatClose">×</button></header><div class="mpChatMessages" id="mpChatMessages"><div class="mpChatEmpty">ابدأ المحادثة مع الموجودين في الفصل.</div></div><form id="mpChatForm"><input id="mpChatInput" maxlength="280" autocomplete="off" placeholder="اكتب رسالة..." /><button type="submit">إرسال</button></form></section>
+<section class="mpChatPanel" id="mpChatPanel" role="dialog" aria-label="شات الفصل"><header class="mpChatHeader"><div class="mpChatHeaderIdentity"><span class="mpChatGroupAvatar" aria-hidden="true">👥</span><span class="mpChatHeaderText"><strong>مجموعة الفصل</strong><small>محادثة مباشرة بين الموجودين</small></span></div><button type="button" id="mpChatClose" aria-label="إغلاق الشات" title="إغلاق الشات">×</button></header><div class="mpChatMessages" id="mpChatMessages" role="log" aria-live="polite" aria-relevant="additions"><div class="mpChatEmpty">👋<br>ابدأ المحادثة مع الموجودين في الفصل.</div></div><form id="mpChatForm"><input id="mpChatInput" type="text" maxlength="280" autocomplete="off" enterkeyhint="send" placeholder="اكتب رسالة..." aria-label="اكتب رسالة" /><button type="submit" aria-label="إرسال الرسالة" title="إرسال">➤</button></form></section>
 
 <div id="mpMediaDock"><div id="mpMediaTiles"></div></div>
 <div class="hint">مكتبة ZOOM LIBRARY　•　W A S D / الأسهم　•　اقترب من اللافتة واضغط E للسبورة</div><div class="pad" id="pad"><button class="up" data-dir="up">▲</button><button class="down" data-dir="down">▼</button><button class="left" data-dir="left">◀</button><button class="right" data-dir="right">▶</button></div><div class="toast" id="toast">مرحبًا بك في مكتبة زووم!</div>
@@ -1535,12 +1535,16 @@ function mpAppendChatMessage(data){
   const head=document.createElement('div');head.className='mpChatMessageHead';
   const avatar=document.createElement('span');avatar.className='mpChatAvatar';mpSetCharacterPreview(avatar,data.avatar||'red');
   const meta=document.createElement('span');meta.className='mpChatMessageMeta';
-  const name=document.createElement('b');name.textContent=(data.name||'لاعب')+(mine?' • أنت':'');
+  const name=document.createElement('b');name.textContent=String(data.name||'لاعب').slice(0,32);
+  meta.append(name);head.append(avatar,meta);
+  const body=document.createElement('span');body.className='mpChatMessageBody';body.textContent=String(data.message||'').slice(0,280);
+  const footer=document.createElement('span');footer.className='mpChatFooter';
   const stamp=document.createElement('time');stamp.className='mpChatTime';
   const date=new Date(Number(data.sentAt)||Date.now());stamp.dateTime=date.toISOString();stamp.textContent=date.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
-  meta.append(name,stamp);head.append(avatar,meta);
-  const body=document.createElement('span');body.className='mpChatMessageBody';body.textContent=String(data.message||'').slice(0,280);
-  item.append(head,body);host.appendChild(item);while(host.children.length>80)host.firstElementChild.remove();host.scrollTop=host.scrollHeight;
+  footer.append(stamp);
+  item.append(head,body,footer);host.appendChild(item);
+  while(host.children.length>80)host.firstElementChild.remove();
+  host.scrollTop=host.scrollHeight;
   if(!mine&&!document.getElementById('mpChatPanel')?.classList.contains('on'))mpSetChatUnread(mpChatUnreadCount+1);
 }
 function mpClearChatMessages(){
@@ -3334,6 +3338,107 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 .mpPersonMediaIcon{overflow:visible!important}
 .mpPersonMediaIcon .mpMediaGlyph{position:relative;z-index:1;display:block}
 
+
+/* ZOOM LIBRARY — WhatsApp-inspired classroom group chat */
+.mpChatPanel{
+ width:min(420px,calc(100vw - 22px))!important;
+ height:min(540px,64dvh)!important;
+ min-height:300px!important;
+ border:1px solid #2b3a42!important;border-radius:18px!important;
+ background:#0b141a!important;color:#e9edef!important;
+ box-shadow:0 24px 70px #000d!important;overflow:hidden!important
+}
+.mpChatPanel>header.mpChatHeader{
+ height:68px!important;flex:0 0 68px!important;padding:0 14px!important;
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ background:#202c33!important;border:0!important;border-bottom:1px solid #2d3a42!important;
+}
+.mpChatHeaderIdentity{display:flex;align-items:center;gap:11px;min-width:0}
+.mpChatGroupAvatar{
+ width:43px;height:43px;flex:none;display:grid;place-items:center;
+ border-radius:50%;background:#34434b;color:#e9edef;font-size:21px;
+ box-shadow:inset 0 0 0 1px #ffffff12
+}
+.mpChatHeaderText{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mpChatHeaderText strong{font:700 14px Tahoma,Arial,sans-serif;color:#e9edef}
+.mpChatHeaderText small{font:10px Tahoma,Arial,sans-serif;color:#aebac1}
+.mpChatPanel>header.mpChatHeader button{
+ width:34px;height:34px;border-radius:50%;background:transparent;color:#aebac1;
+ font-size:24px;display:grid;place-items:center
+}
+.mpChatPanel>header.mpChatHeader button:hover{background:#ffffff12;color:#fff}
+.mpChatMessages{
+ direction:ltr!important;flex:1;min-height:0;overflow:auto!important;
+ padding:16px 13px!important;gap:9px!important;
+ background-color:#0b141a!important;
+ background-image:radial-gradient(#ffffff08 .7px,transparent .8px),linear-gradient(135deg,#0b141a,#101b22)!important;
+ background-size:18px 18px,100% 100%!important;
+ scroll-behavior:smooth!important;overscroll-behavior:contain
+}
+.mpChatMessage{
+ direction:rtl!important;align-self:flex-start;display:flex!important;flex-direction:column;gap:4px;
+ width:fit-content;max-width:86%;padding:8px 10px 6px!important;margin:0!important;
+ border:0!important;border-radius:12px 12px 12px 4px!important;
+ background:#202c33!important;color:#e9edef!important;box-shadow:0 1px 1px #0004!important;
+ animation:mpChatIn .16s ease both
+}
+.mpChatMessage.mine{
+ align-self:flex-end!important;border:0!important;
+ border-radius:12px 12px 4px 12px!important;background:#005c4b!important
+}
+.mpChatMessageHead{display:flex;align-items:center;gap:7px;min-width:0;margin-bottom:1px}
+.mpChatAvatar{
+ width:23px;height:23px;flex:none;border:0!important;border-radius:50%!important;
+ background-color:#34434b;background-repeat:no-repeat;background-position:center top;background-size:23px 178px
+}
+.mpChatMessageMeta{display:flex;flex-direction:column;gap:0;min-width:0}
+.mpChatMessage b{
+ display:block;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ color:#53bdeb!important;font:700 10px Tahoma!important;margin:0!important
+}
+.mpChatMessage.mine .mpChatMessageHead{display:none!important}
+.mpChatMessageBody{
+ display:block;color:#e9edef!important;font:12px/1.75 Tahoma,Arial,sans-serif!important;
+ overflow-wrap:anywhere;white-space:pre-wrap
+}
+.mpChatFooter{display:flex;align-items:center;justify-content:flex-end;min-height:12px;margin-top:1px}
+.mpChatTime{font:9px Tahoma!important;color:#aebac1!important;white-space:nowrap}
+.mpChatMessage.mine .mpChatTime{color:#a8d5c8!important}
+#mpChatForm{
+ flex:none;display:flex;align-items:center;gap:9px;padding:10px 12px!important;
+ background:#202c33!important;border:0!important;border-top:1px solid #2b3941!important
+}
+#mpChatInput{
+ min-width:0;min-height:43px;flex:1;padding:11px 15px!important;
+ border:0!important;border-radius:24px!important;background:#2a3942!important;
+ color:#e9edef!important;font:12px Tahoma!important;outline:none
+}
+#mpChatInput::placeholder{color:#aebac1}
+#mpChatInput:focus{border:0!important;box-shadow:0 0 0 2px #00a88455!important}
+#mpChatInput:disabled{opacity:.55;cursor:not-allowed}
+#mpChatForm button{
+ width:43px;min-width:43px;height:43px;min-height:43px;padding:0!important;
+ display:grid;place-items:center;border:0!important;border-radius:50%!important;
+ background:#00a884!important;color:#062d25!important;font:900 20px Arial!important;
+ box-shadow:0 2px 7px #0004!important;transform:rotate(180deg)
+}
+#mpChatForm button:disabled{opacity:.45;cursor:not-allowed}
+.mpChatEmpty{
+ align-self:center;max-width:90%;margin:auto;padding:16px 18px!important;
+ border:1px solid #33434b!important;border-radius:14px!important;
+ background:#18232a!important;color:#aebac1!important;
+ font:11px/1.9 Tahoma!important;text-align:center
+}
+@media(max-width:760px){
+ .mpChatPanel{
+  left:50%!important;right:auto!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
+  transform:translateX(-50%)!important;width:calc(100vw - 18px)!important;
+  height:min(520px,62dvh)!important;max-height:62dvh!important;border-radius:18px!important
+ }
+ .mpChatMessages{padding:12px 9px!important}
+ .mpChatMessage{max-width:91%}
+ #mpChatForm{padding:9px!important}
+}
 </style><img src="${png}" onload="window.print()"></html>`);win.document.close();}
 
 // Quick popovers: pen settings, searchable emoji tray, and a visual icon legend.
