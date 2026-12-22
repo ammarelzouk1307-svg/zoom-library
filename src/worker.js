@@ -1121,6 +1121,19 @@ export class GameRoom extends DurableObject {
       return;
     }
 
+    if (data?.type === "chat-delete") {
+      const messageId = String(data.messageId || "").replace(/[^a-zA-Z0-9:_-]/g, "").slice(0, 120);
+      // A participant can delete only a message whose sender ID is their own.
+      if (!messageId || !messageId.startsWith(`${current.id}:`)) return;
+      this.broadcast({
+        type: "chat-delete",
+        messageId,
+        fromId: current.id,
+        deletedAt: Date.now(),
+      });
+      return;
+    }
+
     if (data?.type === "reaction") {
       const emoji = cleanText(data.emoji, 8);
 
