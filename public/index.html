@@ -1042,6 +1042,18 @@
     <div class="studentPasswordActions"><button type="button" id="studentPasswordCancel">إلغاء</button><button class="primary" type="submit">دخول الفصل</button></div>
   </form>
 </div>
+<div id="entryMediaPermissionModal" class="entryMediaPermissionModal" hidden role="dialog" aria-modal="true" aria-labelledby="entryMediaPermissionTitle">
+  <div class="entryMediaPermissionCard">
+    <div class="entryMediaPermissionIcon">🎙️📷</div>
+    <h2 id="entryMediaPermissionTitle">السماح بالميك والكاميرا؟</h2>
+    <p>قبل دخول الفصل، اطلب إذن المتصفح لتشغيل الميك والكاميرا. لن يتم تشغيلهما إلا بعد موافقتك.</p>
+    <div id="entryMediaPermissionStatus" class="entryMediaPermissionStatus" aria-live="polite">اضغط «السماح» ليطلب المتصفح الإذن.</div>
+    <div class="entryMediaPermissionActions">
+      <button type="button" id="entryMediaAllow">السماح للميك والكاميرا</button>
+      <button type="button" id="entryMediaSkip">الدخول بدون تشغيلهما</button>
+    </div>
+  </div>
+</div>
 <div class="topbar"><div class="brand">📚 <b>ZOOM LIBRARY</b></div><div class="mpStatus" id="mpStatus"><span class="mpLed" id="mpLed"></span><span class="mpStatusText" id="mpStatusText">غير متصل</span><b class="mpCount" id="mpCount">1</b></div><div class="tools"><button class="tool" id="full" type="button" title="تكبير الشاشة" aria-label="تكبير الشاشة">⛶</button><button class="tool exitTool" id="exitRoomButton" type="button" title="الخروج من الفصل" aria-label="الخروج من الفصل">🚪</button></div></div>
 <div id="mpParticipants" aria-label="المتصلون في الفصل"><div class="mpPanelHead" id="mpParticipantsDrag"><strong>المتصلون</strong><span id="mpPanelCount">1 شخص</span><button type="button" id="mpParticipantsHide" aria-label="إخفاء قائمة المتصلين" title="إخفاء القائمة">−</button></div><div id="mpParticipantsList"></div></div><button type="button" id="mpParticipantsShow" hidden aria-label="إظهار قائمة المتصلين" title="إظهار المتصلين">👥</button>
 <div class="mpSocialBar" id="mpSocialBar" aria-label="أدوات التفاعل">
@@ -2540,6 +2552,70 @@ function initStudentPasswordModal(){
     if(event.target.id==='studentPasswordModal')finishStudentPassword(null);
   });
 }
+let mpEntryPermissionPending=false;
+function mpAskEntryMediaPermission(){
+ const modal=document.getElementById('entryMediaPermissionModal');
+ const allowButton=document.getElementById('entryMediaAllow');
+ const skipButton=document.getElementById('entryMediaSkip');
+ const status=document.getElementById('entryMediaPermissionStatus');
+ if(!modal||!allowButton||!skipButton)return Promise.resolve(null);
+ if(mpEntryPermissionPending)return Promise.resolve(null);
+ mpEntryPermissionPending=true;
+ modal.hidden=false;
+ modal.setAttribute('aria-hidden','false');
+ if(status)status.textContent='المتصفح سيعرض نافذة الإذن بعد الضغط على زر السماح.';
+ allowButton.disabled=false;
+ allowButton.textContent='السماح للميك والكاميرا';
+ return new Promise(resolve=>{
+  let settled=false;
+  const finish=stream=>{
+   if(settled)return;
+   settled=true;
+   allowButton.onclick=null;skipButton.onclick=null;
+   modal.hidden=true;modal.setAttribute('aria-hidden','true');
+   mpEntryPermissionPending=false;
+   if(stream){
+    localMediaStream=stream;
+    localAudioOn=stream.getAudioTracks().some(track=>track.readyState==='live');
+    localVideoOn=stream.getVideoTracks().some(track=>track.readyState==='live');
+   }else{
+    for(const track of localMediaStream?.getTracks?.()||[])track.stop();
+    localMediaStream=null;localAudioOn=false;localVideoOn=false;
+   }
+   try{mpUpdateMediaButtons();}catch(_){}
+   resolve(stream||null);
+  };
+  skipButton.onclick=event=>{
+   event.preventDefault();
+   finish(null);
+  };
+  allowButton.onclick=async event=>{
+   event.preventDefault();
+   if(allowButton.disabled)return;
+   allowButton.disabled=true;
+   allowButton.textContent='جارٍ طلب الإذن…';
+   if(status)status.textContent='اسمح للمتصفح باستخدام الميك والكاميرا من النافذة التي ستظهر.';
+   try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('المتصفح أو الرابط لا يدعم طلب إذن الميك والكاميرا.');
+    const stream=await navigator.mediaDevices.getUserMedia({
+     audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
+     video:{width:{ideal:640},height:{ideal:360},frameRate:{ideal:20,max:24},facingMode:'user'}
+    });
+    finish(stream);
+   }catch(error){
+    allowButton.disabled=false;
+    allowButton.textContent='إعادة طلب السماح';
+    const message=error?.name==='NotAllowedError'
+      ?'لم يتم السماح. غيّر إذن الميك والكاميرا من إعدادات الموقع أو ادخل بدونهما.'
+      :error?.name==='NotFoundError'
+      ?'لم يتم العثور على ميك أو كاميرا متصلين. يمكنك الدخول بدونهما.'
+      :'تعذر تشغيل الميك والكاميرا. يمكنك إعادة المحاولة أو الدخول بدونهما.';
+    if(status)status.textContent=message;
+   }
+  };
+  requestAnimationFrame(()=>allowButton.focus());
+ });
+}
 async function portalVerifyAndEnterRoom(room,role,button){
   const rawCode=String(room?.code||'').trim();
   if(!rawCode){toast('كود الفصل غير موجود. حدّث قائمة الفصول وجرب مرة أخرى.');return;}
@@ -2586,6 +2662,9 @@ async function portalVerifyAndEnterRoom(room,role,button){
     }
     if(!checked.response.ok||!checked.data?.ok)throw new Error(checked.data?.error||'تعذر التحقق من الفصل.');
     pendingJoin={role,code,title:room?.title||checked.data.room?.title||'فصل زووم',ownerToken,password:roomPassword};
+    // Ask for camera/microphone access while keeping the user in control.
+    // The browser prompt is triggered by the explicit Allow button click.
+    await mpAskEntryMediaPermission();
     multiplayerManualClose=false;multiplayerEverConnected=false;multiplayerReconnectDelay=1800;
     clearTimeout(multiplayerReconnectTimer);
     try{begin();}
@@ -3925,6 +4004,97 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 .mpChatReactionChip.mine{background:#075e50!important;border-color:#26a889!important;color:#fff!important}
 .mpChatMessage.mine .mpChatReactionChip{background:#064f43!important}
 .mpChatMessage.mine .mpChatReactionChip.mine{background:#08735c!important;border-color:#73d8b7!important}
+
+/* FINAL FIX — one always-visible red slash for muted media buttons */
+#mpSocialBar button.mpMediaAction{
+ position:relative!important;isolation:isolate!important;overflow:visible!important
+}
+#mpSocialBar button.mpMediaAction::before,
+#mpSocialBar button.mpMediaAction::after{
+ content:none!important;display:none!important
+}
+#mpSocialBar button.mpMediaAction .mpMediaGlyph{
+ position:relative!important;z-index:1!important
+}
+#mpSocialBar button.mpMediaAction .mpMediaSlash:not([hidden]){
+ display:block!important;visibility:visible!important;opacity:1!important;
+ position:absolute!important;left:50%!important;top:50%!important;
+ width:39px!important;height:4px!important;z-index:2147483647!important;
+ transform:translate(-50%,-50%) rotate(-48deg)!important;
+ border:1px solid #650819!important;border-radius:8px!important;
+ background:#ff1538!important;
+ box-shadow:0 0 0 1px #fff,0 1px 5px #000e,0 0 12px #ff1538!important;
+ pointer-events:none!important
+}
+#mpSocialBar button.mpMediaAction .mpMediaSlash[hidden]{display:none!important}
+#mpParticipants .mpPersonMediaIcon::before,
+#mpParticipants .mpPersonMediaIcon::after{content:none!important;display:none!important}
+#mpParticipants .mpPersonMediaIcon .mpMediaSlash:not([hidden]){
+ display:block!important;position:absolute!important;left:50%!important;top:50%!important;
+ width:20px!important;height:3px!important;z-index:50!important;
+ transform:translate(-50%,-50%) rotate(-48deg)!important;
+ border:1px solid #650819!important;border-radius:6px!important;
+ background:#ff1538!important;box-shadow:0 0 0 1px #fff,0 1px 4px #000c!important;
+ pointer-events:none!important
+}
+#mpParticipants .mpPersonMediaIcon .mpMediaSlash[hidden]{display:none!important}
+
+/* WhatsApp RTL message layout: outgoing bubbles on the right, incoming on the left. */
+#mpChatMessages{direction:ltr!important;align-items:stretch!important}
+#mpChatMessages .mpChatMessage{
+ direction:rtl!important;text-align:right!important;
+ margin-right:auto!important;margin-left:0!important;
+}
+#mpChatMessages .mpChatMessage.mine{
+ align-self:flex-end!important;margin-left:auto!important;margin-right:0!important;
+ text-align:right!important
+}
+#mpChatMessages .mpChatMessageBody{
+ direction:rtl!important;text-align:right!important;unicode-bidi:plaintext!important
+}
+#mpChatMessages .mpChatMessageHead,
+#mpChatMessages .mpChatFooter,
+#mpChatMessages .mpChatReactionSummary{
+ direction:rtl!important
+}
+
+/* Entry permission prompt for microphone and camera. */
+.entryMediaPermissionModal{
+ position:fixed!important;inset:0!important;z-index:2147483647!important;
+ display:grid!important;place-items:center!important;padding:16px!important;
+ background:#06101ddf!important;backdrop-filter:blur(8px)!important;direction:rtl!important
+}
+.entryMediaPermissionModal[hidden]{display:none!important}
+.entryMediaPermissionCard{
+ width:min(420px,calc(100vw - 28px))!important;padding:25px 23px!important;
+ border:1px solid #60c8c4!important;border-radius:22px!important;
+ background:linear-gradient(150deg,#172a49,#24335b 58%,#3a285c)!important;
+ color:#f8fbff!important;text-align:center!important;
+ box-shadow:0 25px 80px #000c,0 0 35px #48c9c333!important
+}
+.entryMediaPermissionIcon{
+ width:65px;height:65px;margin:0 auto 13px;display:grid;place-items:center;
+ border-radius:19px;background:linear-gradient(135deg,#0e9488,#4b68ba);
+ font-size:26px;box-shadow:0 8px 20px #02061766
+}
+.entryMediaPermissionCard h2{margin:0 0 9px!important;color:#fff!important;font:800 19px Tahoma!important}
+.entryMediaPermissionCard p{margin:0 0 13px!important;color:#d1def5!important;font:12px/1.9 Tahoma!important}
+.entryMediaPermissionStatus{
+ min-height:37px;padding:8px 10px;margin:0 0 13px;border:1px solid #ffffff1f;
+ border-radius:10px;background:#ffffff0b;color:#bcebe2;font:11px/1.7 Tahoma!important
+}
+.entryMediaPermissionActions{display:flex;flex-direction:column;gap:8px}
+.entryMediaPermissionActions button{
+ min-height:43px;padding:10px 13px;border:1px solid #78e8d4;border-radius:12px;
+ background:linear-gradient(135deg,#16a58f,#2478b5 70%,#6752b6);
+ color:#fff;font:800 12px Tahoma;box-shadow:0 7px 18px #02061766
+}
+.entryMediaPermissionActions #entryMediaSkip{
+ border-color:#93a5c733;background:#ffffff0d;color:#e0e9f8;box-shadow:none
+}
+.entryMediaPermissionActions button:disabled{opacity:.6;cursor:wait}
+@media(max-width:520px){.entryMediaPermissionCard{padding:21px 16px!important}.entryMediaPermissionCard h2{font-size:17px!important}}
+
 </style><img src="${png}" onload="window.print()"></html>`);win.document.close();}
 
 // Quick popovers: pen settings, searchable emoji tray, and a visual icon legend.
@@ -4282,12 +4452,21 @@ function mpHideExitOverlay(){
 }
 function mpShowExitConfirm(){
  if(mpExitInProgress)return;
- const overlay=document.getElementById('zoomExitOverlay'),confirmCard=document.getElementById('zoomExitConfirm'),scene=document.getElementById('zoomExitScene');
- if(!overlay||!confirmCard||!scene){toast('تعذر فتح نافذة الخروج. حدّث الصفحة وجرب مرة أخرى.');return;}
- confirmCard.hidden=false;scene.hidden=true;
+ const overlay=document.getElementById('zoomExitOverlay');
+ const confirmCard=document.getElementById('zoomExitConfirm');
+ const scene=document.getElementById('zoomExitScene');
+ // The confirmation does not depend on the optional exit animation scene.
+ if(!overlay||!confirmCard){toast('تعذر فتح نافذة تأكيد الخروج.');return;}
+ confirmCard.hidden=false;
+ if(scene)scene.hidden=true;
  overlay.hidden=false;
- overlay.setAttribute('aria-hidden','false');overlay.classList.remove('playing');
- document.getElementById('zoomExitCancel')?.focus();
+ overlay.removeAttribute('hidden');
+ overlay.setAttribute('aria-hidden','false');
+ overlay.classList.remove('playing');
+ overlay.style.display='grid';
+ overlay.style.visibility='visible';
+ overlay.style.pointerEvents='auto';
+ requestAnimationFrame(()=>document.getElementById('zoomExitCancel')?.focus());
 }
 function mpRestorePortalHome(){
  // Stop all classroom-only layers before exposing the portal again.
@@ -4400,24 +4579,31 @@ function mpLeaveRoom(){
 function mpInitExitExperience(){
  const overlay=document.getElementById('zoomExitOverlay');
  if(!overlay){console.error('[ZOOM LIBRARY] Static exit overlay is missing');return;}
- // Publish the handlers before any other optional UI initializer runs.
  window.mpLeaveRoom=mpLeaveRoom;
  window.mpShowExitConfirm=mpShowExitConfirm;
  window.mpHideExitOverlay=mpHideExitOverlay;
  window.mpPlayExitAnimation=mpPlayExitAnimation;
- const openExit=(event)=>{event.preventDefault();event.stopPropagation();if(!mpExitInProgress)mpShowExitConfirm();};
+ // Assign direct handlers so a later UI initializer cannot swallow the exit click.
  ['exitRoomButton','doorExitPrompt','boardExitRoomButton'].forEach(id=>{
-  document.getElementById(id)?.addEventListener('click',openExit);
+  const button=document.getElementById(id);
+  if(button)button.onclick=event=>{
+   event.preventDefault();event.stopPropagation();
+   if(!mpExitInProgress)mpShowExitConfirm();
+  };
  });
- document.getElementById('zoomExitCancel')?.addEventListener('click',event=>{
+ const cancel=document.getElementById('zoomExitCancel');
+ if(cancel)cancel.onclick=event=>{
   event.preventDefault();event.stopPropagation();
   if(!mpExitInProgress)mpHideExitOverlay();
- });
- document.getElementById('zoomExitYes')?.addEventListener('click',event=>{
+ };
+ const yes=document.getElementById('zoomExitYes');
+ if(yes)yes.onclick=event=>{
   event.preventDefault();event.stopPropagation();
   mpPlayExitAnimation();
- });
- overlay.addEventListener('click',event=>{if(event.target===overlay&&!mpExitInProgress)mpHideExitOverlay();});
+ };
+ overlay.onclick=event=>{
+  if(event.target===overlay&&!mpExitInProgress)mpHideExitOverlay();
+ };
  document.addEventListener('keydown',event=>{
   if(overlay.hidden)return;
   if(mpExitInProgress){event.preventDefault();event.stopPropagation();return;}
