@@ -1379,8 +1379,14 @@ function mpRenderParticipants(){
     if(person.handRaised){const hand=document.createElement('span');hand.className='mpHandRaisedBadge';hand.textContent=' ✋';hand.title='طلب التحدث';name.appendChild(hand);}
     const role=document.createElement('small');role.textContent=person.role==='teacher'?'مدرّس':'طالب';
     const media=document.createElement('span');media.className='mpPersonMediaStatus';
-    const mic=document.createElement('span');mic.className='mpPersonMediaIcon'+(person.audio?' on':' off');mic.textContent='🎙️';mic.title=person.audio?'المايك مفتوح':(person.audioLocked?'المايك مقفول من المدرّس':'المايك مغلق');
-    const cam=document.createElement('span');cam.className='mpPersonMediaIcon'+(person.video?' on':' off');cam.textContent='📷';cam.title=person.video?'الكاميرا مفتوحة':(person.videoLocked?'الكاميرا مقفولة من المدرّس':'الكاميرا مغلقة');
+    const mic=document.createElement('span');mic.className='mpPersonMediaIcon'+(person.audio?' on':' off');mic.title=person.audio?'المايك مفتوح':(person.audioLocked?'المايك مقفول من المدرّس':'المايك مغلق');
+    const micGlyph=document.createElement('span');micGlyph.className='mpMediaGlyph';micGlyph.textContent='🎙️';
+    const micSlash=document.createElement('span');micSlash.className='mpMediaSlash';micSlash.setAttribute('aria-hidden','true');micSlash.hidden=!!person.audio;
+    mic.append(micGlyph,micSlash);
+    const cam=document.createElement('span');cam.className='mpPersonMediaIcon'+(person.video?' on':' off');cam.title=person.video?'الكاميرا مفتوحة':(person.videoLocked?'الكاميرا مقفولة من المدرّس':'الكاميرا مغلقة');
+    const camGlyph=document.createElement('span');camGlyph.className='mpMediaGlyph';camGlyph.textContent='📷';
+    const camSlash=document.createElement('span');camSlash.className='mpMediaSlash';camSlash.setAttribute('aria-hidden','true');camSlash.hidden=!!person.video;
+    cam.append(camGlyph,camSlash);
     media.append(mic,cam);details.append(name,role,media);
     const dot=document.createElement('i');dot.className='mpPersonDot';
     row.append(avatar,details,dot);
@@ -2359,16 +2365,18 @@ function mpUpdateMediaButtons(){
   if(mic){
     const locked=!!localMediaPolicy.audioLocked&&!localAudioOn;
     mic.classList.toggle('active',localAudioOn);mic.classList.toggle('is-off',!localAudioOn);mic.disabled=locked;
-    mic.textContent='🎙️';mic.title=locked?'المايك ممنوع من المدرّس':(localAudioOn?'إغلاق المايك':'تشغيل المايك');
+    mic.innerHTML='<span class="mpMediaGlyph">🎙️</span><span class="mpMediaSlash" aria-hidden="true"'+(localAudioOn?' hidden':'')+'></span>';
+    mic.title=locked?'المايك ممنوع من المدرّس':(localAudioOn?'إغلاق المايك':'تشغيل المايك');
     mic.setAttribute('aria-label',mic.title);mic.setAttribute('aria-pressed',String(!!localAudioOn));
-    mpRenderParticipants();
   }
   if(cam){
     const locked=!!localMediaPolicy.videoLocked&&!localVideoOn;
     cam.classList.toggle('active',localVideoOn);cam.classList.toggle('is-off',!localVideoOn);cam.disabled=locked;
-    cam.textContent='📷';cam.title=locked?'الكاميرا ممنوعة من المدرّس':(localVideoOn?'إغلاق الكاميرا':'تشغيل الكاميرا');
+    cam.innerHTML='<span class="mpMediaGlyph">📷</span><span class="mpMediaSlash" aria-hidden="true"'+(localVideoOn?' hidden':'')+'></span>';
+    cam.title=locked?'الكاميرا ممنوعة من المدرّس':(localVideoOn?'إغلاق الكاميرا':'تشغيل الكاميرا');
     cam.setAttribute('aria-label',cam.title);cam.setAttribute('aria-pressed',String(!!localVideoOn));
   }
+  mpRenderParticipants();
 }
 function mpSendMediaState(){
   if(multiplayerSocket?.readyState===WebSocket.OPEN)try{multiplayerSocket.send(JSON.stringify({type:'media-state',audio:localAudioOn,video:localVideoOn}));}catch{}
@@ -3280,6 +3288,51 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
  .mpChatMessage{max-width:94%}
  .mpChatMessageBody{font-size:11px}
 }
+
+
+/* ZOOM LIBRARY — keep attendance visible above the whiteboard */
+#game:has(#whiteboardModal.on) #mpParticipants{
+ position:fixed!important;z-index:2147483003!important;
+ top:72px!important;left:12px!important;right:auto!important;
+ width:min(205px,28vw)!important;height:min(260px,42dvh)!important;
+ min-width:160px!important;max-width:calc(100vw - 24px)!important;
+ max-height:calc(100dvh - 90px)!important;resize:none!important;
+ display:flex!important;visibility:visible!important;opacity:1!important;
+ pointer-events:auto!important;
+}
+#game:has(#whiteboardModal.on) #mpParticipantsList{overflow:auto!important;overscroll-behavior:contain}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead{cursor:default}
+@media(max-width:760px){
+ #game:has(#whiteboardModal.on) #mpParticipants{
+  top:58px!important;left:6px!important;right:auto!important;
+  width:min(154px,43vw)!important;height:min(185px,32dvh)!important;
+  min-width:132px!important;max-width:calc(100vw - 12px)!important;
+  max-height:calc(100dvh - 72px)!important
+ }
+ #game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead{height:30px!important;flex-basis:30px!important;padding:0 7px!important;font-size:10px!important}
+ #game:has(#whiteboardModal.on) #mpParticipants .mpPersonRow{gap:5px;padding:4px!important}
+ #game:has(#whiteboardModal.on) #mpParticipants .mpPersonAvatar{width:29px;height:29px;background-size:29px 225px}
+ #game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails b{font-size:9px}
+ #game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails small{font-size:8px}
+}
+
+/* Use a real overlay element for the crossed-out mic/camera state. */
+.mpMediaAction{position:relative!important;overflow:visible!important}
+.mpMediaAction .mpMediaGlyph{position:relative;z-index:1;display:block;line-height:1}
+.mpMediaAction .mpMediaSlash,
+.mpPersonMediaIcon .mpMediaSlash{
+ display:block;position:absolute;left:50%;top:50%;z-index:4;
+ transform:translate(-50%,-50%) rotate(-47deg);
+ border:1px solid #31070d;border-radius:5px;
+ background:linear-gradient(90deg,#ff394f,#ff7884);
+ box-shadow:0 1px 4px #000c,0 0 2px #fff8;
+ pointer-events:none
+}
+.mpMediaAction .mpMediaSlash{width:32px;height:3px}
+.mpPersonMediaIcon .mpMediaSlash{width:18px;height:2px}
+.mpMediaSlash[hidden]{display:none!important}
+.mpPersonMediaIcon{overflow:visible!important}
+.mpPersonMediaIcon .mpMediaGlyph{position:relative;z-index:1;display:block}
 
 </style><img src="${png}" onload="window.print()"></html>`);win.document.close();}
 
