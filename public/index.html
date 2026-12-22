@@ -1541,6 +1541,7 @@
         </div>
         <div class="boardViewport" id="boardViewport">
           <canvas id="boardCanvas" aria-label="مساحة السبورة"></canvas>
+          <button class="boardFloatingDelete" id="boardFloatingDelete" type="button" hidden title="مسح المحدد" aria-label="مسح المحدد">⌫ <span>مسح المحدد</span></button>
           <div id="boardLivePointers" class="boardLivePointers" aria-hidden="true"></div>
           <div class="boardCanvasHint">مساحة لا نهائية　•　أداة اليد أو Space مع السحب لتحريك الخريطة كلها　•　عجلة الماوس للتقريب</div>
           <div class="boardMiniMap" id="boardMiniMap"><canvas id="boardMiniMapCanvas" width="220" height="140"></canvas><span>MAP</span></div>
@@ -3607,7 +3608,7 @@ function boardNavigatePdfPage(delta){
  if(target)boardSwitchPage(target.id);
 }
 function boardSnapshot(){return JSON.stringify(boardItems);}
-function boardSetSelection(indices){boardMultiSelected=new Set(indices.filter(i=>Number.isInteger(i)&&i>=0&&i<boardItems.length));boardSelected=boardMultiSelected.size?[...boardMultiSelected].at(-1):-1;boardUpdateCount();}
+function boardSetSelection(indices){boardMultiSelected=new Set(indices.filter(i=>Number.isInteger(i)&&i>=0&&i<boardItems.length));boardSelected=boardMultiSelected.size?[...boardMultiSelected].at(-1):-1;boardUpdateCount();boardUpdateFloatingDelete();}
 function boardDeleteSelection(){
  const indexes=[...boardMultiSelected];if(!indexes.length&&boardSelected>=0)indexes.push(boardSelected);
  const valid=[...new Set(indexes)].filter(i=>i>=0&&i<boardItems.length&&!boardItems[i].locked).sort((a,b)=>b-a);
@@ -3752,6 +3753,27 @@ function boardDrawItem(ctx,item){
   ctx.restore();
 }
 function boardDrawSelection(ctx,item){const b=boardItemBounds(item);ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle='#347de0';ctx.lineWidth=1.5/boardZoom;ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.setLineDash([]);ctx.fillStyle='#347de0';[[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,5/boardZoom,0,Math.PI*2);ctx.fill();});ctx.restore();}
+function boardUpdateFloatingDelete(){
+  const button=document.getElementById('boardFloatingDelete');if(!button)return;
+  const indices=boardMultiSelected.size?[...boardMultiSelected]:(boardSelected>=0?[boardSelected]:[]);
+  const chosen=indices.map(index=>({index,item:boardItems[index]})).filter(entry=>entry.item&&!entry.item.hidden);
+  if(!boardOpen||!chosen.length||boardTextOverlay?.classList.contains('on')){button.hidden=true;return;}
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+  chosen.forEach(({item})=>{const box=boardItemBounds(item);left=Math.min(left,box.x);top=Math.min(top,box.y);right=Math.max(right,box.x+box.w);bottom=Math.max(bottom,box.y+box.h);});
+  button.hidden=false;
+  const canDelete=chosen.some(({item})=>!item.locked);
+  button.disabled=!canDelete;
+  button.title=canDelete?'مسح المحدد':'العنصر المحدد مقفول';
+  const width=button.getBoundingClientRect().width||118,height=button.getBoundingClientRect().height||36;
+  const viewWidth=boardViewport.clientWidth,viewHeight=boardViewport.clientHeight;
+  const centerX=boardPanX+((left+right)/2)*boardZoom;
+  const objectTop=boardPanY+top*boardZoom;
+  let x=centerX-width/2,y=objectTop-height-9;
+  if(y<6)y=objectTop+9;
+  x=Math.max(6,Math.min(Math.max(6,viewWidth-width-6),x));
+  y=Math.max(6,Math.min(Math.max(6,viewHeight-height-6),y));
+  button.style.left=x+'px';button.style.top=y+'px';
+}
 function boardRender(){
   if(!boardCanvas.width||!boardCanvas.height)return;const w=boardCanvas.width/boardDpr,h=boardCanvas.height/boardDpr;
   boardCtx.setTransform(1,0,0,1,0,0);boardCtx.clearRect(0,0,boardCanvas.width,boardCanvas.height);
@@ -3760,6 +3782,7 @@ function boardRender(){
   boardRenderMiniMap();
   if(boardCurrent)boardDrawItem(boardCtx,boardCurrent);
   if(boardGesture?.type==='lasso'&&boardGesture.end){const a=boardGesture.start,b=boardGesture.end,x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),ww=Math.abs(b.x-a.x),hh=Math.abs(b.y-a.y);boardCtx.save();boardCtx.setTransform(boardDpr*boardZoom,0,0,boardDpr*boardZoom,boardDpr*boardPanX,boardDpr*boardPanY);boardCtx.fillStyle='#3b82f61b';boardCtx.strokeStyle='#347de0';boardCtx.lineWidth=1.5/boardZoom;boardCtx.setLineDash([6/boardZoom,4/boardZoom]);boardCtx.fillRect(x,y,ww,hh);boardCtx.strokeRect(x,y,ww,hh);boardCtx.restore();}
+  boardUpdateFloatingDelete();
 }
 function boardLoadImage(item){
   if(!item.data||item._img?.naturalWidth)return;const img=new Image();img.onload=()=>boardRender();img.src=item.data;item._img=img;
@@ -3960,6 +3983,10 @@ document.getElementById('boardResetView').addEventListener('click',boardResizeTo
 document.getElementById('boardToggleGrid').addEventListener('click',()=>{boardGridVisible=!boardGridVisible;document.getElementById('boardToggleGrid').textContent=boardGridVisible?'◫ إخفاء النقط':'▦ إظهار النقط';boardUpdateGrid();});
 document.getElementById('boardDeleteSelected').addEventListener('click',boardDeleteSelection);
 document.getElementById('boardDeleteSelection').addEventListener('click',boardDeleteSelection);
+const boardFloatingDeleteButton=document.getElementById('boardFloatingDelete');
+boardFloatingDeleteButton?.addEventListener('pointerdown',event=>event.stopPropagation());
+boardFloatingDeleteButton?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();boardDeleteSelection();});
+if(boardTextOverlay&&'MutationObserver' in window)new MutationObserver(()=>boardUpdateFloatingDelete()).observe(boardTextOverlay,{attributes:true,attributeFilter:['class']});
 document.getElementById('boardClear').addEventListener('click',boardClearAll);
 document.getElementById('boardClearAll').addEventListener('click',boardClearAll);
 function boardSelectedShape(){const item=boardItems[boardSelected];return item&&item.type==='shape'?item:null;}
@@ -5898,5 +5925,14 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
 .teacherStopBreakFloating{display:block;margin:21px auto 0;padding:12px 20px;border:1px solid #ffb5a5;border-radius:12px;background:linear-gradient(135deg,#b83e36,#7d211e);color:#fff;font:900 13px Tahoma;box-shadow:0 8px 25px #0008;cursor:pointer;pointer-events:auto;transition:transform .18s,filter .18s}
 .teacherStopBreakFloating:hover{transform:translateY(-2px);filter:brightness(1.12)}
 .teacherStopBreakFloating[hidden]{display:none!important}
+</style>
+<style id="boardFloatingDeleteStyles">
+.boardFloatingDelete{position:absolute;z-index:19;display:flex;align-items:center;justify-content:center;gap:7px;min-width:116px;height:36px;padding:0 12px;border:1px solid #fecaca;border-radius:11px;background:linear-gradient(135deg,#fff,#fff1f2);color:#be123c;box-shadow:0 7px 22px #9f123933,0 2px 6px #0f172a18;font:900 11px Tahoma,Arial,sans-serif;cursor:pointer;white-space:nowrap;direction:rtl;transition:transform .16s,box-shadow .16s,opacity .16s;touch-action:manipulation}
+.boardFloatingDelete:hover{transform:translateY(-2px);box-shadow:0 10px 25px #9f123944,0 3px 8px #0f172a1c}
+.boardFloatingDelete:active{transform:scale(.96)}
+.boardFloatingDelete:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.3);transform:none}
+.boardFloatingDelete[hidden]{display:none!important}
+.boardFloatingDelete span{font-weight:900}
+@media(max-width:600px){.boardFloatingDelete{min-width:108px;height:34px;padding:0 10px;font-size:10px}}
 </style>
 </body></html>
