@@ -1103,7 +1103,7 @@ export class GameRoom extends DurableObject {
     if (data?.type === "chat-reaction") {
       const messageId = String(data.messageId || "").replace(/[^a-zA-Z0-9:_-]/g, "").slice(0, 120);
       const emoji = cleanText(data.emoji, 8);
-      const allowed = new Set(["❤️", "👍", "😂", "👏"]);
+      const allowed = new Set(["👍", "❤️", "😂", "😊", "😮"]);
       if (!messageId || !allowed.has(emoji)) return;
       const chatEnabled = (await this.ctx.storage.get("chatEnabled")) !== false;
       if (current.role === "student" && !chatEnabled) {
