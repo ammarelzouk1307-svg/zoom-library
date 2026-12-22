@@ -1306,6 +1306,13 @@ export class GameRoom extends DurableObject {
           try { ws.send(JSON.stringify({ type: "screen-share-result", ok: false, message: "المدرّس لم يسمح للطلاب بمشاركة الشاشة." })); } catch (_) {}
           return;
         }
+        // A student may share only after the teacher has opened the board.
+        // Students are never allowed to open the shared board as a side effect of sharing.
+        const currentBoard = await this.ctx.storage.get("boardState") || { open: false, data: null };
+        if (current.role !== "teacher" && !currentBoard.open) {
+          try { ws.send(JSON.stringify({ type: "screen-share-result", ok: false, message: "اطلب من المدرّس فتح السبورة أولًا قبل مشاركة الشاشة." })); } catch (_) {}
+          return;
+        }
         if (activeShare.active && activeShare.ownerId !== current.id) {
           try { ws.send(JSON.stringify({ type: "screen-share-result", ok: false, message: "هناك شخص آخر يشارك الشاشة حاليًا. انتظر حتى تنتهي المشاركة." })); } catch (_) {}
           return;
@@ -1359,6 +1366,7 @@ export class GameRoom extends DurableObject {
       const isTeacher = current.role === "teacher";
       const boardPermissions = await this.ctx.storage.get("boardPermissions") || {
         allowStudentEdit: false,
+        allowedEditorIds: [],
         allowStudentShare: false,
       };
       const allowedEditorIds = Array.isArray(boardPermissions.allowedEditorIds)
