@@ -2662,15 +2662,20 @@ async function portalVerifyAndEnterRoom(room,role,button){
     }
     if(!checked.response.ok||!checked.data?.ok)throw new Error(checked.data?.error||'تعذر التحقق من الفصل.');
     pendingJoin={role,code,title:room?.title||checked.data.room?.title||'فصل زووم',ownerToken,password:roomPassword};
-    // Ask for camera/microphone access while keeping the user in control.
-    // The browser prompt is triggered by the explicit Allow button click.
-    await mpAskEntryMediaPermission();
+    // Open the classroom immediately after server authorization.
+    // The permission dialog is shown over the room and never blocks room entry.
     multiplayerManualClose=false;multiplayerEverConnected=false;multiplayerReconnectDelay=1800;
     clearTimeout(multiplayerReconnectTimer);
     try{begin();}
     catch(error){
       console.error('[ZOOM LIBRARY] begin room failed',error);started=false;game.classList.remove('show');home.style.display='flex';mpEnterHomeLobby();
       throw new Error('تم التحقق من الفصل لكن تعذر فتح المكتبة: '+(error?.message||'خطأ غير معروف'));
+    }
+    if(started){
+      window.setTimeout(()=>{
+        if(!started||mpEntryPermissionPending)return;
+        mpAskEntryMediaPermission().catch(error=>console.warn('[ZOOM LIBRARY] media permission prompt:',error));
+      },80);
     }
   }catch(error){console.error('[ZOOM LIBRARY] room entry failed',error);toast(error?.message||'تعذر دخول الفصل. حاول مرة أخرى.');}
   finally{if(button){button.disabled=false;button.textContent=originalText;}}
@@ -3897,17 +3902,21 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
  #mpParticipantsShow{top:58px!important;left:6px!important}
 }
 
-/* Bottom toolbar auto-hide on desktop: return when the pointer nears the bottom edge. */
+/* ZOOM-style auto-hide toolbar: slide completely below the viewport. */
 .mpSocialBar{
- transition:transform .32s cubic-bezier(.2,.75,.25,1),opacity .25s ease!important;
+ transition:transform .3s cubic-bezier(.2,.75,.25,1),opacity .22s ease!important;
  will-change:transform
 }
 .mpSocialBar.mpBarHidden{
- transform:translate(-50%,calc(100% + 28px))!important;
+ transform:translate(-50%,calc(100% + 36px))!important;
  opacity:0!important;pointer-events:none!important
 }
+/* Touch devices use the same hidden state; a tap near the bottom edge reveals it. */
 @media(hover:none),(pointer:coarse){
- .mpSocialBar.mpBarHidden{transform:translateX(-50%)!important;opacity:1!important;pointer-events:auto!important}
+ .mpSocialBar.mpBarHidden{
+  transform:translate(-50%,calc(100% + 36px))!important;
+  opacity:0!important;pointer-events:none!important
+ }
 }
 
 /* FIX media line: show the real overlay span and disable the old pseudo slash. */
@@ -4914,23 +4923,31 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
   if(countNode)new MutationObserver(sync).observe(countNode,{childList:true,characterData:true,subtree:true});
   sync();
  }
- if(!bar||!window.matchMedia('(hover: hover) and (pointer: fine)').matches)return;
+ if(!bar)return;
  let hideTimer=0;
  let pointerOnBar=false;
+ let pointerNearEdge=false;
+ const edgeZone=104;
  const clearHide=()=>{if(hideTimer){clearTimeout(hideTimer);hideTimer=0;}};
  const hideBar=()=>{
   hideTimer=0;
-  if(!pointerOnBar)bar.classList.add('mpBarHidden');
+  if(!pointerOnBar&&!pointerNearEdge)bar.classList.add('mpBarHidden');
  };
- const armHide=()=>{
-  if(pointerOnBar||hideTimer)return;
-  hideTimer=window.setTimeout(hideBar,5000);
+ const armHide=(delay=3000)=>{
+  clearHide();
+  if(pointerOnBar||pointerNearEdge)return;
+  hideTimer=window.setTimeout(hideBar,delay);
+ };
+ const reveal=()=>{
+  clearHide();
+  bar.classList.remove('mpBarHidden');
  };
  const revealFromEdge=()=>{
-  clearHide();bar.classList.remove('mpBarHidden');armHide();
+  reveal();
+  armHide(4800);
  };
  bar.addEventListener('pointerenter',()=>{
-  pointerOnBar=true;clearHide();bar.classList.remove('mpBarHidden');
+  pointerOnBar=true;clearHide();reveal();
  });
  bar.addEventListener('pointerleave',()=>{
   pointerOnBar=false;armHide();
@@ -4938,16 +4955,42 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
  document.addEventListener('pointermove',event=>{
   if(event.pointerType!=='mouse')return;
   const onBar=!!event.target?.closest?.('#mpSocialBar');
-  if(onBar){pointerOnBar=true;clearHide();bar.classList.remove('mpBarHidden');return;}
-  if(pointerOnBar)pointerOnBar=false;
-  if(event.clientY>=window.innerHeight-82){revealFromEdge();return;}
+  pointerOnBar=onBar;
+  pointerNearEdge=event.clientY>=window.innerHeight-edgeZone;
+  if(onBar||pointerNearEdge){reveal();return;}
   armHide();
  },{passive:true});
  document.addEventListener('pointerdown',event=>{
-  if(event.pointerType==='mouse'&&event.clientY>=window.innerHeight-82)revealFromEdge();
+  const onBar=!!event.target?.closest?.('#mpSocialBar');
+  const nearEdge=event.clientY>=window.innerHeight-edgeZone;
+  if(event.pointerType==='mouse'){
+   pointerNearEdge=nearEdge;
+   if(onBar||nearEdge){reveal();if(!onBar)armHide(4800);}
+   return;
+  }
+  if(event.pointerType==='touch'&&(onBar||nearEdge)){
+   pointerOnBar=onBar;
+   pointerNearEdge=nearEdge;
+   reveal();
+   if(!onBar)armHide(4800);
+  }
  },{passive:true});
- window.addEventListener('resize',()=>{bar.classList.remove('mpBarHidden');clearHide();armHide();});
- armHide();
+ document.addEventListener('pointerup',event=>{
+  if(event.pointerType==='touch'){
+   pointerOnBar=false;pointerNearEdge=false;armHide(4800);
+  }
+ },{passive:true});
+ document.addEventListener('pointercancel',event=>{
+  if(event.pointerType==='touch'){
+   pointerOnBar=false;pointerNearEdge=false;armHide(4800);
+  }
+ },{passive:true});
+ window.addEventListener('resize',()=>{
+  pointerNearEdge=false;reveal();armHide(3000);
+ });
+ // Start visible briefly, then slide down until the pointer/touch nears it.
+ reveal();
+ armHide(4200);
 })();
 </script>
 </body></html>
