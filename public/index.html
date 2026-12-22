@@ -4839,6 +4839,11 @@ resizeWhiteboard();
 
 // Expose a safe scene-control bridge from inside the classroom runtime scope.
 window.zoomClassroomControl={
+ isTeacher(){return multiplayerRole==='teacher';},
+ stopBreak(){
+  if(multiplayerRole!=='teacher'){toast('إيقاف الاستراحة متاح لمدرّس الفصل فقط.');return false;}
+  return window.zoomClassroomControl.apply('explain');
+ },
  updateTiles(){
   document.querySelectorAll('#mpMediaTiles .mpMediaTile').forEach(tile=>{
    const id=String(tile.id||'').replace(/^mpTile-/,'');
@@ -4846,7 +4851,7 @@ window.zoomClassroomControl={
    tile.classList.toggle('mpSceneTeacherTile',role==='teacher');
   });
  },
- apply(mode){
+ apply(mode,durationMinutes=5){
   const allowed=new Set(['explain','board','screen','discussion','break']);
   if(!allowed.has(mode)){toast('وضع الفصل غير معروف.');return false;}
   if(multiplayerRole!=='teacher'){toast('اختيار الأوضاع متاح لمدرّس الفصل فقط.');return false;}
@@ -4859,8 +4864,12 @@ window.zoomClassroomControl={
     boardLoad();
     openWhiteboard(true,false);
    }
-   multiplayerSocket.send(JSON.stringify({type:'teacher-control',action:'scene-mode',mode}));
-   window.mpApplyClassroomScene?.({mode,updatedAt:Date.now()});
+   const safeDuration=mode==='break'?Math.max(1,Math.min(180,Math.floor(Number(durationMinutes)||5))):0;
+   const command={type:'teacher-control',action:'scene-mode',mode};
+   if(mode==='break')command.durationMinutes=safeDuration;
+   multiplayerSocket.send(JSON.stringify(command));
+   const now=Date.now();
+   window.mpApplyClassroomScene?.({mode,updatedAt:now,...(mode==='break'?{durationMinutes:safeDuration,endsAt:now+safeDuration*60000}:{})});
    mpToggleMediaPolicyMenu(false);
    toast('تم التبديل فورًا إلى '+({explain:'وضع الشرح',board:'وضع السبورة',screen:'وضع الشاشة',discussion:'وضع النقاش',break:'وضع الاستراحة'}[mode])+'.');
    return true;
