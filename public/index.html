@@ -4957,71 +4957,90 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
  if(!bar)return;
  let hideTimer=0;
  let pointerOnBar=false;
- let pointerNearEdge=false;
- const edgeZone=104;
+ let edgeArmed=true;
+ const isTouch=()=>window.matchMedia('(hover:none),(pointer:coarse)').matches;
  const clearHide=()=>{if(hideTimer){clearTimeout(hideTimer);hideTimer=0;}};
- const hideBar=()=>{
+ const setHidden=()=>{
   hideTimer=0;
-  if(!pointerOnBar&&!pointerNearEdge)bar.classList.add('mpBarHidden');
+  if(!pointerOnBar)bar.classList.add('mpBarHidden');
  };
- const armHide=(delay=3000)=>{
+ const hideSoon=(delay=150)=>{
   clearHide();
-  if(pointerOnBar||pointerNearEdge)return;
-  hideTimer=window.setTimeout(hideBar,delay);
+  if(!pointerOnBar)hideTimer=window.setTimeout(setHidden,delay);
  };
  const reveal=()=>{
   clearHide();
   bar.classList.remove('mpBarHidden');
  };
- const revealFromEdge=()=>{
-  reveal();
-  armHide(4800);
+ const inBottomTrigger=(event)=>{
+  const rect=bar.getBoundingClientRect();
+  const xInside=event.clientX>=rect.left-26&&event.clientX<=rect.right+26;
+  return xInside&&event.clientY>=window.innerHeight-48;
  };
- bar.addEventListener('pointerenter',()=>{
-  pointerOnBar=true;clearHide();reveal();
+ bar.addEventListener('pointerenter',event=>{
+  if(event.pointerType==='mouse'){
+   pointerOnBar=true;edgeArmed=false;reveal();
+  }
  });
- bar.addEventListener('pointerleave',()=>{
-  pointerOnBar=false;armHide();
+ bar.addEventListener('pointerleave',event=>{
+  if(event.pointerType==='mouse'){
+   pointerOnBar=false;
+   // The toolbar slides down as soon as the pointer leaves its buttons.
+   hideSoon(130);
+  }
  });
  document.addEventListener('pointermove',event=>{
   if(event.pointerType!=='mouse')return;
   const onBar=!!event.target?.closest?.('#mpSocialBar');
-  pointerOnBar=onBar;
-  pointerNearEdge=event.clientY>=window.innerHeight-edgeZone;
-  if(onBar||pointerNearEdge){reveal();return;}
-  armHide();
- },{passive:true});
- document.addEventListener('pointerdown',event=>{
-  const onBar=!!event.target?.closest?.('#mpSocialBar');
-  const nearEdge=event.clientY>=window.innerHeight-edgeZone;
-  if(event.pointerType==='mouse'){
-   pointerNearEdge=nearEdge;
-   if(onBar||nearEdge){reveal();if(!onBar)armHide(4800);}
+  if(onBar){
+   pointerOnBar=true;edgeArmed=false;reveal();return;
+  }
+  pointerOnBar=false;
+  const inTrigger=inBottomTrigger(event);
+  if(bar.classList.contains('mpBarHidden')){
+   // Re-arm only after the pointer has moved away from the bottom edge.
+   if(!inTrigger)edgeArmed=true;
+   else if(edgeArmed){edgeArmed=false;reveal();}
    return;
   }
-  if(event.pointerType==='touch'&&(onBar||nearEdge)){
-   pointerOnBar=onBar;
-   pointerNearEdge=nearEdge;
-   reveal();
-   if(!onBar)armHide(4800);
+  if(!inTrigger){
+   // Moving away from the bottom controls hides the toolbar immediately.
+   clearHide();bar.classList.add('mpBarHidden');edgeArmed=true;
+  }else{
+   // Give the rising toolbar a moment to meet the pointer.
+   hideSoon(650);
+  }
+ },{passive:true});
+ document.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='mouse'){
+   const onBar=!!event.target?.closest?.('#mpSocialBar');
+   if(onBar){pointerOnBar=true;edgeArmed=false;reveal();}
+   else if(bar.classList.contains('mpBarHidden')&&inBottomTrigger(event)&&edgeArmed){
+    edgeArmed=false;reveal();hideSoon(650);
+   }
+   return;
+  }
+  if(event.pointerType==='touch'&&event.clientY>=window.innerHeight-48){
+   reveal();hideSoon(4800);
   }
  },{passive:true});
  document.addEventListener('pointerup',event=>{
-  if(event.pointerType==='touch'){
-   pointerOnBar=false;pointerNearEdge=false;armHide(4800);
-  }
+  if(event.pointerType==='touch')hideSoon(4800);
  },{passive:true});
  document.addEventListener('pointercancel',event=>{
-  if(event.pointerType==='touch'){
-   pointerOnBar=false;pointerNearEdge=false;armHide(4800);
-  }
+  if(event.pointerType==='touch')hideSoon(4800);
  },{passive:true});
  window.addEventListener('resize',()=>{
-  pointerNearEdge=false;reveal();armHide(3000);
+  clearHide();edgeArmed=true;
+  if(isTouch())reveal();
+  else bar.classList.add('mpBarHidden');
  });
- // Start visible briefly, then slide down until the pointer/touch nears it.
- reveal();
- armHide(4200);
+ // Start hidden on desktop. The bottom edge is the only way to reveal it.
+ if(isTouch()){
+  reveal();hideSoon(4800);
+ }else{
+  pointerOnBar=false;edgeArmed=true;bar.classList.add('mpBarHidden');
+ }
 })();
 </script>
 </body></html>
