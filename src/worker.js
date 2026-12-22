@@ -835,6 +835,7 @@ export class GameRoom extends DurableObject {
       allowStudentEdit: false,
       allowedEditorIds: [],
       allowStudentShare: false,
+      allowedSharerIds: [],
     };
     const screenShare = await this.ctx.storage.get("screenShareState") || { active: false };
     const classroomScene = await this.ctx.storage.get("classroomScene") || { mode: "explain", updatedAt: 0 };
@@ -935,33 +936,21 @@ export class GameRoom extends DurableObject {
         const requestedEditorIds = Array.isArray(data.allowedEditorIds)
           ? [...new Set(data.allowedEditorIds.map((id) => String(id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80)).filter(Boolean))]
           : [];
-        const allowedEditorIds = data.allowStudentEdit
-          ? requestedEditorIds.filter((id) => connectedStudentIds.has(id))
-          : [];
-        const permissions = {
-          allowStudentEdit: allowedEditorIds.length > 0,
-          allowedEditorIds,
-          allowStudentShare: !!data.allowStudentShare,
-        };
+        const allowedEditorIds = data.allowStudentEdit ? requestedEditorIds.filter((id) => connectedStudentIds.has(id)) : [];
+        const requestedSharerIds = Array.isArray(data.allowedSharerIds)
+          ? [...new Set(data.allowedSharerIds.map((id) => String(id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80)).filter(Boolean))] : [];
+        const allowedSharerIds = data.allowStudentShare ? requestedSharerIds.filter((id) => connectedStudentIds.has(id)) : [];
+        const permissions = {allowStudentEdit:allowedEditorIds.length>0,allowedEditorIds,allowStudentShare:allowedSharerIds.length>0,allowedSharerIds};
         await this.ctx.storage.put("boardPermissions", permissions);
         this.broadcast({ type: "board-permissions", permissions });
-
-        if (!permissions.allowStudentShare) {
-          const activeShare = await this.ctx.storage.get("screenShareState");
-          if (activeShare?.active && activeShare.ownerId !== current.id) {
-            const stopped = { active: false, ownerId: activeShare.ownerId, name: activeShare.name || "", updatedAt: Date.now() };
-            await this.ctx.storage.put("screenShareState", stopped);
-            this.broadcast({ type: "screen-share-state", ...stopped, message: "أوقف المدرّس مشاركة الشاشة للطلاب." });
-          }
+        const activeShare = await this.ctx.storage.get("screenShareState");
+        if (activeShare?.active && activeShare.ownerId !== current.id && !allowedSharerIds.includes(String(activeShare.ownerId))) {
+          const stopped = { active: false, ownerId: activeShare.ownerId, name: activeShare.name || "", updatedAt: Date.now() };
+          await this.ctx.storage.put("screenShareState", stopped);
+          this.broadcast({ type: "screen-share-state", ...stopped, message: "أوقف المدرّس مشاركة الشاشة بعد تغيير الصلاحيات." });
         }
         try {
-          ws.send(JSON.stringify({
-            type: "teacher-control-result",
-            ok: true,
-            message: permissions.allowStudentEdit
-              ? "تم السماح للطلاب المحددين فقط بالتحكم في السبورة."
-              : "السبورة للمدرّس فقط.",
-          }));
+          ws.send(JSON.stringify({type:"teacher-control-result",ok:true,message:"تم حفظ الصلاحيات: الرسم لـ "+allowedEditorIds.length+" طالب، ومشاركة الشاشة لـ "+allowedSharerIds.length+" طالب."}));
         } catch (_) {}
         return;
       }
@@ -1319,12 +1308,15 @@ export class GameRoom extends DurableObject {
         allowStudentEdit: false,
         allowedEditorIds: [],
         allowStudentShare: false,
+      allowedSharerIds: [],
       };
       const active = !!data.active;
+      const allowedSharerIds = Array.isArray(boardPermissions.allowedSharerIds) ? boardPermissions.allowedSharerIds.map((id) => String(id)) : [];
+      const studentCanShare = !!boardPermissions.allowStudentShare && allowedSharerIds.includes(String(current.id));
 
       if (active) {
-        if (current.role !== "teacher" && !boardPermissions.allowStudentShare) {
-          try { ws.send(JSON.stringify({ type: "screen-share-result", ok: false, message: "المدرّس لم يسمح للطلاب بمشاركة الشاشة." })); } catch (_) {}
+        if (current.role !== "teacher" && !studentCanShare) {
+          try { ws.send(JSON.stringify({ type: "screen-share-result", ok: false, message: "المدرّس لم يسمح لهذا الطالب بمشاركة الشاشة. الصلاحية للطلاب المحددين فقط." })); } catch (_) {}
           return;
         }
         // A student may share only after the teacher has opened the board.
@@ -1389,6 +1381,7 @@ export class GameRoom extends DurableObject {
         allowStudentEdit: false,
         allowedEditorIds: [],
         allowStudentShare: false,
+      allowedSharerIds: [],
       };
       const allowedEditorIds = Array.isArray(boardPermissions.allowedEditorIds)
         ? boardPermissions.allowedEditorIds.map((id) => String(id))
