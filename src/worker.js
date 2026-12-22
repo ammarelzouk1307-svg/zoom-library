@@ -1108,23 +1108,81 @@ export class GameRoom extends DurableObject {
 
     if (data?.type === "chat") {
       const messageText = cleanText(data.message, 280);
-
       if (!messageText) return;
+
       const chatEnabled = (await this.ctx.storage.get("chatEnabled")) !== false;
       if (current.role === "student" && !chatEnabled) {
         try { ws.send(JSON.stringify({ type: "chat-blocked", message: "الشات مغلق من المدرّس." })); } catch (_) {}
         return;
       }
 
+      const scope = data.scope === "private" ? "private" : "group";
+      const sentAt = Date.now();
+
+      if (scope === "private") {
+        // Private chat is strictly one-to-one: students can contact only the room teacher,
+        // and the teacher can target one connected student at a time.
+        const participants = [...this.ctx.getWebSockets()].map((socket) => ({
+          socket,
+          person: this.sessions.get(socket) || socket.deserializeAttachment(),
+        })).filter(({ person }) => person?.id && !person.left);
+
+        let recipient = null;
+        if (current.role === "teacher") {
+          const targetId = cleanText(data.targetId, 80);
+          recipient = participants.find(({ person }) =>
+            person.role === "student" && String(person.id) === targetId
+          ) || null;
+        } else if (current.role === "student") {
+          const teacher = participants.find(({ person }) => person.role === "teacher");
+          const requestedTeacherId = cleanText(data.targetId, 80);
+          if (teacher && (!requestedTeacherId || requestedTeacherId === String(teacher.person.id))) {
+            recipient = teacher;
+          }
+        }
+
+        if (!recipient) {
+          try {
+            ws.send(JSON.stringify({
+              type: "chat-private-result",
+              ok: false,
+              message: current.role === "teacher"
+                ? "الطالب غير متصل حاليًا. اختر طالبًا موجودًا في الفصل."
+                : "المدرّس غير متصل حاليًا. لم يتم إرسال الرسالة.",
+            }));
+          } catch (_) {}
+          return;
+        }
+
+        const packet = {
+          type: "chat",
+          scope: "private",
+          id: current.id,
+          fromId: current.id,
+          toId: String(recipient.person.id),
+          name: current.name,
+          avatar: current.avatar,
+          message: messageText,
+          sentAt,
+        };
+        try { ws.send(JSON.stringify(packet)); } catch (_) {}
+        if (recipient.socket !== ws) {
+          try { recipient.socket.send(JSON.stringify(packet)); } catch (_) {}
+        }
+        return;
+      }
+
+      // Group messages are the only messages broadcast to the whole room.
       this.broadcast({
         type: "chat",
+        scope: "group",
         id: current.id,
+        fromId: current.id,
         name: current.name,
         avatar: current.avatar,
         message: messageText,
-        sentAt: Date.now(),
+        sentAt,
       });
-
       return;
     }
 
