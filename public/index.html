@@ -381,6 +381,28 @@
 
 /* OPT-IN VOICE / CAMERA */
 #mpMediaDock{position:absolute;z-index:16;right:12px;left:auto;bottom:14px;width:min(370px,calc(100vw - 24px));display:flex;flex-direction:column;gap:7px;direction:rtl;pointer-events:none}
+
+/* Keep the mic and camera controls above the shared whiteboard, not behind its modal layer. */
+#game:has(#whiteboardModal.on) #mpMediaDock{
+ position:absolute!important;z-index:2147483001!important;
+ top:7px!important;right:50%!important;left:auto!important;bottom:auto!important;
+ transform:translateX(50%)!important;width:auto!important;max-width:calc(100% - 220px)!important;
+ display:flex!important;flex-direction:row!important;align-items:center!important;
+ padding:4px 6px!important;border:1px solid #e8b75caa!important;border-radius:12px!important;
+ background:rgba(18,13,9,.94)!important;box-shadow:0 8px 28px #0009,0 0 14px #e8b75c22!important;
+ backdrop-filter:blur(12px)!important;pointer-events:auto!important;
+}
+#game:has(#whiteboardModal.on) #mpMediaTiles{display:none!important}
+#game:has(#whiteboardModal.on) .mpMediaControls{display:flex!important;flex-direction:row!important;align-items:center!important;gap:7px!important}
+#game:has(#whiteboardModal.on) .mpMediaControls button{height:34px!important;min-height:34px!important;white-space:nowrap!important}
+@media(max-width:760px){
+ #game:has(#whiteboardModal.on) #mpMediaDock{top:6px!important;max-width:calc(100% - 150px)!important;padding:3px!important}
+ #game:has(#whiteboardModal.on) .mpMediaControls{gap:4px!important}
+ #game:has(#whiteboardModal.on) .mpMediaControls button{width:34px!important;min-width:34px!important;height:32px!important;min-height:32px!important;padding:0!important;font-size:0!important}
+ #game:has(#whiteboardModal.on) #mpMicButton::before{content:"🎙️";font-size:16px}
+ #game:has(#whiteboardModal.on) #mpCamButton::before{content:"📷";font-size:16px}
+}
+
 #mpMediaTiles{display:flex;gap:7px;flex-wrap:wrap;max-height:175px;overflow:auto;pointer-events:auto}
 .mpMediaTile{position:relative;width:110px;height:88px;flex:none;overflow:hidden;border:1px solid #e8b75c88;border-radius:11px;background:#15100df2;box-shadow:0 5px 18px #0008}
 .mpMediaTile video{width:100%;height:100%;object-fit:cover;background:#070707}.mpMediaTile .mpTileAvatar{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;pointer-events:none}.mpMediaTile .mpTileName{position:absolute;bottom:0;right:0;left:0;padding:4px 6px;background:#000a;color:#fff;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
