@@ -2400,7 +2400,9 @@ function updateBoardProximity(){
 function openWhiteboard(forceTeacher=false){
   if(multiplayerRole!=='teacher'){if(teacherBoardOpen)toast('السبورة مفتوحة من المدرّس');return;}
   if((!forceTeacher&&!nearLibraryBoard&&!boardMinimized)||boardOpen)return;
-  boardMinimized=false;boardOpen=true;teacherBoardOpen=true;document.getElementById('boardMiniDock').classList.remove('on');whiteboardModal.classList.add('on');whiteboardModal.classList.remove('teacherLocked');whiteboardModal.setAttribute('aria-hidden','false');interactPrompt.classList.remove('on');keys.clear();touchDirs.clear();resizeWhiteboard();mpSendBoardState(true,true);setTimeout(()=>document.querySelector('[data-board-tool=select]')?.focus(),30);
+  boardMinimized=false;boardOpen=true;teacherBoardOpen=true;document.getElementById('boardMiniDock').classList.remove('on');whiteboardModal.classList.add('on');whiteboardModal.classList.remove('teacherLocked');whiteboardModal.setAttribute('aria-hidden','false');interactPrompt.classList.remove('on');keys.clear();touchDirs.clear();resizeWhiteboard();
+  window.mpSetClassroomScene?.('board',true);
+  mpSendBoardState(true,true);setTimeout(()=>document.querySelector('[data-board-tool=select]')?.focus(),30);
 }
 function minimizeWhiteboard(){if(multiplayerRole==='student'&&teacherBoardOpen){toast('السبورة مثبتة بواسطة المدرّس');return;}if(!boardOpen)return;if(typeof boardDisplayStream!=='undefined'&&boardDisplayStream)boardStopScreenShare('توقفت مشاركة الشاشة عند تصغير السبورة');boardOpen=false;boardMinimized=true;whiteboardModal.classList.remove('on');whiteboardModal.setAttribute('aria-hidden','true');document.getElementById('boardMiniDock').classList.add('on');keys.clear();touchDirs.clear();}
 function restoreWhiteboard(){if(!boardMinimized)return;boardMinimized=false;boardOpen=true;document.getElementById('boardMiniDock').classList.remove('on');whiteboardModal.classList.add('on');whiteboardModal.setAttribute('aria-hidden','false');resizeWhiteboard();}
@@ -2416,6 +2418,7 @@ function closeWhiteboard(){
   if(typeof boardDisplayStream!=='undefined'&&boardDisplayStream)boardStopScreenShare('توقفت مشاركة الشاشة عند إغلاق السبورة');
   if(multiplayerRole==='teacher'&&teacherBoardOpen){teacherBoardOpen=false;mpSendBoardState(false,false);}
   boardOpen=false;boardMinimized=false;whiteboardModal.classList.remove('on','teacherLocked');whiteboardModal.setAttribute('aria-hidden','true');document.getElementById('boardMiniDock').classList.remove('on');keys.clear();touchDirs.clear();
+  if(multiplayerRole==='teacher')window.mpSetClassroomScene?.('explain',true);
 }
 
 // تصادمات دقيقة لخريطة المكتبة الواحدة (1600×900). السجاد أرضية قابلة للمشي.
@@ -4425,7 +4428,8 @@ function mpApplyScreenShareState(packet){
     }
     remoteScreenShareStreams.clear();
     boardHideScreenShare(packet.message||'تم إيقاف مشاركة الشاشة');
-    window.mpRefreshSceneContext?.();
+    if(window.zoomLiveStudioState?.mode==='screen')window.mpApplyClassroomScene?.({mode:boardOpen?'board':'explain',updatedAt:Date.now()});
+    else window.mpRefreshSceneContext?.();
     return;
   }
   screenShareState={
@@ -4450,7 +4454,7 @@ function mpApplyScreenShareState(packet){
     window.setTimeout(()=>{if(screenShareState?.active&&screenShareState.ownerId!==multiplayerId)mpNegotiatePeer(screenShareState.ownerId);},450);
   }
   mpUpdateScreenShareButton();
-  window.mpRefreshSceneContext?.();
+  window.mpApplyClassroomScene?.({mode:'screen',updatedAt:Date.now()});
 }
 function mpRequestScreenShareState(active,streamId=''){
   return new Promise(resolve=>{
@@ -5310,11 +5314,7 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
 (function(){
  const labels={explain:{title:'وضع الشرح',icon:'🎓',caption:'المدرّس في الواجهة',status:'المشهد الحالي: وضع الشرح.'},board:{title:'وضع السبورة',icon:'🖍️',caption:'السبورة هي المساحة الرئيسية',status:'المشهد الحالي: وضع السبورة.'},screen:{title:'وضع الشاشة',icon:'🖥️',caption:'تركيز على الشاشة المشتركة',status:'المشهد الحالي: وضع الشاشة.'},discussion:{title:'وضع النقاش',icon:'👥',caption:'المشاركون في شبكة واحدة',status:'المشهد الحالي: وضع النقاش.'},break:{title:'وضع الاستراحة',icon:'☕',caption:'شاشة استراحة للجميع',status:'المشهد الحالي: وضع الاستراحة.'}};
  let draftMode='explain',selectedSceneMode='explain';const gameElement=document.getElementById('game'),previewElement=document.getElementById('teacherScenePreview'),statusElement=document.getElementById('teacherSceneStatus');
- function effectiveSceneMode(){
-  if(screenShareState?.active)return 'screen';
-  if(teacherBoardOpen||boardOpen||document.getElementById('whiteboardModal')?.classList.contains('on'))return 'board';
-  return selectedSceneMode;
- }
+ function effectiveSceneMode(){return selectedSceneMode;}
  function paintEffectiveScene(){
   const mode=effectiveSceneMode(),details=labels[mode];
   if(gameElement)gameElement.dataset.liveScene=mode;
@@ -5334,18 +5334,27 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
   paintEffectiveScene();
   updateTeacherTiles();window.zoomLiveStudioState={mode,updatedAt:Number(packet?.updatedAt)||0};
  };
+ window.mpSetClassroomScene=function(mode,publish=true){
+  if(!labels[mode])return false;
+  const packet={mode,updatedAt:Date.now()};
+  window.mpApplyClassroomScene(packet);
+  if(publish&&multiplayerRole==='teacher'&&multiplayerSocket?.readyState===WebSocket.OPEN)return teacherSendCommand('scene-mode',{mode});
+  return true;
+ };
  function renderPreview(mode){if(!previewElement)return;previewElement.dataset.mode=mode;const caption=previewElement.querySelector('.teacherPreviewCaption');if(caption)caption.textContent=labels[mode].title+' — '+labels[mode].caption;}
  function selectDraft(mode){if(!labels[mode])return;draftMode=mode;document.querySelectorAll('[data-scene-choice]').forEach(button=>{const selected=button.dataset.sceneChoice===mode;button.classList.toggle('is-selected',selected);button.setAttribute('aria-pressed',String(selected));});renderPreview(mode);if(statusElement){const current=effectiveSceneMode();statusElement.textContent='معاينة: '+labels[mode].title+' — المشهد الظاهر الآن: '+labels[current].title+'.';}}
  document.querySelectorAll('[data-scene-choice]').forEach(button=>button.addEventListener('click',()=>selectDraft(button.dataset.sceneChoice)));
  document.getElementById('teacherSceneApply')?.addEventListener('click',()=>{
   if(multiplayerRole!=='teacher'){toast('المخرج الذكي متاح لمدرّس الفصل فقط.');return;}
   if(!multiplayerSocket||multiplayerSocket.readyState!==WebSocket.OPEN){toast('اتصال الفصل غير جاهز.');return;}
-  if(draftMode==='screen'&&!screenShareState?.active){if(statusElement)statusElement.textContent='ابدأ مشاركة الشاشة أولًا، ثم اختر وضع الشاشة وانشره.';toast('ابدأ مشاركة الشاشة قبل تفعيل وضع الشاشة.');return;}
-  if(teacherSendCommand('scene-mode',{mode:draftMode})){
-   if(draftMode==='board'&&!teacherBoardOpen){teacherBoardOpen=true;boardLoad();openWhiteboard(true);mpSendBoardState(true,true);}
-   if(statusElement)statusElement.textContent='تم إرسال '+labels[draftMode].title+' لكل الموجودين في الفصل.';
-   toast('تم نشر '+labels[draftMode].title+' لكل الفصل.');
-  }
+  const nextMode=draftMode;
+  if(nextMode==='screen'&&!screenShareState?.active){if(statusElement)statusElement.textContent='ابدأ مشاركة الشاشة أولًا، ثم اختر وضع الشاشة وانشره.';toast('ابدأ مشاركة الشاشة قبل تفعيل وضع الشاشة.');return;}
+  if(nextMode!=='screen'&&screenShareState?.active)boardStopScreenShare('تم إيقاف مشاركة الشاشة لتغيير وضع الفصل.');
+  if(nextMode!=='board'&&(teacherBoardOpen||boardOpen||boardMinimized))closeWhiteboard();
+  if(nextMode==='board'&&(!teacherBoardOpen||!boardOpen)){teacherBoardOpen=true;boardLoad();openWhiteboard(true);}
+  window.mpSetClassroomScene(nextMode,true);
+  if(statusElement)statusElement.textContent='تم تطبيق '+labels[nextMode].title+' على الفصل كله.';
+  toast('تم تطبيق '+labels[nextMode].title+' فعليًا على الفصل.');
  });
  const host=document.getElementById('mpMediaTiles');if(host&&'MutationObserver' in window)new MutationObserver(updateTeacherTiles).observe(host,{childList:true});
  const boardModal=document.getElementById('whiteboardModal');
