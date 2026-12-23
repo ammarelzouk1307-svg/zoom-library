@@ -1813,7 +1813,7 @@ function mpRenderParticipants(){
     media.append(mic,cam);details.append(name,role,media);
     const dot=document.createElement('i');dot.className='mpPersonDot';
     row.append(avatar,details,dot);
-    if(person.video){
+    if(person.video&&!person.me){
       const camera=document.createElement('div');camera.className='mpPersonCamera';
       const video=document.createElement('video');video.autoplay=true;video.playsInline=true;video.muted=true;
       const stream=person.me?localMediaStream:remoteMediaStreams.get(person.id);
@@ -1914,7 +1914,7 @@ function mpHandleMessage(event){
         }
       }
       if(localMediaStream&&!localMediaStream.getTracks().length)localMediaStream=null;
-      if(localAudioOn||localVideoOn)mpUpdateTile(multiplayerId,localMediaStream,multiplayerName,multiplayerAvatar,true);else mpRemoveTile(multiplayerId);
+      mpUpdateLocalMediaState(localMediaStream);
       mpUpdateMediaButtons();mpSendMediaState();mpNegotiateAll();
       if(data.message)toast(data.message);
     }
@@ -1931,7 +1931,7 @@ function mpHandleMessage(event){
       for(const track of localMediaStream?.getTracks()||[]){if(track.kind===kind){track.stop();localMediaStream.removeTrack(track);}}
       if(kind==='audio')localAudioOn=false;else localVideoOn=false;
       if(localMediaStream&&!localMediaStream.getTracks().length)localMediaStream=null;
-      if(localAudioOn||localVideoOn)mpUpdateTile(multiplayerId,localMediaStream,multiplayerName,multiplayerAvatar,true);else mpRemoveTile(multiplayerId);
+      mpUpdateLocalMediaState(localMediaStream);
       mpSendMediaState();mpNegotiateAll();toast(data.message||'تم إيقاف الوسيلة من المدرّس.');
     }
   }
@@ -3266,6 +3266,13 @@ function mpUpdateTile(id,stream,name,avatar,isLocal=false){
  mpAttachSpeakerMeter(id,stream);mpTickSpeakerDirector();
 }
 function mpRemoveTile(id){mpReleaseSpeakerMeter(id);document.getElementById('mpTile-'+id)?.remove();mpTickSpeakerDirector();}
+// The local camera/microphone must never create a self-preview card at the bottom.
+// Keep the local audio analyser for smart-speaker detection, but remove the local tile.
+function mpUpdateLocalMediaState(stream){
+ document.getElementById('mpTile-'+multiplayerId)?.remove();
+ if(stream)mpAttachSpeakerMeter(multiplayerId,stream);else mpReleaseSpeakerMeter(multiplayerId);
+ mpTickSpeakerDirector();
+}
 async function mpToggleMedia(kind){
   const currently=kind==='audio'?localAudioOn:localVideoOn;
   const locked=kind==='audio'?localMediaPolicy.audioLocked:localMediaPolicy.videoLocked;
@@ -3286,7 +3293,7 @@ async function mpToggleMedia(kind){
       if(kind==='audio')localAudioOn=true;else localVideoOn=true;
     }catch(error){toast(error?.name==='NotAllowedError'?'لم تسمح للمتصفح باستخدام الجهاز. يمكنك السماح من إعدادات الموقع.':'تعذر تشغيل الجهاز: '+(error?.message||'تحقق من التوصيل'));return;}
   }
-  if(localAudioOn||localVideoOn)mpUpdateTile(multiplayerId,localMediaStream,multiplayerName,multiplayerAvatar,true);else mpRemoveTile(multiplayerId);
+  mpUpdateLocalMediaState(localMediaStream);
   mpSendMediaState();
   for(const id of remotePlayers.keys())mpEnsurePeer(id);
   mpNegotiateAll();
