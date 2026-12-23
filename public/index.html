@@ -1170,6 +1170,23 @@
         <h2 class="portalTitle">لوحة المدرّس</h2>
         <label class="portalLabel">اسم الفصل<input id="classTitle" maxlength="48" placeholder="مثال: فصل العلوم"></label>
         <label class="portalLabel">كلمة مرور الفصل (اختياري)<input id="classPassword" type="password" minlength="4" maxlength="48" autocomplete="new-password" placeholder="اتركها فارغة للسماح بالدخول للجميع"></label>
+        <div class="portalStartModePicker" role="group" aria-label="طريقة بدء الفصل">
+          <div class="portalStartModeHeading"><strong>كيف يبدأ الفصل؟</strong><small>اختر شكل البداية عند دخول المدرّس</small></div>
+          <div class="portalStartModeGrid">
+            <label class="portalStartModeCard">
+              <input type="radio" name="classStartMode" value="world" checked>
+              <span class="portalStartModeIcon">🧍‍♂️🗺️</span>
+              <span class="portalStartModeCopy"><b>الشخصيات والخريطة</b><small>ابدأ داخل العالم وتحرّك بالشخصية إلى السبورة.</small></span>
+              <span class="portalStartModeCheck">✓</span>
+            </label>
+            <label class="portalStartModeCard">
+              <input type="radio" name="classStartMode" value="board">
+              <span class="portalStartModeIcon">🧑‍🏫▤</span>
+              <span class="portalStartModeCopy"><b>السبورة مباشرة</b><small>افتح السبورة فور دخول المدرّس إلى الفصل.</small></span>
+              <span class="portalStartModeCheck">✓</span>
+            </label>
+          </div>
+        </div>
         <div class="portalHint">يمكنك تغيير كلمة المرور أو إلغاؤها لاحقًا من لوحة المدرّس.</div>
         <button class="primary portalPrimary" id="createClass">＋ إنشاء فصل جديد</button>
         <div class="portalSubTitle">فصولك</div><div id="teacherRooms" class="portalRoomList"></div>
@@ -1371,19 +1388,19 @@
             <button class="boardTool" data-board-tool="line" type="button" title="خط مستقيم">／<span>خط</span></button>
             <button class="boardTool" data-board-tool="arrow" type="button" title="سهم">➜<span>سهم</span></button>
             <button class="boardTool" data-board-tool="doubleArrow" type="button" title="سهم مزدوج">↔<span>سهم مزدوج</span></button>
-            <button class="boardTool boardShapeMenuButton" id="boardShapeMenuToggle" type="button" title="الأشكال — افتح مكتبة الأشكال" aria-label="مكتبة الأشكال">✧</button>
+            <button class="boardTool boardShapeMenuButton" id="boardShapeMenuToggle" type="button" title="الأشكال — افتح مكتبة الأشكال" aria-label="مكتبة الأشكال">✧<span>أشكال</span></button>
             <button class="boardTool" data-board-tool="connector" type="button" title="خط رابط">⌁<span>رابط</span></button>
             <button class="boardTool" id="boardAddImage" type="button" title="إضافة صورة" aria-label="إضافة صورة">▧<span>صورة</span></button> <button class="boardTool railAction boardPdfTool" id="boardOpenPdf" type="button" title="اختيار ملف PDF وتقليب صفحاته" aria-label="فتح ملف PDF">▤<span>PDF</span></button>
-            <button class="boardTool railAction" id="boardAddTable" type="button" title="إدراج جدول" aria-label="جدول">▦</button>
-            <button class="boardTool railAction" id="boardAddChart" type="button" title="إدراج رسم بياني" aria-label="رسم بياني">▥</button>
-            <button class="boardTool railAction" id="boardAddFormula" type="button" title="إضافة معادلة" aria-label="معادلة">∑</button>
-            <button class="boardTool railAction" id="boardAddIcon" type="button" title="مكتبة الرموز والملصقات" aria-label="رموز">✦</button>
-            <button class="boardTool railAction" id="boardInsertMindmap" type="button" title="قالب خريطة ذهنية" aria-label="خريطة ذهنية">✣</button>
-            <button class="boardTool railAction" id="boardInsertFlow" type="button" title="قالب مخطط انسيابي" aria-label="مخطط انسيابي">⌘</button>
-            <button class="boardTool railAction" id="boardInsertKanban" type="button" title="قالب لوحة مهام" aria-label="لوحة مهام">▤</button>
-            <button class="boardTool railAction" id="boardInsertPlanner" type="button" title="قالب مخطط أسبوعي" aria-label="مخطط أسبوعي">▧</button>
-            <button class="boardTool railAction" id="boardStartPresentation" type="button" title="وضع العرض التقديمي" aria-label="عرض تقديمي">▶</button>
-            <button class="boardTool railAction" id="boardMiniMapToggle" type="button" title="إظهار أو إخفاء الخريطة المصغرة" aria-label="خريطة مصغرة">▣</button>
+            <button class="boardTool railAction" id="boardAddTable" type="button" title="إدراج جدول" aria-label="جدول">▦<span>جدول</span></button>
+            <button class="boardTool railAction" id="boardAddChart" type="button" title="إدراج رسم بياني" aria-label="رسم بياني">▥<span>رسم بياني</span></button>
+            <button class="boardTool railAction" id="boardAddFormula" type="button" title="إضافة معادلة" aria-label="معادلة">∑<span>معادلة</span></button>
+            <button class="boardTool railAction" id="boardAddIcon" type="button" title="مكتبة الرموز والملصقات" aria-label="رموز">✦<span>رموز</span></button>
+            <button class="boardTool railAction" id="boardInsertMindmap" type="button" title="قالب خريطة ذهنية" aria-label="خريطة ذهنية">✣<span>ذهنية</span></button>
+            <button class="boardTool railAction" id="boardInsertFlow" type="button" title="قالب مخطط انسيابي" aria-label="مخطط انسيابي">⌘<span>مخطط</span></button>
+            <button class="boardTool railAction" id="boardInsertKanban" type="button" title="قالب لوحة مهام" aria-label="لوحة مهام">▤<span>مهام</span></button>
+            <button class="boardTool railAction" id="boardInsertPlanner" type="button" title="قالب مخطط أسبوعي" aria-label="مخطط أسبوعي">▧<span>أسبوعي</span></button>
+            <button class="boardTool railAction" id="boardStartPresentation" type="button" title="وضع العرض التقديمي" aria-label="عرض تقديمي">▶<span>عرض</span></button>
+            <button class="boardTool railAction" id="boardMiniMapToggle" type="button" title="إظهار أو إخفاء الخريطة المصغرة" aria-label="خريطة مصغرة">▣<span>مصغّرة</span></button>
           </div>
         </section>
         <section class="sideBlock boardLiveToolsBlock">
@@ -1396,6 +1413,7 @@
           <div class="boardLiveQuickGrid">
             <button id="boardSyncToggle" class="boardSideAction boardLiveToggle is-on" type="button" aria-pressed="true"><span>🔄 مزامنة السبورة</span><b id="boardSyncStatus">مفعّلة</b></button>
             <button id="mpSpeakerDirectorToggle" class="boardSideAction boardLiveToggle is-on" type="button" aria-pressed="true"><span>🎬 المخرج الذكي</span><b id="mpSpeakerDirectorStatus">يعمل</b></button>
+            <button id="boardParticipantsToggle" class="boardSideAction boardLiveToggle is-on" type="button" aria-pressed="true"><span>👥 المتصلون</span><b id="boardParticipantsStatus">ظاهرون</b></button>
           </div>
           <div class="boardLiveToolsHint">القلم والتظليل والممحاة والليزر موجودة فوق في الأدوات الرئيسية. اختر PDF لعرضه وتقليب صفحاته هنا.</div>
         </section>
@@ -2839,6 +2857,11 @@ function begin(){
   camX=clamp(player.x-vw/(2*scale),0,WORLD.w-vw/scale);camY=clamp(player.y-vh/(2*scale),0,WORLD.h-vh/scale);
   teacherBoardOpen=false;boardOpen=false;boardMinimized=false;whiteboardModal.classList.remove('on','teacherLocked');document.getElementById('boardMiniDock')?.classList.remove('on');
   last=performance.now();mpConnect();mpUpdateCount();toast('أهلًا بك في '+multiplayerClassTitle);requestAnimationFrame(render);
+  if(multiplayerRole==='teacher'&&pendingJoin.startMode==='board'){
+    window.setTimeout(()=>{
+      if(started&&multiplayerRole==='teacher'&&!boardOpen)openWhiteboard(true,true);
+    },180);
+  }
 }
 function toast(s){const el=document.getElementById('toast');el.textContent=s;el.classList.add('on');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('on'),2200);}
 // CLASSROOM PORTAL: profile persistence, room directory and classroom entry.
@@ -2887,7 +2910,7 @@ function portalRenderTeacherRooms(){
   rooms.forEach(room=>{
     const card=document.createElement('div');card.className='portalRoomCard';
     const title=document.createElement('div');title.className='roomTitle';title.textContent=room.title||'فصل جديد';
-    const meta=document.createElement('div');meta.className='portalRoomMeta';meta.textContent='المدرّس: '+portalProfile.name+' • كود الفصل: '+room.code+(room.passwordRequired?' • 🔒 محمي بكلمة مرور':'');
+    const meta=document.createElement('div');meta.className='portalRoomMeta';meta.textContent='المدرّس: '+portalProfile.name+' • كود الفصل: '+room.code+(room.passwordRequired?' • 🔒 محمي بكلمة مرور':'')+' • البداية: '+(room.startMode==='board'?'السبورة مباشرة':'الشخصيات والخريطة');
     const link=document.createElement('input');link.readOnly=true;link.value=portalInviteUrl(room.code);link.setAttribute('aria-label','رابط دعوة الطلاب');link.style.cssText='width:100%;padding:7px;border-radius:8px;border:1px solid #9b784d;background:#100b08;color:#f8dfb3;font-size:10px;margin-bottom:8px;direction:ltr';
     const actions=document.createElement('div');actions.className='portalRoomActions';
     const enter=document.createElement('button');enter.type='button';enter.className='enterRoom';enter.dataset.roomCode=String(room.code||'');enter.textContent='دخول الفصل';
@@ -2914,16 +2937,17 @@ async function portalCreateRoom(){
   if(!portalProfile||portalProfile.role!=='teacher')return;
   const title=String(document.getElementById('classTitle').value||'').trim().slice(0,48);
   const password=String(document.getElementById('classPassword')?.value||'').trim();
+  const startMode=document.querySelector('input[name="classStartMode"]:checked')?.value==='board'?'board':'world';
   if(!title){toast('اكتب اسم الفصل أولًا');document.getElementById('classTitle').focus();return;}
   if(password&&(password.length<4||password.length>48)){toast('كلمة المرور يجب أن تكون من 4 إلى 48 حرفًا');document.getElementById('classPassword')?.focus();return;}
   const code='z'+Math.random().toString(36).slice(2,10).replace(/[^a-z0-9]/g,'');
   const ownerToken=mpMakeId()+mpMakeId()+mpMakeId();
   const button=document.getElementById('createClass');button.disabled=true;button.textContent='جارٍ إنشاء الفصل…';
   try{
-    const response=await fetch('/api/rooms',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,title,teacherName:portalProfile.name,teacherAvatar:portalProfile.avatar,ownerToken,password})});
+    const response=await fetch('/api/rooms',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,title,teacherName:portalProfile.name,teacherAvatar:portalProfile.avatar,ownerToken,password,startMode})});
     const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'تعذر إنشاء الفصل');
     portalProfile.myRooms=Array.isArray(portalProfile.myRooms)?portalProfile.myRooms:[];
-    portalProfile.myRooms.unshift({code,title,ownerToken,teacherName:portalProfile.name,passwordRequired:!!password});
+    portalProfile.myRooms.unshift({code,title,ownerToken,teacherName:portalProfile.name,passwordRequired:!!password,startMode});
     localStorage.setItem(PORTAL_PROFILE_KEY,JSON.stringify(portalProfile));localStorage.setItem('zoom-library-teacher-rooms-v2:'+portalProfile.name,JSON.stringify(portalProfile.myRooms));
     document.getElementById('classTitle').value='';const passwordField=document.getElementById('classPassword');if(passwordField)passwordField.value='';portalRenderTeacherRooms();toast(password?'تم إنشاء الفصل بكلمة مرور. شارك الكود وكلمة المرور مع الطلاب.':'تم إنشاء الفصل. انسخ الرابط وشاركه مع الطلاب.');
   }catch(error){toast(error.message||'تعذر الاتصال بالخادم');}
@@ -3085,13 +3109,13 @@ async function portalVerifyAndEnterRoom(room,role,button){
       const created=await postJson('/api/rooms',{
         code,title:String(room?.title||'فصل زووم').slice(0,48),
         teacherName:portalProfile?.name||'مدرّس',
-        teacherAvatar:portalProfile?.avatar||'🧑‍🏫',ownerToken
+        teacherAvatar:portalProfile?.avatar||'🧑‍🏫',ownerToken,startMode:room?.startMode==='board'?'board':'world'
       });
       if(!created.response.ok&&created.response.status!==409)throw new Error(created.data?.error||'تعذر استعادة الفصل المحفوظ.');
       checked=await postJson('/api/rooms/join',{room:code,role,ownerToken});
     }
     if(!checked.response.ok||!checked.data?.ok)throw new Error(checked.data?.error||'تعذر التحقق من الفصل.');
-    pendingJoin={role,code,title:room?.title||checked.data.room?.title||'فصل زووم',ownerToken,password:roomPassword};
+    pendingJoin={role,code,title:room?.title||checked.data.room?.title||'فصل زووم',ownerToken,password:roomPassword,startMode:role==='teacher'?(room?.startMode||savedRoom?.startMode||'world'):'world'};
     // Open the classroom immediately after server authorization.
     // The permission dialog is shown over the room and never blocks room entry.
     multiplayerManualClose=false;multiplayerEverConnected=false;multiplayerReconnectDelay=1800;
@@ -3374,6 +3398,23 @@ document.getElementById('boardSyncToggle')?.addEventListener('click',()=>{
  toast(boardSyncEnabled?'تم تشغيل مزامنة السبورة.':'تم إيقاف مزامنة تحديثات السبورة مؤقتًا.');
 });
 boardUpdateSyncToggle();
+function mpUpdateBoardParticipantsToggle(){
+ const button=document.getElementById('boardParticipantsToggle'),panel=document.getElementById('mpParticipants'),status=document.getElementById('boardParticipantsStatus');
+ if(!button||!panel)return;
+ const visible=!panel.hidden;
+ button.classList.toggle('is-on',visible);button.classList.toggle('is-off',!visible);
+ button.setAttribute('aria-pressed',String(visible));
+ if(status)status.textContent=visible?'ظاهرون':'مخفون';
+}
+document.getElementById('boardParticipantsToggle')?.addEventListener('click',()=>{
+ const panel=document.getElementById('mpParticipants');
+ if(!panel)return;
+ panel.hidden=!panel.hidden;mpUpdateBoardParticipantsToggle();
+ toast(panel.hidden?'تم إخفاء قائمة المتصلين.':'تم إظهار قائمة المتصلين.');
+});
+const boardParticipantsPanel=document.getElementById('mpParticipants');
+if(boardParticipantsPanel&&'MutationObserver' in window)new MutationObserver(mpUpdateBoardParticipantsToggle).observe(boardParticipantsPanel,{attributes:true,attributeFilter:['hidden']});
+mpUpdateBoardParticipantsToggle();
 function mpSendBoardState(open,includeData=false){
   if(!mpCanEditSharedBoard()||multiplayerSocket?.readyState!==WebSocket.OPEN)return;
   if(multiplayerRole==='student'&&!teacherBoardOpen)return;
@@ -5934,5 +5975,85 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
 .boardFloatingDelete[hidden]{display:none!important}
 .boardFloatingDelete span{font-weight:900}
 @media(max-width:600px){.boardFloatingDelete{min-width:108px;height:34px;padding:0 10px;font-size:10px}}
+</style>
+<style id="zoomBoardClarityStyles">
+/* Teacher room start-mode choices */
+.portalStartModePicker{margin:13px 0 11px;padding:12px;border:1px solid #d5a85e55;border-radius:15px;background:linear-gradient(145deg,#17120d,#100d0b);box-shadow:0 9px 24px #0003;direction:rtl}
+.portalStartModeHeading{display:flex;flex-direction:column;gap:4px;margin-bottom:9px}
+.portalStartModeHeading strong{color:#f7d99f;font:900 12px Tahoma,Arial,sans-serif}
+.portalStartModeHeading small{color:#bba27b;font:10px Tahoma,Arial,sans-serif}
+.portalStartModeGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.portalStartModeCard{position:relative;display:flex;align-items:center;gap:9px;min-width:0;min-height:78px;padding:10px;border:1px solid #d6b47735;border-radius:12px;background:linear-gradient(145deg,#241b12,#17120e);cursor:pointer;transition:transform .18s,border-color .18s,background .18s,box-shadow .18s}
+.portalStartModeCard:hover{transform:translateY(-2px);border-color:#dfb65f99}
+.portalStartModeCard input{position:absolute;opacity:0;pointer-events:none}
+.portalStartModeCard:has(input:checked){border-color:#e4b85f;background:linear-gradient(145deg,#44331a,#24190f);box-shadow:0 0 0 2px #e4b85f20,0 7px 18px #0003}
+.portalStartModeIcon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:11px;background:#d9a74b1b;color:#ffdfa0;font-size:22px}
+.portalStartModeCopy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.portalStartModeCopy b{color:#f8e6c4;font:900 10px Tahoma,Arial,sans-serif}
+.portalStartModeCopy small{color:#c0ad8e;font:9px/1.55 Tahoma,Arial,sans-serif}
+.portalStartModeCheck{position:absolute;top:6px;left:7px;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:#d5a34b;color:#26180a;font:900 11px Tahoma;opacity:0;transform:scale(.7);transition:opacity .16s,transform .16s}
+.portalStartModeCard:has(input:checked) .portalStartModeCheck{opacity:1;transform:scale(1)}
+@media(max-width:520px){.portalStartModeGrid{grid-template-columns:1fr}.portalStartModeCard{min-height:66px}}
+
+/* Clearer, labelled whiteboard tools and a polished canvas workspace */
+.whiteboardPanel{border:2px solid #aebbc9!important;border-radius:20px!important;background:#e9eef5!important;box-shadow:0 32px 100px #000b,0 0 0 1px #ffffff25!important}
+.boardHeader{background:linear-gradient(105deg,#111c2b,#1a2b40 55%,#233a52)!important;border-bottom:1px solid #ffffff20!important}
+.boardBody{background:linear-gradient(145deg,#e8eef6,#dce5ef)!important}
+.boardSidebar{width:258px!important;flex:0 0 258px!important;padding:54px 11px 14px!important;gap:11px!important;background:linear-gradient(180deg,#f8fbff,#e9f0f7)!important;border-left:1px solid #cbd7e4!important;box-shadow:inset -1px 0 #fff!important;overflow-x:hidden!important;overflow-y:auto!important}
+.boardSidebar .sideBlock{width:100%!important;padding:0 0 12px!important;border-bottom:1px solid #dbe4ed!important}
+.boardSidebar .sideTitle{display:flex!important;align-items:center!important;justify-content:space-between!important;margin:0 0 9px!important;color:#263b55!important;font:900 11px Tahoma,Arial,sans-serif!important}
+.boardSidebar .sideTitle small{color:#8a9aab!important;font:800 8px Tahoma,Arial,sans-serif!important;letter-spacing:.7px}
+.boardToolGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;flex-direction:initial!important;align-items:stretch!important;gap:7px!important}
+.boardToolGrid .boardTool{width:100%!important;min-width:0!important;height:auto!important;min-height:65px!important;flex:initial!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:8px 3px!important;border:1px solid #d7e1ec!important;border-radius:13px!important;background:linear-gradient(155deg,#fff,#f2f7fc)!important;color:#40556c!important;box-shadow:0 3px 8px #1b355012!important;font:800 20px Tahoma,Arial,sans-serif!important;white-space:normal!important}
+.boardToolGrid .boardTool span{display:block!important;max-width:100%!important;color:#42566c!important;font:800 9px/1.3 Tahoma,Arial,sans-serif!important;text-align:center!important;white-space:normal!important}
+.boardToolGrid .boardTool:hover{border-color:#a9c7e8!important;box-shadow:0 7px 14px #1b35501c!important;transform:translateY(-2px)!important}
+.boardToolGrid .boardTool.active{border:1.5px solid #397be0!important;background:linear-gradient(145deg,#e8f2ff,#fff)!important;box-shadow:0 0 0 2px #bfdbfe,0 6px 14px #2563eb19!important}
+.boardToolGrid .boardTool:focus-visible,.boardRailAction:focus-visible{outline:3px solid #60a5fa!important;outline-offset:2px!important}
+.boardSidebar .boardLiveQuickGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important}
+.boardSidebar .boardLiveToggle{min-height:57px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:8px 7px!important;border-radius:12px!important;background:linear-gradient(150deg,#fff,#f0f5fb)!important;border-color:#cfdae7!important;color:#31455c!important;box-shadow:0 3px 9px #19304b0d!important;font:800 10px Tahoma,Arial,sans-serif!important}
+.boardSidebar .boardLiveToggle>span{font:900 10px Tahoma,Arial,sans-serif!important}
+.boardSidebar .boardLiveToggle>b{font:800 9px Tahoma,Arial,sans-serif!important;color:#168451!important}
+.boardSidebar .boardLiveToggle.is-off{background:linear-gradient(150deg,#fff7f7,#fff)!important;border-color:#f0caca!important}
+.boardSidebar .boardLiveToggle.is-off>b{color:#b45353!important}
+.boardPdfSideControls{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:5px!important;padding:7px!important;border:1px solid #d5e0ed!important;border-radius:12px!important;background:#fff!important}
+.boardPdfSideControls[hidden]{display:none!important}
+.boardPdfSideControls button{min-height:31px!important;padding:5px 9px!important;border:1px solid #cdd9e6!important;border-radius:8px!important;background:#f3f7fc!important;color:#28445f!important;font:800 9px Tahoma!important}
+.boardPdfSideControls span{color:#486078!important;font:900 9px Tahoma!important}
+.boardLiveToolsHint{margin-top:7px!important;padding:8px 9px!important;border:1px solid #dce6f0!important;border-radius:9px!important;background:#f6f9fd!important;color:#71849a!important;font:9px/1.7 Tahoma!important}
+.boardActionGrid{gap:7px!important}
+.boardSidebar .boardSideAction{min-height:39px!important;border-radius:10px!important;background:linear-gradient(150deg,#fff,#f3f7fb)!important;border-color:#d5e0eb!important;color:#344b63!important;font:800 10px Tahoma!important;box-shadow:0 2px 7px #1d344b0b!important}
+.boardSidebar .boardSideAction.primary{background:linear-gradient(145deg,#edf5ff,#fff)!important;border-color:#b7d1f3!important;color:#235fae!important}
+.boardSidebar .boardSideAction.danger{background:linear-gradient(145deg,#fff3f2,#fff)!important;border-color:#f2cfcb!important;color:#b42318!important}
+.boardRailQuickActions{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important;width:100%!important}
+.boardRailQuickActions .boardRailAction{width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;border-radius:11px!important;font-size:17px!important}
+.boardMain{background:linear-gradient(145deg,#edf2f7,#e3eaf2)!important}
+.boardPageBar{background:linear-gradient(100deg,#f8fbff,#edf3f9)!important;border-bottom:1px solid #d5dfe9!important}
+.boardPageTab{border-radius:10px!important;border-color:#d4dfeb!important;background:#fff!important;color:#4b6077!important;font-weight:800!important}
+.boardPageTab.active{background:linear-gradient(140deg,#e7f1ff,#fff)!important;border-color:#8bb8ee!important;color:#175cbd!important;box-shadow:0 3px 10px #2563eb14!important}
+.boardCanvasBar{height:51px!important;flex-basis:51px!important;padding:7px 16px!important;background:linear-gradient(100deg,#f7faff,#eaf1f8)!important;border-bottom:1px solid #d3deea!important}
+.boardBreadcrumb{color:#6d8094!important;font-weight:700!important}
+.boardBreadcrumb b{color:#25496f!important;font-size:12px!important}
+.boardPresentNowButton{border-radius:10px!important;box-shadow:0 4px 12px #2563eb18!important}
+.boardZoomBtn{width:34px!important;height:32px!important;border-radius:9px!important;border-color:#cfdae6!important;background:#fff!important;color:#35506a!important;font-size:16px!important;box-shadow:0 2px 6px #1d344b0b!important}
+.boardZoomSlider{accent-color:#3478d4!important}
+.boardViewport{margin:14px!important;border:1px solid #c6d4e2!important;border-radius:17px!important;background-color:#fff!important;background-image:radial-gradient(circle,#c3d0df 1px,transparent 1.1px)!important;background-size:24px 24px!important;box-shadow:inset 0 1px 3px #24405e0c,0 8px 22px #243c5412!important}
+.boardCanvasHint{padding:8px 12px!important;border:1px solid #d9e3ed!important;border-radius:10px!important;background:#ffffffed!important;color:#657a90!important;box-shadow:0 3px 9px #263e5610!important;font:10px Tahoma!important}
+.boardFooter{background:linear-gradient(100deg,#f8fbff,#ebf1f7)!important;border-top:1px solid #d3deea!important;color:#6a8095!important}
+.boardFloatingDelete{z-index:21!important}
+@media(max-width:760px){
+ .whiteboardPanel{border-radius:0!important}
+ .boardSidebar{width:100%!important;flex:0 0 auto!important;max-height:240px!important;padding:9px 10px 12px!important;gap:8px!important;border-left:0!important;border-top:1px solid #cbd7e4!important;order:2!important}
+ .boardMain{order:1!important;flex:1 1 auto!important;min-height:0!important}
+ .boardSidebar .sideBlock{padding-bottom:8px!important}
+ .boardSidebar .sideTitle{font-size:10px!important;margin-bottom:7px!important}
+ .boardToolGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+ .boardToolGrid .boardTool{min-height:57px!important;padding:6px 3px!important;border-radius:11px!important;font-size:18px!important}
+ .boardToolGrid .boardTool span{font-size:8px!important}
+ .boardSidebar .boardLiveQuickGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .boardRailQuickActions{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+ .boardCanvasBar{height:43px!important;flex-basis:43px!important;padding:4px 8px!important}
+ .boardViewport{margin:6px!important;border-radius:11px!important}
+ .boardCanvasHint{max-width:calc(100% - 20px);white-space:normal!important;text-align:center!important;font-size:8px!important}
+}
 </style>
 </body></html>
