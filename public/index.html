@@ -3294,14 +3294,45 @@ function mpTickSpeakerDirector(){
   const active=!!person?.audio;
   const meter=mpSpeakerMeters.get(id);
   const label=row.querySelector('.mpPersonAudioLabel');
+  const track=row.querySelector('.mpPersonAudioTrack');
   const segments=row.querySelectorAll('.mpPersonAudioSegment');
   const value=row.querySelector('.mpPersonAudioValue');
   if(label)label.textContent=!active?'الميك مغلق':meter?'الميك مفتوح':'الميك مفتوح — جارٍ قياس الصوت';
+  // Force the meter container to remain visible without relying on the whiteboard-only CSS selector.
+  if(track){
+   track.hidden=!active;
+   track.style.setProperty('display',active?'flex':'none','important');
+   track.style.setProperty('align-items','center','important');
+   track.style.setProperty('justify-content','center','important');
+   track.style.setProperty('flex','0 0 76px','important');
+   track.style.setProperty('width','76px','important');
+   track.style.setProperty('min-width','76px','important');
+   track.style.setProperty('max-width','76px','important');
+   track.style.setProperty('height','27px','important');
+   track.style.setProperty('gap','2px','important');
+   track.style.setProperty('padding','3px 4px','important');
+   track.style.setProperty('overflow','hidden','important');
+   track.style.setProperty('border-radius','6px','important');
+   track.style.setProperty('background','linear-gradient(180deg,#07131b,#173044)','important');
+   track.style.setProperty('box-shadow','inset 0 0 0 1px #8dd8ff55','important');
+  }
   segments.forEach((segment,index)=>{
    const strength=active&&meter?(meter.bars?.[index]||0):0;
-   const height=Math.max(2,Math.min(15,Math.round(2+Math.pow(strength,.72)*13)));
+   const height=Math.max(3,Math.min(20,Math.round(3+Math.pow(strength,.72)*17)));
+   const color=strength>.72&&index>=9?'#ef7467':strength>.43&&index>=7?'#eac34e':'#31d59a';
    segment.style.setProperty('--mp-audio-bar-height',height+'px');
-   segment.style.opacity=active&&meter?String(.42+strength*.58):'.22';
+   segment.style.setProperty('display','block','important');
+   segment.style.setProperty('flex','1 1 0','important');
+   segment.style.setProperty('width','100%','important');
+   segment.style.setProperty('min-width','3px','important');
+   segment.style.setProperty('min-height','3px','important');
+   segment.style.setProperty('max-height','20px','important');
+   segment.style.setProperty('height',height+'px','important');
+   segment.style.setProperty('align-self','center','important');
+   segment.style.setProperty('border-radius','3px','important');
+   segment.style.setProperty('background',color,'important');
+   segment.style.setProperty('box-shadow','0 0 5px '+color+'88','important');
+   segment.style.setProperty('opacity',active&&meter?String(.62+strength*.38):'.3','important');
    segment.classList.toggle('active',!!(active&&meter&&strength>.055));
   });
   if(value){
@@ -6208,5 +6239,21 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
 #mpParticipants .mpPersonRow.mpPersonMediaActive>.mpPersonAvatar{display:none!important}
 .mpMediaTile .mpTileAvatar{display:none!important;background:none!important}
 .mpMediaTile video{background:#080d14!important}
+</style>
+<style id="mpZoomMicMeterAlwaysVisible">
+/* Zoom-style audio bars: final explicit styling independent of modal selector state. */
+#game #mpParticipants #mpParticipantsList .mpPersonAudioTrack{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 76px!important;width:76px!important;min-width:76px!important;max-width:76px!important;
+ height:27px!important;gap:2px!important;padding:3px 4px!important;overflow:hidden!important;
+ border-radius:6px!important;background:linear-gradient(180deg,#07131b,#173044)!important;
+ box-shadow:inset 0 0 0 1px #8dd8ff55!important
+}
+#game #mpParticipants #mpParticipantsList .mpPersonAudioTrack[hidden]{display:none!important}
+#game #mpParticipants #mpParticipantsList .mpPersonAudioSegment{
+ display:block!important;flex:1 1 0!important;width:100%!important;min-width:3px!important;
+ min-height:3px!important;max-height:20px!important;border-radius:3px!important;
+ background:#31d59a!important;box-shadow:0 0 5px #31d59a88!important
+}
 </style>
 </body></html>
