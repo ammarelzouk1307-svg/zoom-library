@@ -1793,7 +1793,10 @@ function mpRenderParticipants(){
   if(!people.length){host.innerHTML='<div class="portalEmpty">بانتظار دخول المشاركين</div>';return;}
   for(const person of people){
     const row=document.createElement('div');row.className='mpPersonRow';row.dataset.playerId=String(person.id||'');
-    const avatar=document.createElement('span');avatar.className='mpPersonAvatar';mpSetCharacterPreview(avatar,person.avatar);
+    const avatar=document.createElement('span');avatar.className='mpPersonAvatar';
+    const mediaActive=!!(person.audio||person.video);
+    if(mediaActive){avatar.hidden=true;row.classList.add('mpPersonMediaActive');}
+    else mpSetCharacterPreview(avatar,person.avatar);
     const details=document.createElement('span');details.className='mpPersonDetails';
     const name=document.createElement('b');name.textContent=(person.name||'لاعب')+(person.me?' (أنت)':'');
     if(person.handRaised){const hand=document.createElement('span');hand.className='mpHandRaisedBadge';hand.textContent=' ✋';hand.title='طلب التحدث';name.appendChild(hand);}
@@ -3204,7 +3207,7 @@ function mpSendMediaState(){
 function mpFindOrCreateTile(id,name,avatar,isLocal=false){
   const host=document.getElementById('mpMediaTiles');let tile=document.getElementById('mpTile-'+id);
   if(!tile){tile=document.createElement('div');tile.className='mpMediaTile';tile.id='mpTile-'+id;const video=document.createElement('video');video.autoplay=true;video.playsInline=true;video.muted=!!isLocal;const face=document.createElement('div');face.className='mpTileAvatar';mpSetCharacterPreview(face,avatar||'red');const label=document.createElement('div');label.className='mpTileName';label.textContent=name||'مشارك';tile.append(video,face,label);host.appendChild(tile);}
-  tile.querySelector('.mpTileName').textContent=(name||'مشارك')+(isLocal?' (أنت)':'');mpSetCharacterPreview(tile.querySelector('.mpTileAvatar'),avatar||'red');return tile;
+  tile.querySelector('.mpTileName').textContent=(name||'مشارك')+(isLocal?' (أنت)':'');const face=tile.querySelector('.mpTileAvatar');if(face){face.textContent='';face.style.display='none';}return tile;
 }
 function mpReleaseSpeakerMeter(id){
  const m=mpSpeakerMeters.get(String(id));if(!m)return;
@@ -6056,5 +6059,12 @@ try{mpUpdateMediaButtons();mpRenderParticipants();}catch(error){console.error('[
  .boardViewport{margin:6px!important;border-radius:11px!important}
  .boardCanvasHint{max-width:calc(100% - 20px);white-space:normal!important;text-align:center!important;font-size:8px!important}
 }
+</style>
+<style id="removeMediaAvatarFallbackStyles">
+/* No cartoon/character fallback underneath live mic or camera states. */
+#mpParticipants .mpPersonRow.mpPersonMediaActive{grid-template-columns:minmax(0,1fr) 7px!important}
+#mpParticipants .mpPersonRow.mpPersonMediaActive>.mpPersonAvatar{display:none!important}
+.mpMediaTile .mpTileAvatar{display:none!important;background:none!important}
+.mpMediaTile video{background:#080d14!important}
 </style>
 </body></html>
