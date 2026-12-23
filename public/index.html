@@ -1811,13 +1811,13 @@ function mpRenderParticipants(){
     const camGlyph=document.createElement('span');camGlyph.className='mpMediaGlyph';camGlyph.textContent='📷';
     const camSlash=document.createElement('span');camSlash.className='mpMediaSlash';camSlash.setAttribute('aria-hidden','true');camSlash.hidden=!!person.video;
     cam.append(camGlyph,camSlash);
-    media.append(mic,cam);
-    const audioInfo=document.createElement('div');audioInfo.className='mpPersonAudioInfo';
-    const audioLabel=document.createElement('span');audioLabel.className='mpPersonAudioLabel';audioLabel.textContent=person.audio?'مستوى الصوت':'الميك مغلق';
     const audioMeter=document.createElement('span');audioMeter.className='mpPersonAudioTrack';audioMeter.hidden=!person.audio;
     for(let barIndex=0;barIndex<12;barIndex++){const segment=document.createElement('i');segment.className='mpPersonAudioSegment';audioMeter.appendChild(segment);}
+    media.append(mic,audioMeter,cam);
+    const audioInfo=document.createElement('div');audioInfo.className='mpPersonAudioInfo';
+    const audioLabel=document.createElement('span');audioLabel.className='mpPersonAudioLabel';audioLabel.textContent=person.audio?'الميك مفتوح':'الميك مغلق';
     const audioValue=document.createElement('b');audioValue.className='mpPersonAudioValue';audioValue.textContent=person.audio?'0%':'';audioValue.hidden=!person.audio;
-    audioInfo.append(audioLabel,audioMeter,audioValue);
+    audioInfo.append(audioLabel,audioValue);
     details.append(name,role,media,audioInfo);
     const dot=document.createElement('i');dot.className='mpPersonDot';
     row.append(avatar,details,dot);
@@ -3216,61 +3216,111 @@ function mpFindOrCreateTile(id,name,avatar,isLocal=false){
   if(!tile){tile=document.createElement('div');tile.className='mpMediaTile';tile.id='mpTile-'+id;const video=document.createElement('video');video.autoplay=true;video.playsInline=true;video.muted=!!isLocal;const face=document.createElement('div');face.className='mpTileAvatar';mpSetCharacterPreview(face,avatar||'red');const label=document.createElement('div');label.className='mpTileName';label.textContent=name||'مشارك';tile.append(video,face,label);host.appendChild(tile);}
   tile.querySelector('.mpTileName').textContent=(name||'مشارك')+(isLocal?' (أنت)':'');const face=tile.querySelector('.mpTileAvatar');if(face){face.textContent='';face.style.display='none';}return tile;
 }
+function mpWakeSpeakerAudioContext(){
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;
+  mpSpeakerAudioContext=mpSpeakerAudioContext||new Ctx();
+  if(mpSpeakerAudioContext.state==='suspended')mpSpeakerAudioContext.resume().catch(error=>console.warn('Microphone meter resume failed',error));
+  return mpSpeakerAudioContext;
+ }catch(error){console.warn('Microphone meter context unavailable',error);return null;}
+}
 function mpReleaseSpeakerMeter(id){
- const m=mpSpeakerMeters.get(String(id));if(!m)return;
- try{m.source.disconnect();m.analyser.disconnect();m.silent.disconnect();}catch{}
- mpSpeakerMeters.delete(String(id));if(mpActiveSpeakerId===String(id))mpActiveSpeakerId='';
+ const key=String(id),m=mpSpeakerMeters.get(key);if(!m)return;
+ try{
+  m.source.disconnect();m.analyser.disconnect();m.silent.disconnect();
+  (m.tracks||[]).forEach(track=>{
+   track.removeEventListener?.('ended',m.onTrackEnded);
+   track.removeEventListener?.('unmute',m.onTrackUnmute);
+  });
+ }catch{}
+ mpSpeakerMeters.delete(key);if(mpActiveSpeakerId===key)mpActiveSpeakerId='';
  if(!mpSpeakerMeters.size&&mpSpeakerDirectorTimer){clearInterval(mpSpeakerDirectorTimer);mpSpeakerDirectorTimer=0;}
 }
 function mpAttachSpeakerMeter(id,stream){
- const key=String(id),tracks=stream?.getAudioTracks?.()||[];
- if(!tracks.some(t=>t.readyState==='live'&&t.enabled&&!t.muted)){mpReleaseSpeakerMeter(key);return;}
- if(mpSpeakerMeters.get(key)?.stream===stream)return;mpReleaseSpeakerMeter(key);
+ const key=String(id),tracks=stream?.getAudioTracks?.().filter(t=>t.readyState==='live'&&t.enabled)||[];
+ if(!tracks.length){mpReleaseSpeakerMeter(key);return;}
+ if(mpSpeakerMeters.get(key)?.stream===stream){
+  mpWakeSpeakerAudioContext();
+  return;
+ }
+ mpReleaseSpeakerMeter(key);
  try{
-  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
-  mpSpeakerAudioContext=mpSpeakerAudioContext||new Ctx();
-  const source=mpSpeakerAudioContext.createMediaStreamSource(stream),analyser=mpSpeakerAudioContext.createAnalyser(),silent=mpSpeakerAudioContext.createGain();
-  analyser.fftSize=512;analyser.smoothingTimeConstant=.72;silent.gain.value=0;
-  source.connect(analyser);analyser.connect(silent);silent.connect(mpSpeakerAudioContext.destination);
-  const meter={stream,source,analyser,silent,buffer:new Uint8Array(analyser.fftSize),level:0,lastSpeechAt:0};
-  mpSpeakerMeters.set(key,meter);if(!mpSpeakerDirectorTimer)mpSpeakerDirectorTimer=setInterval(mpTickSpeakerDirector,180);
-  if(mpSpeakerAudioContext.state==='suspended')mpSpeakerAudioContext.resume().catch(()=>{});
+  const context=mpWakeSpeakerAudioContext();if(!context)return;
+  // Analyse a dedicated audio-only stream so a camera track cannot affect microphone metering.
+  const audioOnlyStream=new MediaStream(tracks);
+  const source=context.createMediaStreamSource(audioOnlyStream);
+  const analyser=context.createAnalyser();
+  const silent=context.createGain();
+  analyser.fftSize=1024;
+  analyser.smoothingTimeConstant=.35;
+  silent.gain.value=0;
+  source.connect(analyser);analyser.connect(silent);silent.connect(context.destination);
+  const meter={stream,tracks,source,analyser,silent,buffer:new Float32Array(analyser.fftSize),level:0,visualLevel:0,bars:new Array(12).fill(0),lastSpeechAt:0};
+  meter.onTrackEnded=()=>{const current=stream?.getAudioTracks?.().filter(t=>t.readyState==='live'&&t.enabled)||[];if(current.length)mpAttachSpeakerMeter(key,stream);else mpReleaseSpeakerMeter(key);};
+  meter.onTrackUnmute=()=>{mpWakeSpeakerAudioContext();};
+  tracks.forEach(track=>{track.addEventListener?.('ended',meter.onTrackEnded);track.addEventListener?.('unmute',meter.onTrackUnmute);});
+  mpSpeakerMeters.set(key,meter);
+  if(!mpSpeakerDirectorTimer)mpSpeakerDirectorTimer=setInterval(mpTickSpeakerDirector,50);
+  mpTickSpeakerDirector();
  }catch(error){console.warn('Speaker meter unavailable',error);}
 }
 function mpTickSpeakerDirector(){
  const discussion=document.getElementById('game')?.getAttribute('data-live-scene')==='discussion';
  let best='',max=0;const now=Date.now();
  for(const [id,m] of mpSpeakerMeters){
-  try{m.analyser.getByteTimeDomainData(m.buffer);let sum=0;for(let i=0;i<m.buffer.length;i++){const v=(m.buffer[i]-128)/128;sum+=v*v;}m.level=Math.sqrt(sum/m.buffer.length);if(m.level>.024){m.lastSpeechAt=now;if(m.level>max){max=m.level;best=id;}}}catch{m.level=0;}
+  try{
+   if(mpSpeakerAudioContext?.state==='suspended')mpSpeakerAudioContext.resume().catch(()=>{});
+   m.analyser.getFloatTimeDomainData(m.buffer);
+   let sum=0;for(let i=0;i<m.buffer.length;i++)sum+=m.buffer[i]*m.buffer[i];
+   m.level=Math.sqrt(sum/m.buffer.length);
+   const target=Math.max(0,Math.min(1,(m.level-.0025)/.055));
+   m.visualLevel+=(target-m.visualLevel)*(target>m.visualLevel?.72:.28);
+   if(m.level>.018){m.lastSpeechAt=now;if(m.level>max){max=m.level;best=id;}}
+   const bars=m.bars|| (m.bars=new Array(12).fill(0));
+   for(let barIndex=0;barIndex<12;barIndex++){
+    const from=Math.floor(barIndex*m.buffer.length/12),to=Math.max(from+1,Math.floor((barIndex+1)*m.buffer.length/12));
+    let localSum=0;for(let i=from;i<to;i++)localSum+=m.buffer[i]*m.buffer[i];
+    const localRms=Math.sqrt(localSum/(to-from));
+    const localTarget=Math.max(0,Math.min(1,(localRms-.0018)/.045));
+    const mixed=Math.max(localTarget*.76,m.visualLevel*(.26+((barIndex%4)*.035)));
+    bars[barIndex]+=(mixed-bars[barIndex])*(mixed>bars[barIndex]?.82:.3);
+   }
+  }catch{m.level=0;m.visualLevel=0; m.bars.fill(0);}
  }
- // Refresh the live microphone meter in each participant row without rebuilding the list.
+ // Update the Zoom-style microphone waveform in each participant row.
  document.querySelectorAll('#mpParticipantsList .mpPersonRow').forEach(row=>{
   const id=String(row.dataset.playerId||'');
   const person=id===String(multiplayerId)?{audio:localAudioOn}:remotePlayers.get(id);
   const active=!!person?.audio;
   const meter=mpSpeakerMeters.get(id);
-  const level=active&&meter?meter.level:0;
-  const percent=meter&&active?Math.max(0,Math.min(100,Math.round((level-.006)/.134*100))):0;
   const label=row.querySelector('.mpPersonAudioLabel');
-  const track=row.querySelector('.mpPersonAudioTrack');
   const segments=row.querySelectorAll('.mpPersonAudioSegment');
   const value=row.querySelector('.mpPersonAudioValue');
-  if(label)label.textContent=!active?'الميك مغلق':meter?'مستوى الصوت':'الميك مفتوح — بانتظار الصوت';
-  if(track)track.hidden=!active;
-  const litCount=Math.ceil(percent/100*segments.length);
-  segments.forEach((segment,index)=>segment.classList.toggle('active',index<litCount));
-  if(value){value.hidden=!active;value.textContent=meter&&active?percent+'%':'--';}
-  row.classList.toggle('mpPersonSpeaking',!!(active&&meter&&level>.024));
+  if(label)label.textContent=!active?'الميك مغلق':meter?'الميك مفتوح':'الميك مفتوح — جارٍ قياس الصوت';
+  segments.forEach((segment,index)=>{
+   const strength=active&&meter?(meter.bars?.[index]||0):0;
+   const height=Math.max(2,Math.min(15,Math.round(2+Math.pow(strength,.72)*13)));
+   segment.style.height=height+'px';
+   segment.style.opacity=active&&meter?String(.42+strength*.58):'.22';
+   segment.classList.toggle('active',!!(active&&meter&&strength>.055));
+  });
+  if(value){
+   value.hidden=!active;
+   const percent=meter&&active?Math.max(0,Math.min(100,Math.round(meter.visualLevel*100))):0;
+   value.textContent=meter&&active?percent+'%':'--';
+  }
+  row.classList.toggle('mpPersonSpeaking',!!(active&&meter&&meter.level>.018));
  });
  if(!discussion||!mpSpeakerDirectorEnabled)mpActiveSpeakerId='';
- else if(best){const current=mpSpeakerMeters.get(mpActiveSpeakerId);if(!current||best===mpActiveSpeakerId||max>Math.max(.034,(current.level||0)*1.34))mpActiveSpeakerId=best;}
+ else if(best){const current=mpSpeakerMeters.get(mpActiveSpeakerId);if(!current||best===mpActiveSpeakerId||max>Math.max(.027,(current.level||0)*1.28))mpActiveSpeakerId=best;}
  else{const current=mpSpeakerMeters.get(mpActiveSpeakerId);if(!current||now-(current.lastSpeechAt||0)>1350)mpActiveSpeakerId='';}
  document.querySelectorAll('#mpMediaTiles .mpMediaTile').forEach(tile=>{
   const id=String(tile.id||'').replace(/^mpTile-/,'');
   tile.classList.toggle('mpActiveSpeakerTile',discussion&&mpSpeakerDirectorEnabled&&id===mpActiveSpeakerId);
-  const m=mpSpeakerMeters.get(id);tile.classList.toggle('mpSpeaking',discussion&&mpSpeakerDirectorEnabled&&id===mpActiveSpeakerId&&!!m&&m.level>.024);
+  const m=mpSpeakerMeters.get(id);tile.classList.toggle('mpSpeaking',discussion&&mpSpeakerDirectorEnabled&&id===mpActiveSpeakerId&&!!m&&m.level>.018);
  });
-}function mpUpdateSpeakerDirectorButton(){
+}
+function mpUpdateSpeakerDirectorButton(){
  const button=document.getElementById('mpSpeakerDirectorToggle'),status=document.getElementById('mpSpeakerDirectorStatus');
  if(!button)return;
  button.classList.toggle('is-on',mpSpeakerDirectorEnabled);
@@ -3300,6 +3350,7 @@ function mpUpdateLocalMediaState(stream){
 }
 async function mpToggleMedia(kind){
   const currently=kind==='audio'?localAudioOn:localVideoOn;
+  if(kind==='audio'&&!currently)mpWakeSpeakerAudioContext();
   const locked=kind==='audio'?localMediaPolicy.audioLocked:localMediaPolicy.videoLocked;
   if(locked&&!currently){toast(kind==='audio'?'المدرّس منع تشغيل المايك في هذا الفصل.':'المدرّس منع تشغيل الكاميرا في هذا الفصل.');return;}
   if(currently){
@@ -4601,24 +4652,27 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 }
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioLabel{flex:none!important;min-width:70px!important}
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioTrack{
- display:flex!important;position:relative!important;flex:1!important;min-width:42px!important;
- max-width:90px!important;height:14px!important;align-items:center!important;gap:2px!important;
- overflow:hidden!important;padding:2px!important;border-radius:4px!important;
- background:linear-gradient(180deg,#06121a,#111e29)!important;
- box-shadow:inset 0 0 0 1px #ffffff20!important
+ display:flex!important;position:relative!important;flex:none!important;width:54px!important;
+ min-width:54px!important;max-width:54px!important;height:21px!important;
+ align-items:center!important;justify-content:center!important;gap:2px!important;
+ overflow:hidden!important;padding:2px 3px!important;border-radius:5px!important;
+ background:linear-gradient(180deg,#08131b,#142432)!important;
+ box-shadow:inset 0 0 0 1px #ffffff25!important
 }
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioTrack[hidden]{display:none!important}
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioSegment{
- display:block!important;flex:1 1 0!important;min-width:2px!important;height:3px!important;
- border-radius:1px!important;background:#34434b!important;opacity:.95!important;
- transition:height .11s ease-out,background .11s ease-out,box-shadow .11s ease-out!important
+ display:block!important;flex:1 1 0!important;min-width:2px!important;height:2px!important;
+ align-self:center!important;border-radius:2px!important;
+ background:#31d59a!important;opacity:.35;
+ box-shadow:0 0 4px #31d59a44!important;
+ transition:height .055s linear,opacity .055s linear,background .08s linear!important
 }
-#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioSegment.active{
- height:9px!important;background:#24c98a!important;
- box-shadow:0 0 5px #24c98a66!important
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioSegment.active:nth-child(n+9){
+ background:#eac34e!important;box-shadow:0 0 5px #eac34e66!important
 }
-#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioSegment.active:nth-child(n+9){background:#e9c34f!important;box-shadow:0 0 5px #e9c34f66!important}
-#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioSegment.active:nth-child(n+11){background:#ef7467!important;box-shadow:0 0 5px #ef746766!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioSegment.active:nth-child(n+11){
+ background:#ef7467!important;box-shadow:0 0 5px #ef746766!important
+}
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioValue{
  flex:none!important;min-width:24px!important;color:#e9f8ff!important;text-align:left!important;
  font:700 9px Tahoma!important
