@@ -406,6 +406,7 @@ export class GameRoom extends DurableObject {
           teacherOnline: !!room.teacherOnline,
           activeCount: Object.keys(room.activePlayers || {}).length,
           boardOpen: !!room.boardOpen,
+          startMode: room.startMode === "board" ? "board" : "world",
           passwordRequired: !!room.passwordHash,
         }))
         .sort((a, b) => b.createdAt - a.createdAt);
@@ -430,6 +431,7 @@ export class GameRoom extends DurableObject {
       const teacherName = cleanName(data.teacherName);
       const ownerToken = String(data.ownerToken || "");
       const password = String(data.password || "").trim();
+      const startMode = data.startMode === "board" ? "board" : "world";
 
       if (
         !/^[a-z0-9_-]{4,24}$/.test(code) ||
@@ -463,6 +465,7 @@ export class GameRoom extends DurableObject {
         teacherOnline: false,
         activePlayers: {},
         boardOpen: false,
+        startMode,
         ...(password ? { passwordHash: await hashRoomPassword(code, password) } : {}),
       };
 
@@ -478,6 +481,7 @@ export class GameRoom extends DurableObject {
           createdAt: room.createdAt,
           teacherOnline: false,
           activeCount: 0,
+          startMode: room.startMode,
           passwordRequired: !!room.passwordHash,
         },
       }, 201);
