@@ -1784,8 +1784,9 @@ function mpRenderParticipants(){
   people.sort((a,b)=>(a.role==='teacher'?-1:1)-(b.role==='teacher'?-1:1));
   const signature=people.map(person=>{
     const stream=person.me?localMediaStream:remoteMediaStreams.get(person.id);
-    const track=stream?.getVideoTracks().find(t=>t.readyState==='live'&&t.enabled);
-    return [person.id,person.name,person.role,mpAvatarKey(person.avatar),person.audio?1:0,person.video?1:0,person.audioLocked?1:0,person.videoLocked?1:0,person.handRaised?1:0,stream?.id||'',track?.id||'',track?.muted?1:0].join(':');
+    const videoTrack=stream?.getVideoTracks().find(t=>t.readyState==='live'&&t.enabled);
+    const audioTrack=stream?.getAudioTracks().find(t=>t.readyState==='live'&&t.enabled);
+    return [person.id,person.name,person.role,mpAvatarKey(person.avatar),person.audio?1:0,person.video?1:0,person.audioLocked?1:0,person.videoLocked?1:0,person.handRaised?1:0,stream?.id||'',videoTrack?.id||'',videoTrack?.muted?1:0,audioTrack?.id||'',audioTrack?.muted?1:0].join(':');
   }).join('|');
   if(signature===mpParticipantsSignature)return;
   mpParticipantsSignature=signature;
@@ -1810,15 +1811,22 @@ function mpRenderParticipants(){
     const camGlyph=document.createElement('span');camGlyph.className='mpMediaGlyph';camGlyph.textContent='📷';
     const camSlash=document.createElement('span');camSlash.className='mpMediaSlash';camSlash.setAttribute('aria-hidden','true');camSlash.hidden=!!person.video;
     cam.append(camGlyph,camSlash);
-    media.append(mic,cam);details.append(name,role,media);
+    media.append(mic,cam);
+    const audioInfo=document.createElement('div');audioInfo.className='mpPersonAudioInfo';
+    const audioLabel=document.createElement('span');audioLabel.className='mpPersonAudioLabel';audioLabel.textContent=person.audio?'مستوى الصوت':'الميك مغلق';
+    const audioMeter=document.createElement('span');audioMeter.className='mpPersonAudioTrack';audioMeter.hidden=!person.audio;
+    const audioFill=document.createElement('i');audioFill.className='mpPersonAudioFill';audioMeter.appendChild(audioFill);
+    const audioValue=document.createElement('b');audioValue.className='mpPersonAudioValue';audioValue.textContent=person.audio?'0%':'';audioValue.hidden=!person.audio;
+    audioInfo.append(audioLabel,audioMeter,audioValue);
+    details.append(name,role,media,audioInfo);
     const dot=document.createElement('i');dot.className='mpPersonDot';
     row.append(avatar,details,dot);
-    if(person.video&&!person.me){
+    if(person.video){
       const camera=document.createElement('div');camera.className='mpPersonCamera';
       const video=document.createElement('video');video.autoplay=true;video.playsInline=true;video.muted=true;
       const stream=person.me?localMediaStream:remoteMediaStreams.get(person.id);
       const track=stream?.getVideoTracks().find(t=>t.readyState==='live'&&t.enabled);
-      const wait=document.createElement('div');wait.className='mpPersonCameraWait';wait.textContent=person.me?'معاينة الكاميرا':'الكاميرا مفتوحة — جارٍ الاتصال…';
+      const wait=document.createElement('div');wait.className='mpPersonCameraWait';wait.textContent=person.me?'كاميرتك تعمل — المعاينة هنا فقط':'الكاميرا مفتوحة — جارٍ الاتصال…';
       if(stream)video.srcObject=stream;
       const ready=!!track&&!track.muted;
       video.style.display=ready?'block':'none';wait.hidden=ready;
@@ -1827,8 +1835,7 @@ function mpRenderParticipants(){
     }
     host.appendChild(row);
   }
-}
-function mpCurrentInvite(){const u=new URL(location.href);u.searchParams.set('room',multiplayerRoom);return u.toString();}
+}function mpCurrentInvite(){const u=new URL(location.href);u.searchParams.set('room',multiplayerRoom);return u.toString();}
 async function mpCopyInvite(){const link=mpCurrentInvite();try{await navigator.clipboard.writeText(link);toast('تم نسخ رابط الغرفة');}catch{const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('تم نسخ رابط الغرفة');}catch{toast('انسخ الرابط من شريط المتصفح');}t.remove();}}
 function mpReceivePlayer(raw){
   if(!raw||!raw.id||raw.id===multiplayerId)return;
@@ -3236,6 +3243,24 @@ function mpTickSpeakerDirector(){
  for(const [id,m] of mpSpeakerMeters){
   try{m.analyser.getByteTimeDomainData(m.buffer);let sum=0;for(let i=0;i<m.buffer.length;i++){const v=(m.buffer[i]-128)/128;sum+=v*v;}m.level=Math.sqrt(sum/m.buffer.length);if(m.level>.024){m.lastSpeechAt=now;if(m.level>max){max=m.level;best=id;}}}catch{m.level=0;}
  }
+ // Refresh the live microphone meter in each participant row without rebuilding the list.
+ document.querySelectorAll('#mpParticipantsList .mpPersonRow').forEach(row=>{
+  const id=String(row.dataset.playerId||'');
+  const person=id===String(multiplayerId)?{audio:localAudioOn}:remotePlayers.get(id);
+  const active=!!person?.audio;
+  const meter=mpSpeakerMeters.get(id);
+  const level=active&&meter?meter.level:0;
+  const percent=meter&&active?Math.max(0,Math.min(100,Math.round((level-.006)/.134*100))):0;
+  const label=row.querySelector('.mpPersonAudioLabel');
+  const track=row.querySelector('.mpPersonAudioTrack');
+  const fill=row.querySelector('.mpPersonAudioFill');
+  const value=row.querySelector('.mpPersonAudioValue');
+  if(label)label.textContent=!active?'الميك مغلق':meter?'مستوى الصوت':'الميك مفتوح — بانتظار الصوت';
+  if(track)track.hidden=!active;
+  if(fill)fill.style.width=percent+'%';
+  if(value){value.hidden=!active;value.textContent=meter&&active?percent+'%':'--';}
+  row.classList.toggle('mpPersonSpeaking',!!(active&&meter&&level>.024));
+ });
  if(!discussion||!mpSpeakerDirectorEnabled)mpActiveSpeakerId='';
  else if(best){const current=mpSpeakerMeters.get(mpActiveSpeakerId);if(!current||best===mpActiveSpeakerId||max>Math.max(.034,(current.level||0)*1.34))mpActiveSpeakerId=best;}
  else{const current=mpSpeakerMeters.get(mpActiveSpeakerId);if(!current||now-(current.lastSpeechAt||0)>1350)mpActiveSpeakerId='';}
@@ -3244,8 +3269,7 @@ function mpTickSpeakerDirector(){
   tile.classList.toggle('mpActiveSpeakerTile',discussion&&mpSpeakerDirectorEnabled&&id===mpActiveSpeakerId);
   const m=mpSpeakerMeters.get(id);tile.classList.toggle('mpSpeaking',discussion&&mpSpeakerDirectorEnabled&&id===mpActiveSpeakerId&&!!m&&m.level>.024);
  });
-}
-function mpUpdateSpeakerDirectorButton(){
+}function mpUpdateSpeakerDirectorButton(){
  const button=document.getElementById('mpSpeakerDirectorToggle'),status=document.getElementById('mpSpeakerDirectorStatus');
  if(!button)return;
  button.classList.toggle('is-on',mpSpeakerDirectorEnabled);
@@ -4499,89 +4523,135 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 }
 .mpSocialBar button.mpMediaAction.active::after{display:none!important;content:none!important}
 
-/* Thin attendance strip above the whiteboard: names + mic/camera states only. */
+/* ZOOM LIBRARY — full attendance panel on the whiteboard, with live camera and voice level */
 #game:has(#whiteboardModal.on) #mpParticipants{
  top:66px!important;left:10px!important;right:auto!important;
- width:min(205px,25vw)!important;height:auto!important;min-height:0!important;
- max-height:min(48dvh,420px)!important;min-width:150px!important;
- resize:none!important;border:1px solid #b9c6d477!important;border-radius:11px!important;
- background:#111923ed!important;box-shadow:0 8px 28px #0005!important;
- backdrop-filter:blur(12px)!important;overflow:hidden!important;
+ width:min(238px,30vw)!important;height:min(52dvh,460px)!important;
+ min-height:180px!important;max-height:calc(100dvh - 82px)!important;
+ min-width:178px!important;max-width:calc(100vw - 20px)!important;
+ resize:none!important;border:1px solid #78b9d8aa!important;border-radius:13px!important;
+ background:linear-gradient(155deg,#101d2bf5,#121a2af5 60%,#211b38f5)!important;
+ box-shadow:0 12px 34px #0008,0 0 20px #58c4df18!important;
+ backdrop-filter:blur(14px)!important;overflow:hidden!important;
 }
 #game:has(#whiteboardModal.on) #mpParticipants[hidden]{display:none!important}
 #game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead{
- height:30px!important;flex:0 0 30px!important;padding:0 8px!important;
+ height:34px!important;flex:0 0 34px!important;padding:0 9px!important;
  display:flex!important;align-items:center!important;gap:7px!important;
- background:#202d39!important;border-bottom:1px solid #ffffff18!important;
- cursor:default!important;font-size:10px!important
+ background:linear-gradient(105deg,#174b63,#31517d,#45366e)!important;
+ border-bottom:1px solid #b5eaff35!important;cursor:default!important;font-size:10px!important
 }
-#game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead strong{font-size:10px!important;color:#f1f5f9!important}
-#game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead>span{margin-inline-start:auto!important;color:#aebdcb!important;font-size:9px!important}
-#mpParticipantsHide{
- width:22px!important;height:22px!important;flex:none!important;padding:0!important;
- display:none;place-items:center;border:1px solid #ffffff27!important;border-radius:6px!important;
- background:#ffffff0d!important;color:#eaf0f6!important;font:700 16px Tahoma!important;line-height:1!important
+#game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead strong{font-size:11px!important;color:#f4fbff!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead>span{margin-inline-start:auto!important;color:#c9deef!important;font-size:9px!important}
+#game:has(#whiteboardModal.on) #mpParticipantsHide{
+ width:23px!important;height:23px!important;flex:none!important;padding:0!important;
+ display:grid!important;place-items:center!important;border:1px solid #ffffff30!important;
+ border-radius:7px!important;background:#ffffff10!important;color:#fff!important;font:700 16px Tahoma!important
 }
-#game:has(#whiteboardModal.on) #mpParticipantsHide{display:grid!important}
-#mpParticipantsList{overscroll-behavior:contain}
 #game:has(#whiteboardModal.on) #mpParticipantsList{
  display:flex!important;flex-direction:column!important;align-items:stretch!important;
- gap:3px!important;padding:4px 5px!important;overflow-y:auto!important;overflow-x:hidden!important
+ gap:6px!important;padding:7px!important;overflow-y:auto!important;overflow-x:hidden!important;
+ overscroll-behavior:contain!important
 }
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonRow{
- display:flex!important;align-items:center!important;gap:7px!important;
- min-height:27px!important;padding:3px 5px!important;margin:0!important;
- border:0!important;border-radius:6px!important;background:#ffffff09!important
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important;
+ min-height:38px!important;padding:7px!important;margin:0!important;
+ border:1px solid #9cc6e32b!important;border-radius:10px!important;
+ background:linear-gradient(115deg,#ffffff0d,#ffffff07)!important;
 }
-#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAvatar,
-#game:has(#whiteboardModal.on) #mpParticipants .mpPersonDot,
-#game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails small,
-#game:has(#whiteboardModal.on) #mpParticipants .mpPersonCamera{display:none!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAvatar{
+ display:block!important;width:29px!important;height:29px!important;flex:none!important;
+ background-size:29px 225px!important;border-radius:8px!important
+}
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails{
- display:flex!important;flex:1!important;min-width:0!important;
- align-items:center!important;justify-content:space-between!important;gap:5px!important
+ display:flex!important;flex:1 1 105px!important;min-width:0!important;
+ flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:3px!important
 }
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails b{
- flex:1!important;min-width:0!important;max-width:none!important;
- color:#f2f6fa!important;font:600 10px Tahoma!important;
+ display:block!important;flex:none!important;min-width:0!important;max-width:none!important;
+ color:#f2f8ff!important;font:700 10px Tahoma!important;
  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important
 }
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails small{
+ display:block!important;color:#a9c5da!important;font:9px Tahoma!important
+}
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaStatus{
- display:flex!important;flex:none!important;align-items:center!important;
- gap:7px!important;margin:0!important;min-height:0!important
+ display:flex!important;align-items:center!important;gap:9px!important;
+ margin:0!important;min-height:18px!important
 }
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon{
  display:inline-grid!important;position:relative!important;place-items:center!important;
- width:15px!important;height:16px!important;overflow:visible!important;
- font-size:11px!important;line-height:1!important;opacity:1!important;filter:none!important
+ width:18px!important;height:18px!important;overflow:visible!important;
+ border-radius:6px!important;background:#ffffff13!important;font-size:12px!important;line-height:1!important
 }
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon.on{background:#087e69!important;box-shadow:0 0 0 1px #73e5c155!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon.off{background:#7e263c!important}
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon.off .mpMediaSlash{
  display:block!important;position:absolute!important;left:50%!important;top:50%!important;
  width:19px!important;height:3px!important;z-index:8!important;
- transform:translate(-50%,-50%) rotate(-48deg)!important;
- border:1px solid #5b0710!important;border-radius:5px!important;
- background:#ff233f!important;box-shadow:0 0 0 1px #ffffffb3,0 1px 4px #000c,0 0 7px #ff203f99!important
+ transform:translate(-50%,-50%) rotate(-48deg)!important;border:1px solid #5b0710!important;
+ border-radius:5px!important;background:#ff4256!important;box-shadow:0 0 0 1px #ffffffb3,0 1px 4px #000c!important
 }
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon.on .mpMediaSlash,
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonMediaIcon .mpMediaSlash[hidden]{display:none!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioInfo{
+ display:flex!important;align-items:center!important;gap:5px!important;width:100%!important;
+ min-width:0!important;color:#b8d6e8!important;font:9px Tahoma!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioLabel{flex:none!important;min-width:70px!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioTrack{
+ display:block!important;position:relative!important;flex:1!important;min-width:28px!important;height:6px!important;
+ overflow:hidden!important;border-radius:99px!important;background:#ffffff20!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioTrack[hidden]{display:none!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioFill{
+ display:block!important;width:0;height:100%;border-radius:99px!important;
+ background:linear-gradient(90deg,#36d6a1,#79e8d8,#ffd36d)!important;
+ box-shadow:0 0 9px #51d9b477!important;transition:width .12s linear!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioValue{
+ flex:none!important;min-width:24px!important;color:#e9f8ff!important;text-align:left!important;
+ font:700 9px Tahoma!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonDot{display:none!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonCamera{
+ display:block!important;position:relative!important;flex:0 0 100%!important;
+ width:100%!important;height:112px!important;min-height:90px!important;
+ overflow:hidden!important;margin:2px 0 0!important;border:1px solid #78c9e477!important;
+ border-radius:9px!important;background:#050a12!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonCamera video{
+ display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;background:#050a12!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonCameraWait{
+ display:grid!important;position:absolute!important;inset:0!important;place-items:center!important;
+ padding:8px!important;color:#d8efff!important;background:linear-gradient(145deg,#102437,#111321)!important;
+ font:10px/1.7 Tahoma!important
+}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonCameraWait[hidden]{display:none!important}
+#game:has(#whiteboardModal.on) #mpParticipants .mpPersonSpeaking{
+ border-color:#52ddb2aa!important;box-shadow:0 0 0 1px #52ddb233,0 0 13px #52ddb220!important
+}
 #mpParticipantsShow{
- position:fixed!important;z-index:2147483004!important;
- top:66px!important;left:10px!important;right:auto!important;
- min-width:34px!important;height:32px!important;padding:0 9px!important;
- place-items:center!important;border:1px solid #b9c6d4aa!important;border-radius:9px!important;
- background:#17222eee!important;color:#f5f8fb!important;font:700 13px Tahoma!important;
- box-shadow:0 7px 22px #0006!important;backdrop-filter:blur(10px)!important
+ position:fixed!important;z-index:2147483004!important;top:66px!important;left:10px!important;right:auto!important;
+ min-width:34px!important;height:32px!important;padding:0 9px!important;place-items:center!important;
+ border:1px solid #b9c6d4aa!important;border-radius:9px!important;background:#17222eee!important;
+ color:#f5f8fb!important;font:700 13px Tahoma!important;box-shadow:0 7px 22px #0006!important;backdrop-filter:blur(10px)!important
 }
 #mpParticipantsShow:not([hidden]){display:grid!important}
 #mpParticipantsShow[hidden]{display:none!important}
 @media(max-width:760px){
  #game:has(#whiteboardModal.on) #mpParticipants{
-  top:58px!important;left:6px!important;width:min(170px,44vw)!important;
-  min-width:135px!important;max-width:calc(100vw - 12px)!important;
-  max-height:34dvh!important
+  top:58px!important;left:6px!important;width:min(188px,48vw)!important;
+  min-width:145px!important;max-width:calc(100vw - 12px)!important;
+  height:min(40dvh,330px)!important;min-height:140px!important;max-height:calc(100dvh - 72px)!important
  }
- #game:has(#whiteboardModal.on) #mpParticipants .mpPersonRow{min-height:25px!important;padding:2px 4px!important}
+ #game:has(#whiteboardModal.on) #mpParticipants .mpPanelHead{height:30px!important;flex-basis:30px!important;padding:0 7px!important;font-size:10px!important}
+ #game:has(#whiteboardModal.on) #mpParticipants .mpPersonRow{gap:5px!important;padding:5px!important}
+ #game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails{flex-basis:85px!important}
  #game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails b{font-size:9px!important}
+ #game:has(#whiteboardModal.on) #mpParticipants .mpPersonDetails small{font-size:8px!important}
+ #game:has(#whiteboardModal.on) #mpParticipants .mpPersonCamera{height:90px!important}
  #mpParticipantsShow{top:58px!important;left:6px!important}
 }
 
