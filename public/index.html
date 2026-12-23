@@ -3534,7 +3534,7 @@ function boardSvgIcon(name){const body=BOARD_ICON_ART[name]||BOARD_ICON_ART.guid
 function boardInstallIconArt(){
  document.querySelectorAll('[data-board-tool]').forEach(b=>{const name=b.dataset.boardTool;b.innerHTML=boardSvgIcon(name);b.setAttribute('aria-label',b.title||name);});
  const ids={boardAddImage:'image',boardAddTable:'table',boardAddChart:'chart',boardAddFormula:'formula',boardAddIcon:'emoji',boardInsertMindmap:'mindmap',boardInsertFlow:'flow',boardInsertKanban:'kanban',boardInsertPlanner:'planner',boardStartPresentation:'present',boardMiniMapToggle:'minimap',boardShapeMenuToggle:'shapes',boardSidebarToggle:'more',boardUndo:'undo',boardRedo:'redo',boardExport:'download',boardDeleteSelection:'delete',boardClearAll:'clear',boardIconGuideToggle:'guide',boardInspectorToggle:'inspector',boardShareScreen:'screenShare',boardCompactToggle:'minimize',boardMaximizeToggle:'maximize',boardMinimize:'minimize'};
- Object.entries(ids).forEach(([id,name])=>{const b=document.getElementById(id);if(b){b.innerHTML=boardSvgIcon(name);b.setAttribute('aria-label',b.title||name);}});
+ Object.entries(ids).forEach(([id,name])=>{const b=document.getElementById(id);if(b){const label=b.querySelector('span')?.outerHTML||'';b.innerHTML=boardSvgIcon(name)+label;b.setAttribute('aria-label',b.title||name);}});
 }
 boardInstallIconArt();
 
