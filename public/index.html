@@ -3539,7 +3539,8 @@ function boardInstallIconArt(){
 boardInstallIconArt();
 
 const boardSidebarElement=document.querySelector('.boardSidebar');
-if(boardSidebarElement&&boardInspectorContent){[...boardSidebarElement.querySelectorAll(':scope > .sideBlock')].slice(1).forEach(block=>boardInspectorContent.appendChild(block));}
+// Keep all labelled tools and controls visible in the sidebar. The inspector remains dedicated to layers and exports.
+if(boardSidebarElement){boardSidebarElement.querySelectorAll(':scope > .sideBlock').forEach(block=>{block.hidden=false;});}
 
 const boardCanvas=document.getElementById('boardCanvas');
 const boardCtx=boardCanvas.getContext('2d');
