@@ -3300,7 +3300,7 @@ function mpTickSpeakerDirector(){
   segments.forEach((segment,index)=>{
    const strength=active&&meter?(meter.bars?.[index]||0):0;
    const height=Math.max(2,Math.min(15,Math.round(2+Math.pow(strength,.72)*13)));
-   segment.style.height=height+'px';
+   segment.style.setProperty('--mp-audio-bar-height',height+'px');
    segment.style.opacity=active&&meter?String(.42+strength*.58):'.22';
    segment.classList.toggle('active',!!(active&&meter&&strength>.055));
   });
@@ -4661,7 +4661,8 @@ function boardExportPDF(){const png=boardCanvas.toDataURL('image/png');const win
 }
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioTrack[hidden]{display:none!important}
 #game:has(#whiteboardModal.on) #mpParticipants .mpPersonAudioSegment{
- display:block!important;flex:1 1 0!important;min-width:2px!important;height:2px!important;
+ display:block!important;flex:1 1 0!important;min-width:2px!important;
+ height:var(--mp-audio-bar-height,2px)!important;max-height:15px!important;min-height:2px!important;
  align-self:center!important;border-radius:2px!important;
  background:#31d59a!important;opacity:.35;
  box-shadow:0 0 4px #31d59a44!important;
