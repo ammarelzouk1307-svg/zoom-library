@@ -3273,17 +3273,18 @@ function mpTickSpeakerDirector(){
    m.analyser.getFloatTimeDomainData(m.buffer);
    let sum=0;for(let i=0;i<m.buffer.length;i++)sum+=m.buffer[i]*m.buffer[i];
    m.level=Math.sqrt(sum/m.buffer.length);
-   const target=Math.max(0,Math.min(1,(m.level-.0025)/.055));
-   m.visualLevel+=(target-m.visualLevel)*(target>m.visualLevel?.72:.28);
-   if(m.level>.018){m.lastSpeechAt=now;if(m.level>max){max=m.level;best=id;}}
+   // Calibrated input level: quiet speech should still light the meter,
+   // while louder speech fills all twelve Zoom-style segments.
+   const target=Math.max(0,Math.min(1,(m.level-.0014)/.026));
+   m.visualLevel+=(target-m.visualLevel)*(target>m.visualLevel?.68:.2);
+   if(m.level>.010){m.lastSpeechAt=now;if(m.level>max){max=m.level;best=id;}}
    const bars=m.bars|| (m.bars=new Array(12).fill(0));
+   // Fill the meter from left to right according to microphone loudness.
+   // The last segment can be partially filled for a smooth level transition.
+   const filled=m.visualLevel*12;
    for(let barIndex=0;barIndex<12;barIndex++){
-    const from=Math.floor(barIndex*m.buffer.length/12),to=Math.max(from+1,Math.floor((barIndex+1)*m.buffer.length/12));
-    let localSum=0;for(let i=from;i<to;i++)localSum+=m.buffer[i]*m.buffer[i];
-    const localRms=Math.sqrt(localSum/(to-from));
-    const localTarget=Math.max(0,Math.min(1,(localRms-.0018)/.045));
-    const mixed=Math.max(localTarget*.76,m.visualLevel*(.26+((barIndex%4)*.035)));
-    bars[barIndex]+=(mixed-bars[barIndex])*(mixed>bars[barIndex]?.82:.3);
+    const segmentFill=Math.max(0,Math.min(1,filled-barIndex));
+    bars[barIndex]+=(segmentFill-bars[barIndex])*(segmentFill>bars[barIndex]?.76:.24);
    }
   }catch{m.level=0;m.visualLevel=0; m.bars.fill(0);}
  }
@@ -3318,8 +3319,8 @@ function mpTickSpeakerDirector(){
   }
   segments.forEach((segment,index)=>{
    const strength=active&&meter?(meter.bars?.[index]||0):0;
-   const height=Math.max(3,Math.min(20,Math.round(3+Math.pow(strength,.72)*17)));
-   const color=strength>.72&&index>=9?'#ef7467':strength>.43&&index>=7?'#eac34e':'#31d59a';
+   const height=Math.max(3,Math.min(20,Math.round(3+strength*17)));
+   const color=index>=10?'#ef7467':index>=8?'#eac34e':'#31d59a';
    segment.style.setProperty('--mp-audio-bar-height',height+'px');
    segment.style.setProperty('display','block','important');
    segment.style.setProperty('flex','1 1 0','important');
@@ -3332,7 +3333,7 @@ function mpTickSpeakerDirector(){
    segment.style.setProperty('border-radius','3px','important');
    segment.style.setProperty('background',color,'important');
    segment.style.setProperty('box-shadow','0 0 5px '+color+'88','important');
-   segment.style.setProperty('opacity',active&&meter?String(.62+strength*.38):'.3','important');
+   segment.style.setProperty('opacity',active&&meter&&strength>.025?String(.35+strength*.65):'.16','important');
    segment.classList.toggle('active',!!(active&&meter&&strength>.055));
   });
   if(value){
